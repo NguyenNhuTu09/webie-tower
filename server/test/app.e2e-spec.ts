@@ -1,32 +1,43 @@
+// Test end-to-end chạy với database thật cấu hình trong server/.env.
+import '../src/load-env.js';
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, StandardSchemaValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 
-describe('AppController (e2e)', () => {
+describe('Webie Tower API (e2e)', () => {
   let app: INestApplication<App>;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
+    app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
   });
 
-  it('/api/health (GET)', () => {
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it('GET /api/health reports the database up', () => {
     return request(app.getHttpServer())
       .get('/api/health')
       .expect(200)
       .expect((res) => {
-        expect(res.body.status).toBe('ok');
+        expect(res.body).toMatchObject({ status: 'ok', database: 'up' });
       });
   });
 
-  afterEach(async () => {
-    await app.close();
+  it('GET /api/auth/me without a token is 401', () => {
+    return request(app.getHttpServer()).get('/api/auth/me').expect(401);
+  });
+
+  it('GET /api/users without a token is 401', () => {
+    return request(app.getHttpServer()).get('/api/users').expect(401);
   });
 });

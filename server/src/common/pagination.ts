@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+export const pageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type PageQuery = z.infer<typeof pageQuerySchema>;
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export function paginate<T>(
+  items: T[],
+  total: number,
+  { page, limit }: PageQuery,
+): Paginated<T> {
+  return { items, total, page, limit };
+}

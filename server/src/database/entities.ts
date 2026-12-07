@@ -1,0 +1,29 @@
+import { User } from '../modules/users/user.entity.js';
+import {
+  RefreshTokenEntity,
+  RevokedRefreshTokenFamilyEntity,
+} from '../modules/auth/refresh-token.entity.js';
+import { Building } from '../modules/buildings/building.entity.js';
+import { Floor } from '../modules/buildings/floor.entity.js';
+import { Room } from '../modules/rooms/room.entity.js';
+import { Seat } from '../modules/rooms/seat.entity.js';
+import { Booking } from '../modules/bookings/booking.entity.js';
+import { Payment } from '../modules/payments/payment.entity.js';
+import { Invoice } from '../modules/payments/invoice.entity.js';
+import { InitialSchema1765100000000 } from './migrations/1765100000000-initial-schema.js';
+
+export const ENTITIES = [
+  User,
+  RefreshTokenEntity,
+  RevokedRefreshTokenFamilyEntity,
+  Building,
+  Floor,
+  Room,
+  Seat,
+  Booking,
+  Payment,
+  Invoice,
+];
+
+/** Thêm migration mới vào cuối danh sách. */
+export const MIGRATIONS = [InitialSchema1765100000000];
