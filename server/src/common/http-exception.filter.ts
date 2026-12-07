@@ -8,7 +8,7 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { isUniqueViolation } from './db-errors.js';
+import { isForeignKeyViolation, isUniqueViolation } from './db-errors.js';
 
 export interface ErrorBody {
   statusCode: number;
@@ -32,6 +32,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       exception = new ConflictException({
         message: 'Dữ liệu bị trùng với một bản ghi đã có',
         errorCode: 'DUPLICATE_ENTRY',
+      });
+    }
+
+    if (isForeignKeyViolation(exception)) {
+      exception = new ConflictException({
+        message: 'Bản ghi đang được dữ liệu khác sử dụng nên không thể thay đổi hoặc xóa',
+        errorCode: 'RECORD_IN_USE',
       });
     }
 

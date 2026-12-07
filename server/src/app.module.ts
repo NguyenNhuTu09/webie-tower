@@ -7,6 +7,7 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { env, type DurationString } from './config/env.js';
 import { buildDataSourceOptions } from './database/typeorm.options.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { BuildingsModule } from './modules/buildings/buildings.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -35,6 +36,7 @@ import { UsersModule } from './modules/users/users.module.js';
     HealthModule,
     UsersModule,
     AuthModule,
+    BuildingsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })
