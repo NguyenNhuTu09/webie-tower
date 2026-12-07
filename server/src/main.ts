@@ -46,4 +46,10 @@ async function bootstrap() {
 
   await app.listen(config.PORT, config.HOST);
 }
-await bootstrap();
+
+// Không dùng `await` ở cấp ngoài cùng: Hostinger nạp file entry bằng require(),
+// mà require() không nạp được module ESM có top-level await (ERR_REQUIRE_ASYNC_MODULE).
+bootstrap().catch((error: unknown) => {
+  console.error('Không khởi động được server:', error);
+  process.exit(1);
+});
