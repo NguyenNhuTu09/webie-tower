@@ -1,0 +1,31 @@
+# Lớp bảo vệ chung cho cả repo. server/ và client/ có .gitignore riêng chi tiết hơn.
+
+# Dependencies & build
+node_modules/
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Biến môi trường: chỉ commit file mẫu
+.env*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Bản sao lưu database
+*.sql.gz
+backups/
