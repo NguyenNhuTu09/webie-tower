@@ -465,11 +465,12 @@ export class BookingsService {
   }
 
   /** Có booking đang chiếm chỗ trùng khoảng thời gian: cùng ghế, hoặc một trong hai là thuê nguyên phòng. */
-  private async hasConflict(
+  async hasConflict(
     manager: EntityManager,
-    target: ResolvedTarget,
-    window: BookingWindow,
+    target: Pick<ResolvedTarget, 'roomId' | 'seatId'>,
+    window: Pick<BookingWindow, 'startAt' | 'endAt'>,
     now: Date,
+    excludeBookingId?: number,
   ): Promise<boolean> {
     const seatClause =
       target.seatId === null
@@ -478,14 +479,31 @@ export class BookingsService {
     const params: unknown[] = [target.roomId];
     if (target.seatId !== null) params.push(target.seatId);
     params.push(window.endAt, window.startAt, now);
+    const excludeClause =
+      excludeBookingId === undefined ? '' : 'AND ob.id <> ?';
+    if (excludeBookingId !== undefined) params.push(excludeBookingId);
     const [{ count }] = await manager.query<Array<{ count: string | number }>>(
       `SELECT COUNT(*) AS count FROM bookings ob
         WHERE ob.room_id = ? ${seatClause}
           AND ob.start_at < ? AND ob.end_at > ?
-          AND ${occupyingBookingSql('ob')}`,
+          AND ${occupyingBookingSql('ob')} ${excludeClause}`,
       params,
     );
     return Number(count) > 0;
+  }
+
+  /** Booking người xem được thấy (chủ, Admin, Manager của tòa), không thì 404. */
+  async requireVisible(
+    viewer: User,
+    id: number,
+    manager: EntityManager = this.dataSource.manager,
+    lock = false,
+  ): Promise<BookingAccess> {
+    const access = await this.loadAccess(manager, id, lock);
+    if (!access || !canSeeBooking(viewer, access)) {
+      throw new NotFoundException('Không tìm thấy booking');
+    }
+    return access;
   }
 
   private async loadAccess(
@@ -494,7 +512,7 @@ export class BookingsService {
     lock = false,
   ): Promise<BookingAccess | null> {
     const [row] = await manager.query<Array<Record<string, unknown>>>(
-      `SELECT bk.user_id AS userId, bk.status, bd.manager_id AS managerId
+      `SELECT bk.id, bk.room_id AS roomId, bk.user_id AS userId, bk.status, bd.manager_id AS managerId
          FROM bookings bk
          JOIN rooms r ON r.id = bk.room_id
          JOIN floors f ON f.id = r.floor_id
@@ -504,13 +522,15 @@ export class BookingsService {
     );
     if (!row) return null;
     return {
+      id: Number(row.id),
+      roomId: Number(row.roomId),
       userId: Number(row.userId),
       status: row.status as BookingStatus,
       managerId: row.managerId === null ? null : Number(row.managerId),
     };
   }
 
-  private async getRow(id: number, now: Date): Promise<BookingResponse> {
+  async getRow(id: number, now = new Date()): Promise<BookingResponse> {
     const [row] = await this.selectRows('b.id = ?', [id], now);
     if (!row) throw new NotFoundException('Không tìm thấy booking');
     return row;
@@ -541,13 +561,15 @@ export class BookingsService {
   }
 }
 
-interface BookingAccess {
+export interface BookingAccess {
+  id: number;
+  roomId: number;
   userId: number;
   status: BookingStatus;
   managerId: number | null;
 }
 
-function canSeeBooking(viewer: User, access: BookingAccess): boolean {
+export function canSeeBooking(viewer: User, access: BookingAccess): boolean {
   if (access.userId === viewer.id) return true;
   if (viewer.role === UserRole.ADMIN) return true;
   return viewer.role === UserRole.MANAGER && access.managerId === viewer.id;

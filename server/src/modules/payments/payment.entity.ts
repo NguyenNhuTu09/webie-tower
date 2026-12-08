@@ -39,7 +39,13 @@ export class Payment extends TimestampedEntity {
   orderCode: string;
 
   /** Mã giao dịch phía cổng; UNIQUE để webhook gọi lặp không ghi nhận hai lần. */
-  @Column({ name: 'provider_txn_id', type: 'varchar', length: 128, nullable: true, unique: true })
+  @Column({
+    name: 'provider_txn_id',
+    type: 'varchar',
+    length: 128,
+    nullable: true,
+    unique: true,
+  })
   providerTxnId: string | null;
 
   @Column({ type: 'bigint', unsigned: true })
@@ -48,7 +54,12 @@ export class Payment extends TimestampedEntity {
   @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING })
   status: PaymentStatus;
 
-  @Column({ name: 'checkout_url', type: 'varchar', length: 1024, nullable: true })
+  @Column({
+    name: 'checkout_url',
+    type: 'varchar',
+    length: 1024,
+    nullable: true,
+  })
   checkoutUrl: string | null;
 
   @Column({ name: 'paid_at', type: 'datetime', precision: 3, nullable: true })
