@@ -19,12 +19,19 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { idParamSchema } from '../../common/id-param.js';
+import { BuildingsPolicy } from '../buildings/buildings.policy.js';
 import type { User } from '../users/user.entity.js';
 import {
   availabilityQuerySchema,
   bookingRequestSchema,
   cancelBookingSchema,
   myBookingsQuerySchema,
+  renewBookingSchema,
+  staffBookingsQuerySchema,
+  tenantsQuerySchema,
+  type RenewBooking,
+  type StaffBookingsQuery,
+  type TenantsQuery,
   type AvailabilityQuery,
   type BookingRequest,
   type CancelBooking,
@@ -97,6 +104,60 @@ export class BookingsController {
     @Body({ schema: bookingRequestSchema }) body: BookingRequest,
   ) {
     return this.bookings.create(viewer, body);
+  }
+
+  @Post('bookings/:id/renew')
+  @Can.Anyone()
+  @ApiOperation({
+    summary:
+      'Gia hạn booking của mình: tạo booking HOLD nối tiếp, rồi thanh toán như booking thường',
+    description:
+      'Booking mới cùng ghế / phòng, bắt đầu đúng lúc booking cũ kết thúc, renewedFromId = id cũ, giá theo bảng giá hiện tại. ' +
+      'Bỏ trống body: giữ nguyên đơn vị và số kỳ cũ.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Không có, hoặc không phải booking của mình',
+  })
+  @ApiConflictResponse({
+    description:
+      'BOOKING_NOT_RENEWABLE (không ACTIVE), ALREADY_RENEWED, SEAT_ALREADY_BOOKED / ROOM_NOT_AVAILABLE (đã có người đặt nối tiếp), TOO_MANY_HOLDS',
+  })
+  renew(
+    @CurrentUser() viewer: User,
+    @Param('id', { schema: idParamSchema }) id: number,
+    @Body({ schema: renewBookingSchema }) body: RenewBooking,
+  ) {
+    return this.bookings.renew(viewer, id, body);
+  }
+
+  @Get('bookings')
+  @Can(BuildingsPolicy, 'manageAny')
+  @ApiOperation({
+    summary: 'Danh sách booking (Admin: mọi tòa; Manager: tòa của mình)',
+    description:
+      'Lọc theo tòa, phòng, khách, trạng thái, khoảng ngày (from / to); q tìm theo email hoặc họ tên khách.',
+  })
+  listForStaff(
+    @CurrentUser() viewer: User,
+    @Query({ schema: staffBookingsQuerySchema }) query: StaffBookingsQuery,
+  ) {
+    return this.bookings.listForStaff(viewer, query);
+  }
+
+  @Get('buildings/:id/tenants')
+  @Can(BuildingsPolicy, 'manageAny')
+  @ApiOperation({
+    summary:
+      'Khách đang thuê / đang giữ chỗ trong tòa (Admin; Manager chỉ tòa của mình)',
+    description: 'q tìm theo email, họ tên, số điện thoại.',
+  })
+  @ApiForbiddenResponse({ description: 'Không quản lý tòa này' })
+  tenants(
+    @CurrentUser() viewer: User,
+    @Param('id', { schema: idParamSchema }) id: number,
+    @Query({ schema: tenantsQuerySchema }) query: TenantsQuery,
+  ) {
+    return this.bookings.tenantsOf(viewer, id, query);
   }
 
   @Get('bookings/me')

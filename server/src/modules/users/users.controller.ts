@@ -21,6 +21,7 @@ import {
   type UpdateUser,
 } from './users.schemas.js';
 import { UsersService } from './users.service.js';
+import { BookingsService } from '../bookings/bookings.service.js';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -28,7 +29,10 @@ import { UsersService } from './users.service.js';
 @Can(UsersPolicy, 'manage')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly bookings: BookingsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Danh sách người dùng (lọc theo vai trò, trạng thái; tìm theo email, họ tên)' })
@@ -44,10 +48,13 @@ export class UsersController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Chi tiết một người dùng' })
+  @ApiOperation({ summary: 'Chi tiết một người dùng, kèm 20 booking gần nhất' })
   @ApiNotFoundResponse({ description: 'Không tìm thấy người dùng' })
-  get(@Param('id', { schema: idParamSchema }) id: number) {
-    return this.users.getById(id);
+  async get(@CurrentUser() viewer: User, @Param('id', { schema: idParamSchema }) id: number) {
+    const user = await this.users.getById(id);
+    const bookings = await this.bookings.listForStaff(viewer, { userId: id, page: 1, limit: 20 });
+    // 20 booking gần nhất; xem thêm bằng GET /api/bookings?userId=
+    return { ...user, bookingCount: bookings.total, recentBookings: bookings.items };
   }
 
   @Patch(':id')

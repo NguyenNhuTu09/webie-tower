@@ -9,6 +9,7 @@ import { AppException } from '../../common/app-exception.js';
 import { paginate, type Paginated } from '../../common/pagination.js';
 import { env } from '../../config/env.js';
 import { BuildingStatus } from '../buildings/building.entity.js';
+import { BuildingsService } from '../buildings/buildings.service.js';
 import { RoomStatus } from '../rooms/room.entity.js';
 import { canManageBuilding, RoomsService } from '../rooms/rooms.service.js';
 import { SeatStatus } from '../rooms/seat.entity.js';
@@ -22,6 +23,9 @@ import {
 import {
   bookingWindow,
   daysBetween,
+  formatDate,
+  MAX_PERIOD_COUNT,
+  vnDateOf,
   MAX_DAYS_AHEAD,
   vnToday,
   type BookingWindow,
@@ -29,6 +33,9 @@ import {
 import { unitPriceFor } from './booking-pricing.js';
 import {
   MyBookingsFilter,
+  type RenewBooking,
+  type StaffBookingsQuery,
+  type TenantsQuery,
   type AvailabilityQuery,
   type BookingRequest,
   type MyBookingsQuery,
@@ -75,9 +82,25 @@ export interface AvailabilityResponse {
   }>;
 }
 
+export interface TenantResponse {
+  userId: number;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  /** Booking đang thuê (ACTIVE) trong tòa. */
+  activeBookings: number;
+  /** Booking đang giữ chỗ / chờ thanh toán. */
+  pendingBookings: number;
+  /** Phòng / ghế đang thuê, vd. "Open Space A / A-01". */
+  places: string;
+  firstStartAt: Date;
+  lastEndAt: Date;
+}
+
 export interface BookingResponse {
   id: number;
   userId: number;
+  user: { id: number; email: string; fullName: string };
   bookingType: BookingType;
   building: { id: number; name: string };
   floor: { id: number; name: string };
@@ -99,6 +122,12 @@ export interface BookingResponse {
   createdAt: Date;
 }
 
+/** Tạo booking gia hạn: kiểm tra booking cũ ngay trong transaction đặt chỗ, sau khi đã khóa phòng. */
+interface RenewalOptions {
+  renewedFromId: number;
+  verify: (manager: EntityManager) => Promise<void>;
+}
+
 /** Chỗ cần đặt sau khi đã kiểm tra: phòng, ghế, giá một kỳ. */
 interface ResolvedTarget {
   roomId: number;
@@ -113,6 +142,7 @@ export class BookingsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly rooms: RoomsService,
+    private readonly buildings: BuildingsService,
   ) {}
 
   /** Tính tiền và kiểm tra còn trống, không giữ chỗ. */
@@ -201,12 +231,16 @@ export class BookingsService {
     viewer: User,
     input: BookingRequest,
     now = new Date(),
+    renewal?: RenewalOptions,
   ): Promise<BookingResponse> {
     if (viewer.role !== UserRole.USER) {
       throw new ForbiddenException('Chỉ tài khoản User mới đặt chỗ');
     }
     await this.rooms.findVisible(viewer, input.roomId);
-    const window = this.windowFor(input, now);
+    // Gia hạn bắt đầu đúng lúc booking cũ kết thúc, có thể xa hơn giới hạn đặt trước.
+    const window = renewal
+      ? bookingWindow(input.startDate, input.periodUnit, input.periodCount)
+      : this.windowFor(input, now);
 
     const id = await this.dataSource.transaction(
       'READ COMMITTED',
@@ -229,6 +263,8 @@ export class BookingsService {
             `Bạn đang giữ ${MAX_OPEN_HOLDS_PER_USER} chỗ chưa thanh toán; hãy thanh toán hoặc hủy bớt trước khi đặt thêm`,
           );
         }
+
+        if (renewal) await renewal.verify(manager);
 
         const target = await this.resolveTarget(manager, input);
         if (await this.hasConflict(manager, target, window, now)) {
@@ -263,7 +299,7 @@ export class BookingsService {
             totalAmount: target.unitPrice * input.periodCount,
             status: BookingStatus.HOLD,
             holdExpiresAt,
-            renewedFromId: null,
+            renewedFromId: renewal?.renewedFromId ?? null,
             cancelledAt: null,
             cancelReason: null,
           }),
@@ -272,6 +308,200 @@ export class BookingsService {
       },
     );
     return this.getRow(id, now);
+  }
+
+  /**
+   * Gia hạn: tạo booking HOLD mới cho cùng chỗ, bắt đầu đúng lúc booking cũ kết thúc (renewedFromId = id cũ),
+   * rồi thanh toán như booking thường. Giá tính theo giá hiện tại. Mỗi booking chỉ có một lần gia hạn đang mở.
+   */
+  async renew(
+    viewer: User,
+    id: number,
+    input: RenewBooking,
+    now = new Date(),
+  ): Promise<BookingResponse> {
+    const old = await this.dataSource.getRepository(Booking).findOneBy({ id });
+    if (!old || old.userId !== viewer.id) {
+      throw new NotFoundException('Không tìm thấy booking');
+    }
+    const periodUnit = input.periodUnit ?? old.periodUnit;
+    const periodCount =
+      input.periodCount ?? (input.periodUnit ? 1 : old.periodCount);
+    if (periodCount > MAX_PERIOD_COUNT[periodUnit]) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'PERIOD_COUNT_TOO_LARGE',
+        `Tối đa ${MAX_PERIOD_COUNT[periodUnit]} kỳ cho đơn vị ${periodUnit}`,
+      );
+    }
+    const request: BookingRequest = {
+      bookingType: old.bookingType,
+      roomId: old.roomId,
+      ...(old.seatId !== null && { seatId: old.seatId }),
+      startDate: formatDate(vnDateOf(old.endAt)),
+      periodUnit,
+      periodCount,
+    };
+
+    return this.create(viewer, request, now, {
+      renewedFromId: id,
+      verify: async (manager) => {
+        const [current] = await manager.query<Array<{ status: BookingStatus }>>(
+          'SELECT status FROM bookings WHERE id = ? FOR UPDATE',
+          [id],
+        );
+        if (current?.status !== BookingStatus.ACTIVE) {
+          throw new AppException(
+            HttpStatus.CONFLICT,
+            'BOOKING_NOT_RENEWABLE',
+            'Chỉ gia hạn được booking đang hoạt động (ACTIVE)',
+          );
+        }
+        const [{ open }] = await manager.query<
+          Array<{ open: string | number }>
+        >(
+          `SELECT COUNT(*) AS open FROM bookings n
+            WHERE n.renewed_from_id = ?
+              AND (n.status = 'ACTIVE' OR (n.status IN ('HOLD', 'PENDING_PAYMENT') AND n.hold_expires_at > ?))`,
+          [id, now],
+        );
+        if (Number(open) > 0) {
+          throw new AppException(
+            HttpStatus.CONFLICT,
+            'ALREADY_RENEWED',
+            'Booking này đã có một lần gia hạn đang chờ thanh toán hoặc đã thanh toán',
+          );
+        }
+      },
+    });
+  }
+
+  /** Danh sách booking cho Admin (mọi tòa) và Manager (tòa của mình). */
+  async listForStaff(
+    viewer: User,
+    query: StaffBookingsQuery,
+    now = new Date(),
+  ): Promise<Paginated<BookingResponse>> {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (viewer.role === UserRole.MANAGER) {
+      where.push('bd.manager_id = ?');
+      params.push(viewer.id);
+    } else if (viewer.role !== UserRole.ADMIN) {
+      throw new ForbiddenException(
+        'Chỉ Admin và Manager xem được danh sách này',
+      );
+    }
+    if (query.buildingId) {
+      where.push('bd.id = ?');
+      params.push(query.buildingId);
+    }
+    if (query.roomId) {
+      where.push('r.id = ?');
+      params.push(query.roomId);
+    }
+    if (query.userId) {
+      where.push('b.user_id = ?');
+      params.push(query.userId);
+    }
+    if (query.status) {
+      where.push('b.status = ?');
+      params.push(query.status);
+    }
+    if (query.from) {
+      // Booking còn dùng sau 00:00 ngày from (giờ Việt Nam).
+      where.push('b.end_at > ?');
+      params.push(bookingWindow(query.from, PeriodUnit.DAY, 1).startAt);
+    }
+    if (query.to) {
+      // Booking bắt đầu trước hết ngày to.
+      where.push('b.start_at < ?');
+      params.push(bookingWindow(query.to, PeriodUnit.DAY, 1).endAt);
+    }
+    if (query.q) {
+      where.push('(u.email LIKE ? OR u.full_name LIKE ?)');
+      const like = `%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      params.push(like, like);
+    }
+    const whereSql = where.length > 0 ? where.join(' AND ') : '1 = 1';
+    const [{ total }] = await this.dataSource.query<
+      Array<{ total: string | number }>
+    >(
+      `SELECT COUNT(*) AS total
+         FROM bookings b
+         JOIN users u ON u.id = b.user_id
+         JOIN rooms r ON r.id = b.room_id
+         JOIN floors f ON f.id = r.floor_id
+         JOIN buildings bd ON bd.id = f.building_id
+        WHERE ${whereSql}`,
+      params,
+    );
+    const rows = await this.selectRows(
+      `${whereSql} ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?`,
+      [...params, query.limit, (query.page - 1) * query.limit],
+      now,
+    );
+    return paginate(rows, Number(total), query);
+  }
+
+  /**
+   * Khách đang thuê hoặc đang giữ chỗ trong một tòa (Admin; Manager chỉ tòa của mình):
+   * có booking ACTIVE chưa kết thúc, hoặc HOLD / PENDING_PAYMENT chưa hết hạn giữ chỗ.
+   */
+  async tenantsOf(
+    viewer: User,
+    buildingId: number,
+    query: TenantsQuery,
+    now = new Date(),
+  ): Promise<Paginated<TenantResponse>> {
+    await this.buildings.requireManageable(viewer, buildingId);
+    const where = [
+      'f.building_id = ?',
+      `((b.status = 'ACTIVE' AND b.end_at > ?) OR (b.status IN ('HOLD', 'PENDING_PAYMENT') AND b.hold_expires_at > ?))`,
+    ];
+    const params: unknown[] = [buildingId, now, now];
+    if (query.q) {
+      where.push('(u.email LIKE ? OR u.full_name LIKE ? OR u.phone LIKE ?)');
+      const like = `%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      params.push(like, like, like);
+    }
+    const from = `FROM bookings b
+         JOIN users u ON u.id = b.user_id
+         JOIN rooms r ON r.id = b.room_id
+         JOIN floors f ON f.id = r.floor_id
+         LEFT JOIN seats s ON s.id = b.seat_id
+        WHERE ${where.join(' AND ')}`;
+    const [{ total }] = await this.dataSource.query<
+      Array<{ total: string | number }>
+    >(`SELECT COUNT(DISTINCT u.id) AS total ${from}`, params);
+    const rows: Array<Record<string, unknown>> = await this.dataSource.query(
+      `SELECT u.id, u.email, u.full_name AS fullName, u.phone,
+              SUM(b.status = 'ACTIVE') AS activeBookings,
+              SUM(b.status <> 'ACTIVE') AS pendingBookings,
+              GROUP_CONCAT(DISTINCT COALESCE(CONCAT(r.name, ' / ', s.code), CONCAT(r.name, ' (nguyên phòng)'))
+                ORDER BY r.name SEPARATOR ', ') AS places,
+              MIN(b.start_at) AS firstStartAt, MAX(b.end_at) AS lastEndAt
+         ${from}
+        GROUP BY u.id, u.email, u.full_name, u.phone
+        ORDER BY u.full_name ASC, u.id ASC
+        LIMIT ? OFFSET ?`,
+      [...params, query.limit, (query.page - 1) * query.limit],
+    );
+    return paginate(
+      rows.map((row) => ({
+        userId: Number(row.id),
+        email: String(row.email),
+        fullName: String(row.fullName),
+        phone: (row.phone as string | null) ?? null,
+        activeBookings: Number(row.activeBookings),
+        pendingBookings: Number(row.pendingBookings),
+        places: (row.places as string | null) ?? '',
+        firstStartAt: row.firstStartAt as Date,
+        lastEndAt: row.lastEndAt as Date,
+      })),
+      Number(total),
+      query,
+    );
   }
 
   async listMine(
@@ -542,7 +772,7 @@ export class BookingsService {
     now: Date,
   ): Promise<BookingResponse[]> {
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
-      `SELECT b.id, b.user_id AS userId, b.booking_type AS bookingType,
+      `SELECT b.id, b.user_id AS userId, u.email AS userEmail, u.full_name AS userFullName, b.booking_type AS bookingType,
               bd.id AS buildingId, bd.name AS buildingName, f.id AS floorId, f.name AS floorName,
               r.id AS roomId, r.name AS roomName, s.id AS seatId, s.code AS seatCode,
               b.period_unit AS periodUnit, b.period_count AS periodCount,
@@ -554,6 +784,7 @@ export class BookingsService {
          JOIN floors f ON f.id = r.floor_id
          JOIN buildings bd ON bd.id = f.building_id
          LEFT JOIN seats s ON s.id = b.seat_id
+         JOIN users u ON u.id = b.user_id
         WHERE ${whereAndTail}`,
       params,
     );
@@ -629,6 +860,11 @@ function toBookingResponse(
   return {
     id: Number(row.id),
     userId: Number(row.userId),
+    user: {
+      id: Number(row.userId),
+      email: String(row.userEmail),
+      fullName: String(row.userFullName),
+    },
     bookingType: row.bookingType as BookingType,
     building: { id: Number(row.buildingId), name: String(row.buildingName) },
     floor: { id: Number(row.floorId), name: String(row.floorName) },
