@@ -1,0 +1,148 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { Authenticate, CurrentUser } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { idParamSchema } from '../../common/id-param.js';
+import type { User } from '../users/user.entity.js';
+import {
+  availabilityQuerySchema,
+  bookingRequestSchema,
+  cancelBookingSchema,
+  myBookingsQuerySchema,
+  type AvailabilityQuery,
+  type BookingRequest,
+  type CancelBooking,
+  type MyBookingsQuery,
+} from './bookings.schemas.js';
+import { BookingsService } from './bookings.service.js';
+
+const PRICE_ERRORS =
+  'START_DATE_IN_PAST, START_DATE_TOO_FAR, SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, ' +
+  'PRICE_NOT_AVAILABLE: chỗ này không bán theo đơn vị thời gian đã chọn';
+
+@ApiTags('Bookings')
+@ApiBearerAuth()
+@Controller()
+export class BookingsController {
+  constructor(private readonly bookings: BookingsService) {}
+
+  @Get('rooms/:id/availability')
+  @Authenticate({ optional: true })
+  @Can.Anyone()
+  @ApiOperation({
+    summary:
+      'Tình trạng trống của từng ghế và cả phòng trong một khoảng thời gian (không cần đăng nhập)',
+    description:
+      'Gửi kỳ thuê (startDate, periodUnit, periodCount) giống khi đặt, hoặc from / to (YYYY-MM-DD, tính cả hai ngày). ' +
+      'Ngày tính theo giờ Việt Nam; startAt / endAt trả về là UTC.',
+  })
+  availability(
+    @CurrentUser() viewer: User | null,
+    @Param('id', { schema: idParamSchema }) id: number,
+    @Query({ schema: availabilityQuerySchema }) query: AvailabilityQuery,
+  ) {
+    return this.bookings.availability(viewer, id, query);
+  }
+
+  @Post('bookings/quote')
+  @HttpCode(200)
+  @Authenticate({ optional: true })
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Tính tiền trước khi đặt, không giữ chỗ (không cần đăng nhập)',
+    description:
+      'Giá lấy từ database. available cho biết chỗ còn trống tại lúc báo giá.',
+  })
+  @ApiBadRequestResponse({ description: PRICE_ERRORS })
+  @ApiConflictResponse({ description: 'ROOM_NOT_BOOKABLE, SEAT_NOT_BOOKABLE' })
+  quote(
+    @CurrentUser() viewer: User | null,
+    @Body({ schema: bookingRequestSchema }) body: BookingRequest,
+  ) {
+    return this.bookings.quote(viewer, body);
+  }
+
+  @Post('bookings')
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Đặt ghế hoặc nguyên phòng (User): tạo booking HOLD',
+    description:
+      'Chỗ được giữ trong BOOKING_HOLD_MINUTES phút (holdExpiresAt); quá hạn mà chưa thanh toán thì chỗ được nhả. ' +
+      'Mỗi người giữ tối đa 3 booking chưa thanh toán cùng lúc.',
+  })
+  @ApiBadRequestResponse({ description: PRICE_ERRORS })
+  @ApiForbiddenResponse({ description: 'Admin / Manager không đặt chỗ' })
+  @ApiConflictResponse({
+    description:
+      'SEAT_ALREADY_BOOKED, ROOM_NOT_AVAILABLE, ROOM_NOT_BOOKABLE, SEAT_NOT_BOOKABLE, TOO_MANY_HOLDS',
+  })
+  create(
+    @CurrentUser() viewer: User,
+    @Body({ schema: bookingRequestSchema }) body: BookingRequest,
+  ) {
+    return this.bookings.create(viewer, body);
+  }
+
+  @Get('bookings/me')
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Booking của tôi',
+    description:
+      'filter: pending (đang giữ chỗ / chờ thanh toán), active (đang thuê hoặc sắp bắt đầu), ' +
+      'expiring (kết thúc trong 7 ngày), history (đã kết thúc, đã hủy, giữ chỗ quá hạn). Bỏ trống: tất cả.',
+  })
+  listMine(
+    @CurrentUser() viewer: User,
+    @Query({ schema: myBookingsQuerySchema }) query: MyBookingsQuery,
+  ) {
+    return this.bookings.listMine(viewer, query);
+  }
+
+  @Get('bookings/:id')
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Chi tiết booking (chủ booking, Admin, Manager của tòa)',
+  })
+  @ApiNotFoundResponse({ description: 'Không có, hoặc không có quyền xem' })
+  get(
+    @CurrentUser() viewer: User,
+    @Param('id', { schema: idParamSchema }) id: number,
+  ) {
+    return this.bookings.getVisible(viewer, id);
+  }
+
+  @Post('bookings/:id/cancel')
+  @HttpCode(200)
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Hủy booking',
+    description:
+      'Chủ booking hủy được khi còn HOLD / PENDING_PAYMENT. Admin hủy mọi booking, Manager hủy booking trong tòa của mình, ' +
+      'kể cả booking đã thanh toán (ghi nhận hoàn tiền ở bước Payments).',
+  })
+  @ApiNotFoundResponse({ description: 'Không có, hoặc không có quyền' })
+  @ApiConflictResponse({ description: 'BOOKING_NOT_CANCELLABLE' })
+  cancel(
+    @CurrentUser() viewer: User,
+    @Param('id', { schema: idParamSchema }) id: number,
+    @Body({ schema: cancelBookingSchema }) body: CancelBooking,
+  ) {
+    return this.bookings.cancel(viewer, id, body.reason);
+  }
+}
