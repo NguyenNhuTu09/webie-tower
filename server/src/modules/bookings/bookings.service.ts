@@ -495,7 +495,7 @@ export class BookingsService {
         phone: (row.phone as string | null) ?? null,
         activeBookings: Number(row.activeBookings),
         pendingBookings: Number(row.pendingBookings),
-        places: String(row.places ?? ''),
+        places: (row.places as string | null) ?? '',
         firstStartAt: row.firstStartAt as Date,
         lastEndAt: row.lastEndAt as Date,
       })),
