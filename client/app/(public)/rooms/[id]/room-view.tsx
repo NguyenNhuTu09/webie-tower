@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-provider';
@@ -21,10 +21,11 @@ import {
   Select,
   Skeleton,
   StatusBadge,
+  useToast,
 } from '@/components/ui';
-import { ApiError, catalogApi, type PeriodUnit, type Prices, type RoomDetail } from '@/lib/api';
+import { ApiError, bookingsApi, catalogApi, type PeriodUnit, type Prices, type RoomDetail } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { formatDate, PERIOD_LABELS } from '@/lib/format';
+import { formatDate, formatVnd, PERIOD_LABELS } from '@/lib/format';
 import { estimateTotal, MAX_PERIOD_COUNT, PERIOD_UNITS, priceFor, sellableUnits, todayVn } from '@/lib/period';
 import { queryKeys } from '@/lib/query-keys';
 import { ROOM_STATUS, seatSlotState, statusView } from '@/lib/status';
@@ -323,9 +324,49 @@ function BookingPanel({
   const { status, user } = useAuth();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const toast = useToast();
+  const queryClient = useQueryClient();
   const isRoom = selection.mode === 'room';
   const total = prices ? estimateTotal(prices, selection.periodUnit, selection.periodCount) : null;
   const ready = !checking && prices !== null && total !== null && (isRoom ? wholeRoomAvailable : seatCode !== null);
+  const isTenant = status === 'authenticated' && user?.role === 'USER';
+
+  const request: bookingsApi.BookingRequest | null = ready
+    ? {
+        bookingType: isRoom ? 'ROOM' : 'SEAT',
+        roomId: room.id,
+        ...(isRoom ? {} : { seatId: selection.seatId ?? undefined }),
+        startDate: selection.startDate,
+        periodUnit: selection.periodUnit,
+        periodCount: selection.periodCount,
+      }
+    : null;
+
+  // Giá chính thức do backend tính (khách đã đăng nhập mới cần, để nút Đặt chỗ hiện đúng số tiền sẽ trả).
+  const quote = useQuery({
+    queryKey: queryKeys.bookings.quote(request ?? ({} as bookingsApi.BookingRequest)),
+    queryFn: ({ signal }) => bookingsApi.quote(request!, signal),
+    enabled: isTenant && request !== null,
+    staleTime: 0,
+  });
+
+  const create = useMutation({
+    mutationFn: (body: bookingsApi.BookingRequest) => bookingsApi.createBooking(body),
+    onSuccess: (booking) => {
+      void queryClient.invalidateQueries({ queryKey: ['rooms'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
+      toast.success('Đã giữ chỗ. Vui lòng thanh toán trước khi hết hạn giữ chỗ.');
+      router.push(`/my/bookings/${booking.id}`);
+    },
+    onError: (error) => {
+      toast.error(error.message);
+      // Chỗ vừa bị người khác lấy: tải lại sơ đồ để thấy ngay.
+      if (error instanceof ApiError && error.status === 409) void queryClient.invalidateQueries({ queryKey: ['rooms'] });
+    },
+  });
+  const officialTotal = quote.data?.available ? quote.data.totalAmount : null;
+  const quoteUnavailable = quote.data !== undefined && !quote.data.available;
 
   let action: React.ReactNode;
   if (status === 'anonymous') {
@@ -339,9 +380,20 @@ function BookingPanel({
     action = <p className="text-sm text-muted">Tài khoản quản lý không đặt chỗ. Dùng tài khoản khách thuê để đặt.</p>;
   } else {
     action = (
-      <Button size="lg" className="w-full" disabled title="Sắp mở đặt chỗ trực tuyến">
-        Đặt chỗ
-      </Button>
+      <div className="space-y-2">
+        {quoteUnavailable && <p className="text-sm text-amber-deep">Chỗ này vừa có người đặt. Chọn chỗ hoặc kỳ thuê khác.</p>}
+        {quote.isError && <p className="text-sm text-danger">{quote.error.message}</p>}
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={!request || quoteUnavailable || quote.isError || create.isPending}
+          loading={create.isPending}
+          onClick={() => request && create.mutate(request)}
+        >
+          {officialTotal !== null ? `Giữ chỗ · ${formatVnd(officialTotal)}` : 'Giữ chỗ'}
+        </Button>
+        <p className="text-xs text-muted">Chỗ được giữ trong ít phút để bạn thanh toán. Tối đa 3 chỗ đang giữ cùng lúc.</p>
+      </div>
     );
   }
 

@@ -174,3 +174,54 @@ export interface RoomAvailability {
   wholeRoomAvailable: boolean;
   seats: SeatAvailability[];
 }
+
+// ---------- Booking (server/src/modules/bookings) ----------
+
+export type BookingType = 'SEAT' | 'ROOM';
+export type BookingStatus = 'HOLD' | 'PENDING_PAYMENT' | 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+
+export interface Booking {
+  id: number;
+  userId: number;
+  user: { id: number; email: string; fullName: string };
+  bookingType: BookingType;
+  building: { id: number; name: string };
+  floor: { id: number; name: string };
+  room: { id: number; name: string };
+  /** null khi thuê nguyên phòng */
+  seat: { id: number; code: string } | null;
+  periodUnit: PeriodUnit;
+  periodCount: number;
+  /** UTC; 00:00 giờ Việt Nam của ngày bắt đầu */
+  startAt: string;
+  /** UTC; 00:00 giờ Việt Nam của ngày sau ngày cuối (không tính) */
+  endAt: string;
+  unitPrice: number;
+  totalAmount: number;
+  status: BookingStatus;
+  /** HOLD / PENDING_PAYMENT đã quá hạn giữ chỗ: chỗ đã được nhả */
+  holdExpired: boolean;
+  holdExpiresAt: string | null;
+  renewedFromId: number | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  createdAt: string;
+}
+
+/** POST /bookings/quote */
+export interface Quote {
+  bookingType: BookingType;
+  roomId: number;
+  seatId: number | null;
+  periodUnit: PeriodUnit;
+  periodCount: number;
+  startDate: string;
+  /** Ngày cuối (YYYY-MM-DD, giờ Việt Nam), tính cả ngày này */
+  lastDay: string;
+  startAt: string;
+  endAt: string;
+  unitPrice: number;
+  totalAmount: number;
+  /** Còn trống tại lúc báo giá (chưa giữ chỗ) */
+  available: boolean;
+}

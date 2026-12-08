@@ -1,0 +1,48 @@
+import { Card, CardBody, CardHeader, PriceTag, StatusBadge } from '@/components/ui';
+import type { Booking } from '@/lib/api';
+import { bookingRange, bookingStatusView } from '@/lib/booking';
+import { formatDateTime, formatPeriod, perPeriod } from '@/lib/format';
+
+/** Thông tin chính của một booking, dùng cho trang của khách và trang quản lý. */
+export function BookingSummary({ booking, showTenant = false }: { booking: Booking; showTenant?: boolean }) {
+  const range = bookingRange(booking);
+  const rows: Array<[string, React.ReactNode]> = [
+    ['Tòa nhà', booking.building.name],
+    ['Tầng · Phòng', `${booking.floor.name} · ${booking.room.name}`],
+    ['Chỗ', booking.seat ? `Ghế ${booking.seat.code}` : 'Nguyên phòng'],
+    ['Thời gian', `${range.first} – ${range.last}`],
+    ['Kỳ thuê', formatPeriod(booking.periodUnit, booking.periodCount)],
+    [
+      'Đơn giá',
+      <span key="u">
+        <PriceTag amount={booking.unitPrice} />
+        <span className="text-sm text-muted">{perPeriod(booking.periodUnit)}</span>
+      </span>,
+    ],
+    ['Tạo lúc', formatDateTime(booking.createdAt)],
+  ];
+  if (showTenant) rows.unshift(['Khách thuê', `${booking.user.fullName} (${booking.user.email})`]);
+  if (booking.renewedFromId) rows.push(['Gia hạn từ', `#${booking.renewedFromId}`]);
+  if (booking.cancelledAt) rows.push(['Hủy lúc', formatDateTime(booking.cancelledAt)]);
+  if (booking.cancelReason) rows.push(['Lý do hủy', booking.cancelReason]);
+
+  return (
+    <Card>
+      <CardHeader title={`Booking #${booking.id}`} actions={<StatusBadge status={bookingStatusView(booking)} />} />
+      <CardBody>
+        <dl className="divide-y divide-line text-sm">
+          {rows.map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[8rem_1fr] gap-3 py-2.5">
+              <dt className="text-muted">{label}</dt>
+              <dd className="text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 flex items-end justify-between border-t border-line pt-4">
+          <span className="text-sm text-muted">Tổng tiền</span>
+          <PriceTag amount={booking.totalAmount} className="font-display text-2xl" />
+        </div>
+      </CardBody>
+    </Card>
+  );
+}

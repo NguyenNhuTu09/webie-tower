@@ -1,0 +1,32 @@
+import { api } from './client';
+import type { QueryParams, RequestBody } from './schema-helpers';
+import type { Booking, Paginated, Quote } from './types';
+
+export type BookingRequest = RequestBody<'/bookings', 'post'>;
+export type MyBookingsQuery = QueryParams<'/bookings/me', 'get'>;
+export type MyBookingsFilter = NonNullable<MyBookingsQuery['filter']>;
+
+/** POST /bookings/quote: tính tiền, không giữ chỗ */
+export function quote(body: BookingRequest, signal?: AbortSignal): Promise<Quote> {
+  return api<Quote>('/bookings/quote', { method: 'POST', body, signal });
+}
+
+/** POST /bookings: tạo booking HOLD (chỉ vai trò User) */
+export function createBooking(body: BookingRequest): Promise<Booking> {
+  return api<Booking>('/bookings', { method: 'POST', body });
+}
+
+/** GET /bookings/me */
+export function listMyBookings(query: Partial<MyBookingsQuery>, signal?: AbortSignal): Promise<Paginated<Booking>> {
+  return api<Paginated<Booking>>('/bookings/me', { query: { ...query }, signal });
+}
+
+/** GET /bookings/:id (chủ booking, Admin, Manager của tòa) */
+export function getBooking(id: number, signal?: AbortSignal): Promise<Booking> {
+  return api<Booking>(`/bookings/${id}`, { signal });
+}
+
+/** POST /bookings/:id/cancel */
+export function cancelBooking(id: number, reason?: string): Promise<Booking> {
+  return api<Booking>(`/bookings/${id}/cancel`, { method: 'POST', body: reason ? { reason } : {} });
+}
