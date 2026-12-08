@@ -1,0 +1,635 @@
+import {
+  ForbiddenException,
+  HttpStatus,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { DataSource, type EntityManager } from 'typeorm';
+import { AppException } from '../../common/app-exception.js';
+import { paginate, type Paginated } from '../../common/pagination.js';
+import { env } from '../../config/env.js';
+import { BuildingStatus } from '../buildings/building.entity.js';
+import { RoomStatus } from '../rooms/room.entity.js';
+import { canManageBuilding, RoomsService } from '../rooms/rooms.service.js';
+import { SeatStatus } from '../rooms/seat.entity.js';
+import { UserRole, type User } from '../users/user.entity.js';
+import {
+  Booking,
+  BookingStatus,
+  BookingType,
+  PeriodUnit,
+} from './booking.entity.js';
+import {
+  bookingWindow,
+  daysBetween,
+  MAX_DAYS_AHEAD,
+  vnToday,
+  type BookingWindow,
+} from './booking-period.js';
+import { unitPriceFor } from './booking-pricing.js';
+import {
+  MyBookingsFilter,
+  type AvailabilityQuery,
+  type BookingRequest,
+  type MyBookingsQuery,
+} from './bookings.schemas.js';
+import { occupyingBookingSql } from './occupancy.sql.js';
+
+/** Một người dùng giữ tối đa bấy nhiêu booking chưa thanh toán cùng lúc, để không chiếm chỗ hàng loạt. */
+export const MAX_OPEN_HOLDS_PER_USER = 3;
+
+export interface QuoteResponse {
+  bookingType: BookingType;
+  roomId: number;
+  seatId: number | null;
+  periodUnit: PeriodUnit;
+  periodCount: number;
+  startDate: string;
+  /** Ngày cuối cùng được dùng (giờ Việt Nam). */
+  lastDay: string;
+  startAt: Date;
+  endAt: Date;
+  unitPrice: number;
+  totalAmount: number;
+  /** Chỗ còn trống trong cả khoảng thời gian tại lúc báo giá (chưa giữ chỗ). */
+  available: boolean;
+}
+
+export interface AvailabilityResponse {
+  roomId: number;
+  from: string;
+  /** Ngày cuối, tính cả ngày này. */
+  to: string;
+  startAt: Date;
+  endAt: Date;
+  /** Thuê được nguyên phòng trong cả khoảng: phòng cho thuê nguyên và không có booking nào chiếm. */
+  wholeRoomAvailable: boolean;
+  seats: Array<{
+    id: number;
+    code: string;
+    posX: number;
+    posY: number;
+    status: SeatStatus;
+    /** Ghế đang mở bán và trống trong cả khoảng thời gian. */
+    available: boolean;
+  }>;
+}
+
+export interface BookingResponse {
+  id: number;
+  userId: number;
+  bookingType: BookingType;
+  building: { id: number; name: string };
+  floor: { id: number; name: string };
+  room: { id: number; name: string };
+  seat: { id: number; code: string } | null;
+  periodUnit: PeriodUnit;
+  periodCount: number;
+  startAt: Date;
+  endAt: Date;
+  unitPrice: number;
+  totalAmount: number;
+  status: BookingStatus;
+  /** HOLD / PENDING_PAYMENT đã quá hạn giữ chỗ: coi như đã nhả chỗ, kể cả khi job dọn dẹp chưa chạy. */
+  holdExpired: boolean;
+  holdExpiresAt: Date | null;
+  renewedFromId: number | null;
+  cancelledAt: Date | null;
+  cancelReason: string | null;
+  createdAt: Date;
+}
+
+/** Chỗ cần đặt sau khi đã kiểm tra: phòng, ghế, giá một kỳ. */
+interface ResolvedTarget {
+  roomId: number;
+  seatId: number | null;
+  unitPrice: number;
+}
+
+const OPEN_STATUSES = [BookingStatus.HOLD, BookingStatus.PENDING_PAYMENT];
+
+@Injectable()
+export class BookingsService {
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly rooms: RoomsService,
+  ) {}
+
+  /** Tính tiền và kiểm tra còn trống, không giữ chỗ. */
+  async quote(
+    viewer: User | null,
+    input: BookingRequest,
+    now = new Date(),
+  ): Promise<QuoteResponse> {
+    await this.rooms.findVisible(viewer, input.roomId);
+    const window = this.windowFor(input, now);
+    const target = await this.resolveTarget(this.dataSource.manager, input);
+    const available = !(await this.hasConflict(
+      this.dataSource.manager,
+      target,
+      window,
+      now,
+    ));
+    return toQuote(input, window, target, available);
+  }
+
+  async availability(
+    viewer: User | null,
+    roomId: number,
+    query: AvailabilityQuery,
+    now = new Date(),
+  ): Promise<AvailabilityResponse> {
+    const { room, building } = await this.rooms.findVisible(viewer, roomId);
+    const window = query.from
+      ? rangeWindow(query.from, query.to!)
+      : bookingWindow(query.startDate!, query.periodUnit!, query.periodCount!);
+    const from = query.from ?? query.startDate!;
+    const params = [window.endAt, window.startAt, now];
+
+    const seats: Array<Record<string, unknown>> = await this.dataSource.query(
+      `SELECT s.id, s.code, s.pos_x AS posX, s.pos_y AS posY, s.status,
+              NOT EXISTS (
+                SELECT 1 FROM bookings ob
+                 WHERE ob.room_id = s.room_id
+                   AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
+                   AND ob.start_at < ? AND ob.end_at > ?
+                   AND ${occupyingBookingSql('ob')}
+              ) AS free
+         FROM seats s
+        WHERE s.room_id = ?
+        ORDER BY s.pos_y ASC, s.pos_x ASC`,
+      [...params, roomId],
+    );
+    const [{ busy }] = await this.dataSource.query<
+      Array<{ busy: string | number }>
+    >(
+      `SELECT COUNT(*) AS busy FROM bookings ob
+        WHERE ob.room_id = ? AND ob.start_at < ? AND ob.end_at > ? AND ${occupyingBookingSql('ob')}`,
+      [roomId, ...params],
+    );
+
+    const open =
+      room.status === RoomStatus.ACTIVE &&
+      building.status === BuildingStatus.ACTIVE;
+    return {
+      roomId,
+      from,
+      to: window.lastDay,
+      startAt: window.startAt,
+      endAt: window.endAt,
+      wholeRoomAvailable: open && room.isWholeRentable && Number(busy) === 0,
+      seats: seats.map((seat) => ({
+        id: Number(seat.id),
+        code: String(seat.code),
+        posX: Number(seat.posX),
+        posY: Number(seat.posY),
+        status: seat.status as SeatStatus,
+        available:
+          open &&
+          seat.status === SeatStatus.AVAILABLE &&
+          Number(seat.free) === 1,
+      })),
+    };
+  }
+
+  /**
+   * Tạo booking HOLD trong một transaction: khóa dòng phòng (FOR UPDATE) để hai người
+   * không cùng lấy một chỗ, kiểm tra lại trạng thái và trùng lịch, tính giá phía server rồi mới ghi.
+   * READ COMMITTED để lần đọc sau khi chờ khóa thấy booking người trước vừa ghi.
+   */
+  async create(
+    viewer: User,
+    input: BookingRequest,
+    now = new Date(),
+  ): Promise<BookingResponse> {
+    if (viewer.role !== UserRole.USER) {
+      throw new ForbiddenException('Chỉ tài khoản User mới đặt chỗ');
+    }
+    await this.rooms.findVisible(viewer, input.roomId);
+    const window = this.windowFor(input, now);
+
+    const id = await this.dataSource.transaction(
+      'READ COMMITTED',
+      async (manager) => {
+        await manager.query('SELECT id FROM rooms WHERE id = ? FOR UPDATE', [
+          input.roomId,
+        ]);
+
+        const [{ open }] = await manager.query<
+          Array<{ open: string | number }>
+        >(
+          `SELECT COUNT(*) AS open FROM bookings b
+          WHERE b.user_id = ? AND b.status IN ('HOLD', 'PENDING_PAYMENT') AND b.hold_expires_at > ?`,
+          [viewer.id, now],
+        );
+        if (Number(open) >= MAX_OPEN_HOLDS_PER_USER) {
+          throw new AppException(
+            HttpStatus.CONFLICT,
+            'TOO_MANY_HOLDS',
+            `Bạn đang giữ ${MAX_OPEN_HOLDS_PER_USER} chỗ chưa thanh toán; hãy thanh toán hoặc hủy bớt trước khi đặt thêm`,
+          );
+        }
+
+        const target = await this.resolveTarget(manager, input);
+        if (await this.hasConflict(manager, target, window, now)) {
+          throw input.bookingType === BookingType.SEAT
+            ? new AppException(
+                HttpStatus.CONFLICT,
+                'SEAT_ALREADY_BOOKED',
+                'Ghế đã có người đặt trong khoảng thời gian này',
+              )
+            : new AppException(
+                HttpStatus.CONFLICT,
+                'ROOM_NOT_AVAILABLE',
+                'Phòng đã có booking trong khoảng thời gian này',
+              );
+        }
+
+        const holdExpiresAt = new Date(
+          now.getTime() + env().BOOKING_HOLD_MINUTES * 60_000,
+        );
+        const repo = manager.getRepository(Booking);
+        const saved = await repo.save(
+          repo.create({
+            userId: viewer.id,
+            bookingType: input.bookingType,
+            roomId: target.roomId,
+            seatId: target.seatId,
+            startAt: window.startAt,
+            endAt: window.endAt,
+            periodUnit: input.periodUnit,
+            periodCount: input.periodCount,
+            unitPrice: target.unitPrice,
+            totalAmount: target.unitPrice * input.periodCount,
+            status: BookingStatus.HOLD,
+            holdExpiresAt,
+            renewedFromId: null,
+            cancelledAt: null,
+            cancelReason: null,
+          }),
+        );
+        return saved.id;
+      },
+    );
+    return this.getRow(id, now);
+  }
+
+  async listMine(
+    viewer: User,
+    query: MyBookingsQuery,
+    now = new Date(),
+  ): Promise<Paginated<BookingResponse>> {
+    const where = ['b.user_id = ?'];
+    const params: unknown[] = [viewer.id];
+    const soon = new Date(now.getTime() + 7 * 86_400_000);
+    switch (query.filter) {
+      case MyBookingsFilter.PENDING:
+        where.push(
+          `b.status IN ('HOLD', 'PENDING_PAYMENT') AND b.hold_expires_at > ?`,
+        );
+        params.push(now);
+        break;
+      case MyBookingsFilter.ACTIVE:
+        where.push(`b.status = 'ACTIVE' AND b.end_at > ?`);
+        params.push(now);
+        break;
+      case MyBookingsFilter.EXPIRING:
+        where.push(`b.status = 'ACTIVE' AND b.end_at > ? AND b.end_at <= ?`);
+        params.push(now, soon);
+        break;
+      case MyBookingsFilter.HISTORY:
+        where.push(`(b.status IN ('EXPIRED', 'CANCELLED')
+          OR (b.status = 'ACTIVE' AND b.end_at <= ?)
+          OR (b.status IN ('HOLD', 'PENDING_PAYMENT') AND (b.hold_expires_at IS NULL OR b.hold_expires_at <= ?)))`);
+        params.push(now, now);
+        break;
+    }
+    const whereSql = where.join(' AND ');
+    const [{ total }] = await this.dataSource.query<
+      Array<{ total: string | number }>
+    >(`SELECT COUNT(*) AS total FROM bookings b WHERE ${whereSql}`, params);
+    const rows = await this.selectRows(
+      `${whereSql} ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?`,
+      [...params, query.limit, (query.page - 1) * query.limit],
+      now,
+    );
+    return paginate(rows, Number(total), query);
+  }
+
+  /** Chủ booking, Admin, Manager của tòa; người khác nhận 404 như không tồn tại. */
+  async getVisible(
+    viewer: User,
+    id: number,
+    now = new Date(),
+  ): Promise<BookingResponse> {
+    const access = await this.loadAccess(this.dataSource.manager, id);
+    if (!access || !canSeeBooking(viewer, access))
+      throw new NotFoundException('Không tìm thấy booking');
+    return this.getRow(id, now);
+  }
+
+  /**
+   * Chủ booking hủy được khi còn HOLD / PENDING_PAYMENT.
+   * Admin hủy mọi booking; Manager hủy booking trong tòa của mình, kể cả booking đã thanh toán
+   * (hoàn tiền được ghi nhận riêng ở bước Payments).
+   */
+  async cancel(
+    viewer: User,
+    id: number,
+    reason: string | undefined,
+    now = new Date(),
+  ): Promise<BookingResponse> {
+    await this.dataSource.transaction('READ COMMITTED', async (manager) => {
+      const access = await this.loadAccess(manager, id, true);
+      if (!access || !canSeeBooking(viewer, access))
+        throw new NotFoundException('Không tìm thấy booking');
+
+      if (
+        access.status === BookingStatus.CANCELLED ||
+        access.status === BookingStatus.EXPIRED
+      ) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'BOOKING_NOT_CANCELLABLE',
+          'Booking đã kết thúc hoặc đã bị hủy',
+        );
+      }
+      const isStaff = canManageBuilding(viewer, {
+        managerId: access.managerId,
+        status: BuildingStatus.ACTIVE,
+      });
+      if (!isStaff && !OPEN_STATUSES.includes(access.status)) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'BOOKING_NOT_CANCELLABLE',
+          'Booking đã thanh toán, vui lòng liên hệ quản lý tòa nhà để hủy',
+        );
+      }
+      await manager.getRepository(Booking).update(id, {
+        status: BookingStatus.CANCELLED,
+        cancelledAt: now,
+        cancelReason: reason ?? null,
+        updatedAt: now,
+      });
+    });
+    return this.getRow(id, now);
+  }
+
+  private windowFor(input: BookingRequest, now: Date): BookingWindow {
+    const today = vnToday(now);
+    if (input.startDate < today) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'START_DATE_IN_PAST',
+        'Ngày bắt đầu không được trước hôm nay',
+      );
+    }
+    if (daysBetween(today, input.startDate) > MAX_DAYS_AHEAD) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'START_DATE_TOO_FAR',
+        `Chỉ đặt trước tối đa ${MAX_DAYS_AHEAD} ngày`,
+      );
+    }
+    return bookingWindow(input.startDate, input.periodUnit, input.periodCount);
+  }
+
+  /** Kiểm tra phòng / ghế còn mở bán và lấy giá một kỳ từ database (giá client gửi không được dùng). */
+  private async resolveTarget(
+    manager: EntityManager,
+    input: BookingRequest,
+  ): Promise<ResolvedTarget> {
+    const [room] = await manager.query<Array<Record<string, unknown>>>(
+      `SELECT r.id, r.status, r.is_whole_rentable AS isWholeRentable, b.status AS buildingStatus,
+              r.price_day AS priceDay, r.price_week AS priceWeek, r.price_month AS priceMonth, r.price_year AS priceYear
+         FROM rooms r JOIN floors f ON f.id = r.floor_id JOIN buildings b ON b.id = f.building_id
+        WHERE r.id = ?`,
+      [input.roomId],
+    );
+    if (!room) throw new NotFoundException('Không tìm thấy phòng');
+    if (
+      room.status !== RoomStatus.ACTIVE ||
+      room.buildingStatus !== BuildingStatus.ACTIVE
+    ) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'ROOM_NOT_BOOKABLE',
+        'Phòng đang không nhận đặt chỗ',
+      );
+    }
+
+    let prices: Record<string, unknown> = room;
+    let seatId: number | null = null;
+    if (input.bookingType === BookingType.ROOM) {
+      if (Number(room.isWholeRentable) !== 1) {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'ROOM_NOT_WHOLE_RENTABLE',
+          'Phòng này không cho thuê nguyên phòng',
+        );
+      }
+    } else {
+      const [seat] = await manager.query<Array<Record<string, unknown>>>(
+        `SELECT s.id, s.room_id AS roomId, s.status,
+                s.price_day AS priceDay, s.price_week AS priceWeek, s.price_month AS priceMonth, s.price_year AS priceYear
+           FROM seats s WHERE s.id = ?`,
+        [input.seatId],
+      );
+      if (!seat || Number(seat.roomId) !== input.roomId) {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'SEAT_NOT_IN_ROOM',
+          'Ghế không thuộc phòng này',
+        );
+      }
+      if (seat.status !== SeatStatus.AVAILABLE) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'SEAT_NOT_BOOKABLE',
+          'Ghế đang bảo trì hoặc ngừng sử dụng',
+        );
+      }
+      prices = seat;
+      seatId = Number(seat.id);
+    }
+
+    const unitPrice = unitPriceFor(readPrices(prices), input.periodUnit);
+    if (unitPrice === null) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'PRICE_NOT_AVAILABLE',
+        `Chỗ này không cho thuê theo ${PERIOD_LABEL[input.periodUnit]}`,
+      );
+    }
+    return { roomId: input.roomId, seatId, unitPrice };
+  }
+
+  /** Có booking đang chiếm chỗ trùng khoảng thời gian: cùng ghế, hoặc một trong hai là thuê nguyên phòng. */
+  private async hasConflict(
+    manager: EntityManager,
+    target: ResolvedTarget,
+    window: BookingWindow,
+    now: Date,
+  ): Promise<boolean> {
+    const seatClause =
+      target.seatId === null
+        ? ''
+        : 'AND (ob.seat_id = ? OR ob.seat_id IS NULL)';
+    const params: unknown[] = [target.roomId];
+    if (target.seatId !== null) params.push(target.seatId);
+    params.push(window.endAt, window.startAt, now);
+    const [{ count }] = await manager.query<Array<{ count: string | number }>>(
+      `SELECT COUNT(*) AS count FROM bookings ob
+        WHERE ob.room_id = ? ${seatClause}
+          AND ob.start_at < ? AND ob.end_at > ?
+          AND ${occupyingBookingSql('ob')}`,
+      params,
+    );
+    return Number(count) > 0;
+  }
+
+  private async loadAccess(
+    manager: EntityManager,
+    id: number,
+    lock = false,
+  ): Promise<BookingAccess | null> {
+    const [row] = await manager.query<Array<Record<string, unknown>>>(
+      `SELECT bk.user_id AS userId, bk.status, bd.manager_id AS managerId
+         FROM bookings bk
+         JOIN rooms r ON r.id = bk.room_id
+         JOIN floors f ON f.id = r.floor_id
+         JOIN buildings bd ON bd.id = f.building_id
+        WHERE bk.id = ?${lock ? ' FOR UPDATE' : ''}`,
+      [id],
+    );
+    if (!row) return null;
+    return {
+      userId: Number(row.userId),
+      status: row.status as BookingStatus,
+      managerId: row.managerId === null ? null : Number(row.managerId),
+    };
+  }
+
+  private async getRow(id: number, now: Date): Promise<BookingResponse> {
+    const [row] = await this.selectRows('b.id = ?', [id], now);
+    if (!row) throw new NotFoundException('Không tìm thấy booking');
+    return row;
+  }
+
+  private async selectRows(
+    whereAndTail: string,
+    params: unknown[],
+    now: Date,
+  ): Promise<BookingResponse[]> {
+    const rows: Array<Record<string, unknown>> = await this.dataSource.query(
+      `SELECT b.id, b.user_id AS userId, b.booking_type AS bookingType,
+              bd.id AS buildingId, bd.name AS buildingName, f.id AS floorId, f.name AS floorName,
+              r.id AS roomId, r.name AS roomName, s.id AS seatId, s.code AS seatCode,
+              b.period_unit AS periodUnit, b.period_count AS periodCount,
+              b.start_at AS startAt, b.end_at AS endAt, b.unit_price AS unitPrice, b.total_amount AS totalAmount,
+              b.status, b.hold_expires_at AS holdExpiresAt, b.renewed_from_id AS renewedFromId,
+              b.cancelled_at AS cancelledAt, b.cancel_reason AS cancelReason, b.created_at AS createdAt
+         FROM bookings b
+         JOIN rooms r ON r.id = b.room_id
+         JOIN floors f ON f.id = r.floor_id
+         JOIN buildings bd ON bd.id = f.building_id
+         LEFT JOIN seats s ON s.id = b.seat_id
+        WHERE ${whereAndTail}`,
+      params,
+    );
+    return rows.map((row) => toBookingResponse(row, now));
+  }
+}
+
+interface BookingAccess {
+  userId: number;
+  status: BookingStatus;
+  managerId: number | null;
+}
+
+function canSeeBooking(viewer: User, access: BookingAccess): boolean {
+  if (access.userId === viewer.id) return true;
+  if (viewer.role === UserRole.ADMIN) return true;
+  return viewer.role === UserRole.MANAGER && access.managerId === viewer.id;
+}
+
+const PERIOD_LABEL: Record<PeriodUnit, string> = {
+  [PeriodUnit.DAY]: 'ngày',
+  [PeriodUnit.WEEK]: 'tuần',
+  [PeriodUnit.MONTH]: 'tháng',
+  [PeriodUnit.YEAR]: 'năm',
+};
+
+function rangeWindow(from: string, to: string): BookingWindow {
+  // from..to tính cả hai ngày = từ 00:00 ngày from đến 00:00 ngày sau to.
+  return bookingWindow(from, PeriodUnit.DAY, daysBetween(from, to) + 1);
+}
+
+function readPrices(row: Record<string, unknown>) {
+  const read = (value: unknown) =>
+    value === null || value === undefined ? null : Number(value);
+  return {
+    priceDay: read(row.priceDay),
+    priceWeek: read(row.priceWeek),
+    priceMonth: read(row.priceMonth),
+    priceYear: read(row.priceYear),
+  };
+}
+
+function toQuote(
+  input: BookingRequest,
+  window: BookingWindow,
+  target: ResolvedTarget,
+  available: boolean,
+): QuoteResponse {
+  return {
+    bookingType: input.bookingType,
+    roomId: target.roomId,
+    seatId: target.seatId,
+    periodUnit: input.periodUnit,
+    periodCount: input.periodCount,
+    startDate: input.startDate,
+    lastDay: window.lastDay,
+    startAt: window.startAt,
+    endAt: window.endAt,
+    unitPrice: target.unitPrice,
+    totalAmount: target.unitPrice * input.periodCount,
+    available,
+  };
+}
+
+function toBookingResponse(
+  row: Record<string, unknown>,
+  now: Date,
+): BookingResponse {
+  const status = row.status as BookingStatus;
+  const holdExpiresAt = (row.holdExpiresAt as Date | null) ?? null;
+  return {
+    id: Number(row.id),
+    userId: Number(row.userId),
+    bookingType: row.bookingType as BookingType,
+    building: { id: Number(row.buildingId), name: String(row.buildingName) },
+    floor: { id: Number(row.floorId), name: String(row.floorName) },
+    room: { id: Number(row.roomId), name: String(row.roomName) },
+    seat:
+      row.seatId === null
+        ? null
+        : { id: Number(row.seatId), code: String(row.seatCode) },
+    periodUnit: row.periodUnit as PeriodUnit,
+    periodCount: Number(row.periodCount),
+    startAt: row.startAt as Date,
+    endAt: row.endAt as Date,
+    unitPrice: Number(row.unitPrice),
+    totalAmount: Number(row.totalAmount),
+    status,
+    holdExpired:
+      OPEN_STATUSES.includes(status) &&
+      (holdExpiresAt === null || holdExpiresAt.getTime() <= now.getTime()),
+    holdExpiresAt,
+    renewedFromId:
+      row.renewedFromId === null ? null : Number(row.renewedFromId),
+    cancelledAt: (row.cancelledAt as Date | null) ?? null,
+    cancelReason: (row.cancelReason as string | null) ?? null,
+    createdAt: row.createdAt as Date,
+  };
+}
