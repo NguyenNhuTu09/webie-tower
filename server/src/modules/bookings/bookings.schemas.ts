@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pageQuerySchema } from '../../common/pagination.js';
-import { BookingType, PeriodUnit } from './booking.entity.js';
+import { BookingStatus, BookingType, PeriodUnit } from './booking.entity.js';
 import { isValidDate, MAX_PERIOD_COUNT } from './booking-period.js';
 
 const dateSchema = z
@@ -114,3 +114,31 @@ export const cancelBookingSchema = z.object({
   reason: z.string().trim().min(1).max(255).optional(),
 });
 export type CancelBooking = z.infer<typeof cancelBookingSchema>;
+
+export const renewBookingSchema = z
+  .object({
+    /** Bỏ trống: giữ đơn vị của booking cũ. */
+    periodUnit: z.enum(PeriodUnit).optional(),
+    /** Bỏ trống: giữ số kỳ của booking cũ (hoặc 1 nếu đổi đơn vị). */
+    periodCount: z.number().int().min(1).optional(),
+  })
+  .superRefine(checkPeriodCount);
+export type RenewBooking = z.infer<typeof renewBookingSchema>;
+
+export const staffBookingsQuerySchema = pageQuerySchema.extend({
+  buildingId: z.coerce.number().int().positive().optional(),
+  roomId: z.coerce.number().int().positive().optional(),
+  userId: z.coerce.number().int().positive().optional(),
+  status: z.enum(BookingStatus).optional(),
+  /** Booking còn dùng trong khoảng from..to (YYYY-MM-DD, giờ Việt Nam, tính cả hai ngày). */
+  from: dateSchema.optional(),
+  to: dateSchema.optional(),
+  /** Tìm theo email hoặc họ tên khách. */
+  q: z.string().trim().min(1).max(100).optional(),
+});
+export type StaffBookingsQuery = z.infer<typeof staffBookingsQuerySchema>;
+
+export const tenantsQuerySchema = pageQuerySchema.extend({
+  q: z.string().trim().min(1).max(100).optional(),
+});
+export type TenantsQuery = z.infer<typeof tenantsQuerySchema>;
