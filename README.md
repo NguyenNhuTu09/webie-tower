@@ -31,7 +31,7 @@ npm run dev                 # http://localhost:3000
 
 ```bash
 cd server && npm test && npm run test:e2e
-cd client && npm run lint
+cd client && npm run lint && npm run typecheck && npm test
 ```
 
 ## Triển khai
