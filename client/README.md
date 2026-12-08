@@ -70,3 +70,10 @@ Nhóm route `app/(public)` (header + footer chung): `/` landing, `/buildings` (t
 `/rooms/[id]` (kỳ thuê và ghế chọn giữ trên URL: `?start=YYYY-MM-DD&unit=DAY|WEEK|MONTH|YEAR&count=&seat=` hoặc `&mode=room`).
 Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlotState` trong `lib/status.ts` theo trường `occupancy`
 (`FREE` / `HELD` / `BOOKED`) của `GET /rooms/:id/availability`.
+
+## Đặt chỗ (bước 5)
+
+- Trang `/rooms/[id]`: khi đăng nhập vai trò khách thuê, panel bên phải gọi `POST /bookings/quote` để lấy giá chính thức, nút **Giữ chỗ · <tổng tiền>** tạo booking HOLD (`POST /bookings`) rồi chuyển tới `/my/bookings/<id>`. Lỗi 409 (chỗ vừa bị giữ, quá 3 chỗ đang giữ) hiện toast và tải lại sơ đồ.
+- `/my/bookings`: tab Tất cả / Chờ thanh toán / Đang thuê / Sắp hết hạn / Đã qua (`?filter=&page=`), bảng trên desktop và thẻ trên mobile, đếm ngược thời gian giữ chỗ.
+- `/my/bookings/[id]`: chi tiết, đếm ngược, nút **Hủy giữ chỗ** (`POST /bookings/:id/cancel`, lý do tuỳ chọn). Giữ chỗ quá hạn hiện "Hết hạn giữ chỗ" kèm link đặt lại.
+- Logic trạng thái nằm trong `lib/booking.ts` (có test). Layout `app/(app)` bọc Suspense vì RequireAuth đọc URL, cần cho route động.
