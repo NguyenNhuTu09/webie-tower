@@ -29,6 +29,20 @@ const envSchema = z.object({
 
   BOOKING_HOLD_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
 
+  // Cổng thanh toán. Hiện chỉ có MOCK (giả lập); PAYOS / VNPAY sẽ thêm sau, đặt trước thì tạm dùng MOCK.
+  PAYMENT_PROVIDER: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .default('MOCK'),
+  // Khóa ký webhook. Để trống: MOCK tự sinh khóa từ JWT_ACCESS_SECRET.
+  PAYMENT_CHECKSUM_KEY: z.string().optional(),
+  // Trang frontend nhận người dùng quay về sau khi thanh toán.
+  PAYMENT_RETURN_URL: z.string().optional(),
+  // Địa chỉ công khai của API (vd. https://api.webie.vn) để tạo link thanh toán tuyệt đối.
+  // Để trống: checkoutUrl là đường dẫn tương đối /api/...
+  API_PUBLIC_URL: z.string().optional(),
+
   // Mặc định: bật khi chạy local, tắt trên production.
   SWAGGER_ENABLED: z.stringbool().optional(),
 });
