@@ -5,3 +5,4 @@ export { clearTokens, getTokens, setTokens, subscribeTokens } from './tokens';
 export type * from './types';
 export { getHealth } from './health';
 export type { RequestBody, QueryParams } from './schema-helpers';
+export * as authApi from './auth';
