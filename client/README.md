@@ -53,3 +53,13 @@ luôn là `text-ink`, không gradient tím xanh.
 - Khung khu tài khoản / quản lý: `@/components/layout/app-shell` (sidebar navy, ngăn kéo trên điện thoại).
 - Trạng thái hiển thị (màu + nhãn) chỉ khai báo ở `lib/status.ts`: Trống = teal, Giữ chỗ = amber, Đã đặt = navy.
 - Định dạng tiền, ngày theo giờ Việt Nam: `lib/format.ts`.
+
+## Đăng nhập và phân quyền
+
+- `components/auth/auth-provider.tsx`: `useAuth()` trả `status` (`loading` / `authenticated` / `anonymous` / `error`), `user`,
+  `login`, `register`, `logout`, `setUser`. Đăng nhập / đăng xuất ở tab này thì tab khác cũng cập nhật.
+- Khu cần đăng nhập nằm trong nhóm route `app/(app)`: `/account` (mọi vai trò), `/my/*` (chỉ User), `/admin/*` (Admin, Manager).
+  Chưa đăng nhập thì chuyển tới `/login?next=<trang đang mở>`; sai vai trò thì báo không có quyền.
+  Đây chỉ là lớp giao diện, quyền thật do backend kiểm tra.
+- Sau đăng nhập: User về `/my/bookings`, Admin / Manager về `/admin`.
+- Đổi mật khẩu: backend thu hồi mọi phiên nên frontend tự đăng nhập lại bằng mật khẩu mới.
