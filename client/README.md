@@ -21,6 +21,7 @@ trang hiện dải cảnh báo màu vàng ở trên cùng.
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Sinh kiểu route của Next rồi chạy `tsc` |
 | `npm test` | Vitest (`*.test.ts`) |
+| `/dev/ui` | (chỉ khi `npm run dev`) Trang duyệt màu, chữ và component |
 | `npm run gen:api` | Sinh `lib/api/schema.d.ts` từ Swagger của backend đang chạy (mặc định `http://localhost:4000/api/docs-json`, đổi bằng `API_DOCS_URL`) |
 
 ## Gọi API
@@ -40,3 +41,15 @@ await api('/bookings', { query: { page: 2, status: 'ACTIVE' } });
 - Kiểu body / query gửi lên lấy từ Swagger: `RequestBody<'/auth/login', 'post'>`, `QueryParams<'/bookings', 'get'>`.
   Swagger chưa mô tả response nên kiểu response viết tay trong `lib/api/types.ts`.
 - Dữ liệu trong component dùng TanStack Query (`app/providers.tsx`); lỗi 4xx không tự thử lại.
+
+## Design system
+
+Theo moodboard: token màu và font trong `app/globals.css` (`bg-navy`, `text-ink`, `bg-amber`, `bg-amber-deep`,
+`text-teal`, `bg-warm-white`; tiêu đề `font-display` = Space Grotesk, nội dung Be Vietnam Pro). Quy tắc: chữ trên nền amber
+luôn là `text-ink`, không gradient tím xanh.
+
+- Component nền: `@/components/ui` (Button, Field + Input / Select / DateInput / Textarea, Card, StatCard, Dialog, Tabs,
+  Table + Pagination, StatusBadge, PriceTag, Skeleton, EmptyState, ErrorState, PageHeader, `useToast`).
+- Khung khu tài khoản / quản lý: `@/components/layout/app-shell` (sidebar navy, ngăn kéo trên điện thoại).
+- Trạng thái hiển thị (màu + nhãn) chỉ khai báo ở `lib/status.ts`: Trống = teal, Giữ chỗ = amber, Đã đặt = navy.
+- Định dạng tiền, ngày theo giờ Việt Nam: `lib/format.ts`.
