@@ -14,8 +14,13 @@ import { FloorsService } from './floors.service.js';
 @Module({
   imports: [TypeOrmModule.forFeature([Building, Floor, Room, User])],
   controllers: [BuildingsController, FloorsController],
-  providers: [BuildingsService, FloorsService, BuildingStatsService, BuildingsPolicy],
+  providers: [
+    BuildingsService,
+    FloorsService,
+    BuildingStatsService,
+    BuildingsPolicy,
+  ],
   // Các bước sau (phòng, ghế, đặt chỗ) dùng lại kiểm tra quyền theo tòa nhà.
-  exports: [BuildingsService],
+  exports: [BuildingsService, BuildingsPolicy],
 })
 export class BuildingsModule {}
