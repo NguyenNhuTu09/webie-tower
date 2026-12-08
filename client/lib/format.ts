@@ -1,5 +1,6 @@
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
+import type { PeriodUnit } from './api/types';
 
 /** Múi giờ backend dùng để tính ngày thuê. */
 export const VN_TZ = 'Asia/Ho_Chi_Minh';
@@ -21,9 +22,9 @@ export function formatDateTime(value: string | Date): string {
   return format(new TZDate(new Date(value).getTime(), VN_TZ), 'dd/MM/yyyy HH:mm');
 }
 
-export type PeriodUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+export type { PeriodUnit };
 
-const PERIOD_LABELS: Record<PeriodUnit, string> = {
+export const PERIOD_LABELS: Record<PeriodUnit, string> = {
   DAY: 'ngày',
   WEEK: 'tuần',
   MONTH: 'tháng',

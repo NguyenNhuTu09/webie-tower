@@ -63,3 +63,10 @@ luôn là `text-ink`, không gradient tím xanh.
   Đây chỉ là lớp giao diện, quyền thật do backend kiểm tra.
 - Sau đăng nhập: User về `/my/bookings`, Admin / Manager về `/admin`.
 - Đổi mật khẩu: backend thu hồi mọi phiên nên frontend tự đăng nhập lại bằng mật khẩu mới.
+
+## Trang công khai
+
+Nhóm route `app/(public)` (header + footer chung): `/` landing, `/buildings` (tìm theo `?q=`), `/buildings/[id]` (tab tầng `?floor=`),
+`/rooms/[id]` (kỳ thuê và ghế chọn giữ trên URL: `?start=YYYY-MM-DD&unit=DAY|WEEK|MONTH|YEAR&count=&seat=` hoặc `&mode=room`).
+Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlotState` trong `lib/status.ts` theo trường `occupancy`
+(`FREE` / `HELD` / `BOOKED`) của `GET /rooms/:id/availability`.

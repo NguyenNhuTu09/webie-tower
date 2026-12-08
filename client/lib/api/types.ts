@@ -55,3 +55,122 @@ export interface HealthStatus {
   database: 'up';
   timestamp: string;
 }
+
+// ---------- Tòa nhà, tầng, phòng, ghế (server/src/modules/buildings, rooms) ----------
+
+export type BuildingStatus = 'ACTIVE' | 'INACTIVE';
+export type RoomStatus = 'ACTIVE' | 'MAINTENANCE' | 'CLOSED';
+export type SeatStatus = 'AVAILABLE' | 'MAINTENANCE' | 'DISABLED';
+export type PeriodUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+
+/** Giá VND theo kỳ; null = không bán theo kỳ đó */
+export interface Prices {
+  day: number | null;
+  week: number | null;
+  month: number | null;
+  year: number | null;
+}
+
+export interface BuildingCounts {
+  floorCount: number;
+  seatCount: number;
+  /** Ghế còn trống tại thời điểm hiện tại */
+  availableSeatCount: number;
+}
+
+export interface Building extends BuildingCounts {
+  id: number;
+  name: string;
+  address: string;
+  description: string | null;
+  status: BuildingStatus;
+  /** Chỉ Admin / Manager thấy; người khác nhận null */
+  manager: { id: number; fullName: string; email: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Floor {
+  id: number;
+  buildingId: number;
+  floorNumber: number;
+  name: string;
+  roomCount: number;
+  seatCount: number;
+  availableSeatCount: number;
+}
+
+export interface BuildingDetail extends Building {
+  floors: Floor[];
+}
+
+export interface RoomLayout {
+  rows: number;
+  cols: number;
+}
+
+export interface Room {
+  id: number;
+  floorId: number;
+  buildingId: number;
+  name: string;
+  capacity: number;
+  status: RoomStatus;
+  isWholeRentable: boolean;
+  /** Giá thuê nguyên phòng */
+  prices: Prices;
+  layout: RoomLayout | null;
+  seatCount: number;
+  availableSeatCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Seat {
+  id: number;
+  roomId: number;
+  code: string;
+  /** Cột trên lưới, từ 0 */
+  posX: number;
+  /** Hàng trên lưới, từ 0 */
+  posY: number;
+  rotation: number;
+  status: SeatStatus;
+  prices: Prices;
+  isFreeNow: boolean;
+}
+
+export interface RoomDetail extends Room {
+  floor: { id: number; floorNumber: number; name: string };
+  building: { id: number; name: string };
+  seats: Seat[];
+}
+
+// ---------- Chỗ trống (server/src/modules/bookings) ----------
+
+export type SeatOccupancy = 'FREE' | 'HELD' | 'BOOKED';
+
+export interface SeatAvailability {
+  id: number;
+  code: string;
+  posX: number;
+  posY: number;
+  status: SeatStatus;
+  /** Ghế mở bán và trống trong cả khoảng thời gian */
+  available: boolean;
+  /** BOOKED: có booking ACTIVE; HELD: chỉ có booking đang giữ chỗ; FREE: không bị chiếm */
+  occupancy: SeatOccupancy;
+}
+
+export interface RoomAvailability {
+  roomId: number;
+  /** Ngày đầu (YYYY-MM-DD, giờ Việt Nam) */
+  from: string;
+  /** Ngày cuối, tính cả ngày này */
+  to: string;
+  startAt: string;
+  endAt: string;
+  /** Thuê được nguyên phòng trong cả khoảng */
+  wholeRoomAvailable: boolean;
+  seats: SeatAvailability[];
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { authApi, clearTokens, getTokens, setTokens, subscribeTokens, type AuthResponse, type User } from '@/lib/api';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
@@ -43,9 +43,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60_000,
   });
 
-  // Phiên bị xóa (đăng xuất ở tab khác, refresh token hết hạn): bỏ hết dữ liệu riêng của người dùng cũ.
+  // Phiên vừa mất (đăng xuất ở tab khác, refresh token hết hạn): bỏ dữ liệu của người dùng cũ.
+  // resetQueries (không phải removeQueries) để query đang hiển thị tự tải lại thay vì bị treo ở trạng thái chờ.
+  const hadTokens = useRef(false);
   useEffect(() => {
-    if (hydrated && !hasTokens) queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'health' });
+    if (!hydrated) return;
+    if (hadTokens.current && !hasTokens) void queryClient.resetQueries();
+    hadTokens.current = hasTokens;
   }, [hydrated, hasTokens, queryClient]);
 
   let status: AuthStatus;

@@ -79,8 +79,16 @@ export interface AvailabilityResponse {
     status: SeatStatus;
     /** Ghế đang mở bán và trống trong cả khoảng thời gian. */
     available: boolean;
+    /**
+     * Ghế bị chiếm bởi gì trong khoảng thời gian (không tính trạng thái bảo trì / ngừng của ghế):
+     * BOOKED = có booking ACTIVE, HELD = chỉ có booking đang giữ chỗ chưa hết hạn, FREE = không có gì.
+     * Booking thuê nguyên phòng chiếm mọi ghế của phòng.
+     */
+    occupancy: SeatOccupancy;
   }>;
 }
+
+export type SeatOccupancy = 'FREE' | 'HELD' | 'BOOKED';
 
 export interface TenantResponse {
   userId: number;
@@ -176,19 +184,30 @@ export class BookingsService {
     const from = query.from ?? query.startDate!;
     const params = [window.endAt, window.startAt, now];
 
+    // Một booking ACTIVE chồng lịch thì ghế "đã đặt"; chỉ có booking giữ chỗ còn hạn thì "giữ chỗ".
     const seats: Array<Record<string, unknown>> = await this.dataSource.query(
       `SELECT s.id, s.code, s.pos_x AS posX, s.pos_y AS posY, s.status,
-              NOT EXISTS (
-                SELECT 1 FROM bookings ob
-                 WHERE ob.room_id = s.room_id
-                   AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
-                   AND ob.start_at < ? AND ob.end_at > ?
-                   AND ${occupyingBookingSql('ob')}
-              ) AS free
+              CASE
+                WHEN EXISTS (
+                  SELECT 1 FROM bookings ob
+                   WHERE ob.room_id = s.room_id
+                     AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
+                     AND ob.start_at < ? AND ob.end_at > ?
+                     AND ob.status = 'ACTIVE'
+                ) THEN 'BOOKED'
+                WHEN EXISTS (
+                  SELECT 1 FROM bookings ob
+                   WHERE ob.room_id = s.room_id
+                     AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
+                     AND ob.start_at < ? AND ob.end_at > ?
+                     AND ${occupyingBookingSql('ob')}
+                ) THEN 'HELD'
+                ELSE 'FREE'
+              END AS occupancy
          FROM seats s
         WHERE s.room_id = ?
         ORDER BY s.pos_y ASC, s.pos_x ASC`,
-      [...params, roomId],
+      [window.endAt, window.startAt, ...params, roomId],
     );
     const [{ busy }] = await this.dataSource.query<
       Array<{ busy: string | number }>
@@ -217,7 +236,8 @@ export class BookingsService {
         available:
           open &&
           seat.status === SeatStatus.AVAILABLE &&
-          Number(seat.free) === 1,
+          seat.occupancy === 'FREE',
+        occupancy: seat.occupancy as SeatOccupancy,
       })),
     };
   }
