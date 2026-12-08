@@ -66,3 +66,17 @@ export const ROLE_LABELS: Record<string, string> = {
 export function statusView(map: Record<string, StatusView>, value: string): StatusView {
   return map[value] ?? { tone: 'inactive', label: value };
 }
+
+/**
+ * Ô ghế trên sơ đồ: ghế bảo trì / ngừng hoặc phòng không mở bán thì "không khả dụng";
+ * còn lại theo việc bị booking nào chiếm trong kỳ đang xem.
+ */
+export function seatSlotState(
+  seat: { status: string; occupancy: 'FREE' | 'HELD' | 'BOOKED' },
+  roomOpen: boolean,
+): SlotState {
+  if (seat.occupancy === 'BOOKED') return 'BOOKED';
+  if (seat.occupancy === 'HELD') return 'HELD';
+  if (!roomOpen || seat.status !== 'AVAILABLE') return 'UNAVAILABLE';
+  return 'AVAILABLE';
+}

@@ -1,0 +1,17 @@
+import type { ListBuildingsQuery, PeriodQuery } from './api/catalog';
+
+/** Khóa cache TanStack Query dùng chung, để trang quản lý invalidate đúng chỗ sau khi sửa. */
+export const queryKeys = {
+  buildings: {
+    all: ['buildings'] as const,
+    list: (query: Partial<ListBuildingsQuery>) => ['buildings', 'list', query] as const,
+    detail: (id: number) => ['buildings', 'detail', id] as const,
+  },
+  floors: {
+    rooms: (floorId: number) => ['floors', floorId, 'rooms'] as const,
+  },
+  rooms: {
+    detail: (id: number) => ['rooms', 'detail', id] as const,
+    availability: (id: number, period: PeriodQuery) => ['rooms', 'availability', id, period] as const,
+  },
+};
