@@ -2,6 +2,7 @@ import { Logger, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { env } from '../../config/env.js';
 import { BookingsModule } from '../bookings/bookings.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { Invoice } from './invoice.entity.js';
 import { MockCheckoutController } from './mock-checkout.controller.js';
 import { MockPaymentProvider } from './mock-payment.provider.js';
@@ -11,7 +12,7 @@ import { PaymentsController } from './payments.controller.js';
 import { PaymentsService } from './payments.service.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Payment, Invoice]), BookingsModule],
+  imports: [TypeOrmModule.forFeature([Payment, Invoice]), BookingsModule, NotificationsModule],
   controllers: [PaymentsController, MockCheckoutController],
   providers: [
     PaymentsService,

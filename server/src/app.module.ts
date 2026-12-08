@@ -11,6 +11,7 @@ import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { BuildingsModule } from './modules/buildings/buildings.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 import { RoomsModule } from './modules/rooms/rooms.module.js';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -43,6 +44,7 @@ import { UsersModule } from './modules/users/users.module.js';
     RoomsModule,
     BookingsModule,
     PaymentsModule,
+    JobsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
 })

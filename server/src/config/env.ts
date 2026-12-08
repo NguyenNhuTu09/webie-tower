@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** Biến để trống trong .env (KEY=) coi như không đặt. */
+const blankToUndefined = (value: unknown) => (value === '' ? undefined : value);
+
 const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'production', 'test'])
@@ -42,6 +45,22 @@ const envSchema = z.object({
   // Địa chỉ công khai của API (vd. https://api.webie.vn) để tạo link thanh toán tuyệt đối.
   // Để trống: checkoutUrl là đường dẫn tương đối /api/...
   API_PUBLIC_URL: z.string().optional(),
+
+  // ---------- Job định kỳ ----------
+  // Khóa để Cron Jobs (Hostinger) gọi POST /api/internal/jobs/run. Để trống: chỉ Admin gọi được.
+  CRON_SECRET: z.preprocess(blankToUndefined, z.string().min(32, 'cần ít nhất 32 ký tự').optional()),
+  // Chạy job ngay trong server mỗi N giây (máy local / VPS). 0 = tắt, dùng Cron Jobs gọi API.
+  JOBS_INTERVAL_SECONDS: z.preprocess(blankToUndefined, z.coerce.number().int().min(0).max(3600).default(0)),
+  // Gửi email nhắc gia hạn trước khi booking hết hạn bao nhiêu ngày.
+  RENEWAL_REMINDER_DAYS: z.coerce.number().int().min(1).max(30).default(3),
+
+  // ---------- Email ----------
+  // Để trống SMTP_HOST: không gửi thật, chỉ in email ra log (bản demo).
+  SMTP_HOST: z.preprocess(blankToUndefined, z.string().optional()),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_USER: z.preprocess(blankToUndefined, z.string().optional()),
+  SMTP_PASSWORD: z.preprocess(blankToUndefined, z.string().optional()),
+  MAIL_FROM: z.string().default('Webie Tower <no-reply@example.com>'),
 
   // Mặc định: bật khi chạy local, tắt trên production.
   SWAGGER_ENABLED: z.stringbool().optional(),
