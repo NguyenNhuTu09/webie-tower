@@ -11,6 +11,7 @@ import { Booking } from '../modules/bookings/booking.entity.js';
 import { Payment } from '../modules/payments/payment.entity.js';
 import { Invoice } from '../modules/payments/invoice.entity.js';
 import { InitialSchema1765100000000 } from './migrations/1765100000000-initial-schema.js';
+import { BookingNotifications1765200000000 } from './migrations/1765200000000-booking-notifications.js';
 
 export const ENTITIES = [
   User,
@@ -26,4 +27,4 @@ export const ENTITIES = [
 ];
 
 /** Thêm migration mới vào cuối danh sách. */
-export const MIGRATIONS = [InitialSchema1765100000000];
+export const MIGRATIONS = [InitialSchema1765100000000, BookingNotifications1765200000000];

@@ -9,7 +9,8 @@ import {
 import { DataSource, type EntityManager } from 'typeorm';
 import { AppException } from '../../common/app-exception.js';
 import { env } from '../../config/env.js';
-import { Booking, BookingStatus } from '../bookings/booking.entity.js';
+import { Booking, BookingStatus, HOLD_EXPIRED_REASON } from '../bookings/booking.entity.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   BookingsService,
   type BookingAccess,
@@ -65,6 +66,7 @@ export class PaymentsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly bookings: BookingsService,
+    private readonly notifications: NotificationsService,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
   ) {}
 
@@ -223,6 +225,14 @@ export class PaymentsService {
       'READ COMMITTED',
       (manager) => this.applyWebhook(manager, event),
     );
+    if (outcome === 'ACTIVATED') {
+      // Gửi ngay sau khi commit; lỗi thì job định kỳ gửi lại.
+      const [row] = await this.dataSource.query<Array<{ bookingId: number }>>(
+        'SELECT booking_id AS bookingId FROM payments WHERE order_code = ?',
+        [event.orderCode],
+      );
+      void this.notifications.sendConfirmation(Number(row.bookingId)).catch(() => undefined);
+    }
     return { ok: true, outcome };
   }
 
@@ -364,7 +374,10 @@ export class PaymentsService {
         lock: { mode: 'pessimistic_write' },
       });
 
-    if (!PAYABLE.includes(booking.status)) {
+    // Booking bị job hủy vì hết giữ chỗ vẫn được kích hoạt nếu chỗ còn trống (xử lý như giữ chỗ hết hạn).
+    const cancelledForHold =
+      booking.status === BookingStatus.CANCELLED && booking.cancelReason === HOLD_EXPIRED_REASON;
+    if (!PAYABLE.includes(booking.status) && !cancelledForHold) {
       this.logger.warn(
         `Booking #${booking.id} đã ${booking.status} khi nhận tiền; cần hoàn tiền thủ công`,
       );
@@ -399,6 +412,8 @@ export class PaymentsService {
     await manager.getRepository(Booking).update(booking.id, {
       status: BookingStatus.ACTIVE,
       holdExpiresAt: null,
+      cancelledAt: null,
+      cancelReason: null,
       updatedAt: now,
     });
     await manager.getRepository(Invoice).save(

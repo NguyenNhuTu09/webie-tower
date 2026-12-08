@@ -1,0 +1,49 @@
+import {
+  confirmationMail,
+  lastDayText,
+  renewalReminderMail,
+} from './booking-mails.js';
+import { affected } from './notifications.service.js';
+
+const data = {
+  bookingId: 7,
+  email: 'a@example.com',
+  fullName: 'An <script>',
+  buildingName: 'Webie Tower',
+  roomName: 'Open Space A',
+  seatCode: 'A-01',
+  startAt: new Date('2026-11-30T17:00:00Z'),
+  endAt: new Date('2026-12-31T17:00:00Z'),
+  totalAmount: 1_800_000,
+  invoiceNo: 'INV-2026-000007',
+};
+
+describe('booking mails', () => {
+  it('shows the last day used in Vietnam time', () => {
+    expect(lastDayText(data.endAt)).toBe('31/12/2026');
+  });
+
+  it('writes the confirmation with escaped user input', () => {
+    const mail = confirmationMail(data);
+    const html = String(mail.html);
+    expect(mail.subject).toContain('#7');
+    expect(html).toContain('01/12/2026 – 31/12/2026');
+    expect(html).toContain('INV-2026-000007');
+    expect(html).toContain('ghế A-01');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('names the end date in the reminder subject', () => {
+    expect(renewalReminderMail({ ...data, seatCode: null }).subject).toContain(
+      '31/12/2026',
+    );
+  });
+});
+
+describe('affected', () => {
+  it('reads affectedRows from mysql2 results', () => {
+    expect(affected({ affectedRows: 3 })).toBe(3);
+    expect(affected([[], { affectedRows: 2 }])).toBe(2);
+    expect(affected(undefined)).toBe(0);
+  });
+});

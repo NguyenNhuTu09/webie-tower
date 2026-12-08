@@ -13,6 +13,9 @@ import { User } from '../users/user.entity.js';
 import { Room } from '../rooms/room.entity.js';
 import { Seat } from '../rooms/seat.entity.js';
 
+/** cancel_reason của booking bị job hủy vì hết thời gian giữ chỗ; webhook trả tiền muộn vẫn kích hoạt lại được nếu chỗ còn trống. */
+export const HOLD_EXPIRED_REASON = 'Hết thời gian giữ chỗ';
+
 export enum BookingType {
   SEAT = 'SEAT',
   ROOM = 'ROOM',
@@ -112,4 +115,12 @@ export class Booking extends TimestampedEntity {
 
   @Column({ name: 'cancel_reason', type: 'varchar', length: 255, nullable: true })
   cancelReason: string | null;
+
+  /** Đã gửi email xác nhận booking (job gửi lại nếu còn NULL). */
+  @Column({ name: 'confirmation_sent_at', type: 'datetime', precision: 3, nullable: true })
+  confirmationSentAt: Date | null;
+
+  /** Đã gửi email nhắc gia hạn. */
+  @Column({ name: 'reminder_sent_at', type: 'datetime', precision: 3, nullable: true })
+  reminderSentAt: Date | null;
 }
