@@ -35,9 +35,9 @@
   --color-danger: #b42318;
   --color-danger-50: #fdf0ef;
 
-  /* Chữ: Space Grotesk cho tiêu đề, Be Vietnam Pro cho nội dung và giao diện */
+  /* Chữ: Noto Serif cho tiêu đề, Be Vietnam Pro cho nội dung và giao diện (giống webie.com.vn, ems.webie.com.vn) */
   --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-be-vietnam-pro), ui-sans-serif, sans-serif;
+  --font-display: var(--font-noto-serif), ui-serif, Georgia, serif;
 
   --radius-card: 0.875rem;
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
@@ -46,6 +46,8 @@
 @layer base {
   html {
     color-scheme: light;
+    /* 17px thay cho 16px: chữ và khoảng cách to hơn một chút trên toàn app */
+    font-size: 106.25%;
   }
 
   body {
@@ -56,7 +58,7 @@
   h2,
   h3,
   h4 {
-    @apply font-display tracking-tight;
+    @apply font-display;
   }
 
   :focus-visible {

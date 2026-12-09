@@ -135,7 +135,7 @@ export function UiGallery() {
         <Section title="Chữ">
           <Card>
             <CardBody className="space-y-2">
-              <p className="font-display text-4xl font-semibold text-navy">Space Grotesk · Tiêu đề</p>
+              <p className="font-display text-4xl font-semibold text-navy">Noto Serif · Tiêu đề</p>
               <p className="font-display text-2xl font-semibold text-navy">Không gian làm việc tin cậy</p>
               <p className="text-base">Be Vietnam Pro · Nội dung và giao diện. Đặt ghế theo ngày, tuần, tháng hoặc năm.</p>
               <p className="text-sm text-muted">Chữ phụ, ghi chú, mô tả ngắn.</p>

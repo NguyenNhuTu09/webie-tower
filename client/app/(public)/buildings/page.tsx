@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function BuildingsPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
       <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Tòa nhà</h1>
       <p className="mt-2 text-muted">Chọn tòa để xem các tầng, phòng và ghế còn trống.</p>
       <Suspense fallback={<div className="mt-8"><BuildingGridSkeleton count={6} /></div>}>
