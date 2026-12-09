@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { QueryParams, RequestBody } from './schema-helpers';
-import type { BuildingDetail, Floor, Paginated, RoomDetail, Seat, User } from './types';
+import type { Booking, BuildingDetail, Floor, Paginated, Payment, RoomDetail, Seat, Tenant, User, UserDetail } from './types';
 
 export type CreateBuildingBody = RequestBody<'/buildings', 'post'>;
 export type UpdateBuildingBody = RequestBody<'/buildings/{id}', 'patch'>;
@@ -75,4 +75,39 @@ export function saveLayout(id: number, body: SaveLayoutBody): Promise<RoomDetail
 /** PATCH /seats/:id: mã, trạng thái, giá riêng của một ghế */
 export function updateSeat(id: number, body: UpdateSeatBody): Promise<Seat> {
   return api<Seat>(`/seats/${id}`, { method: 'PATCH', body });
+}
+
+export type StaffBookingsQuery = QueryParams<'/bookings', 'get'>;
+export type TenantsQuery = QueryParams<'/buildings/{id}/tenants', 'get'>;
+export type CreateUserBody = RequestBody<'/users', 'post'>;
+export type UpdateUserBody = RequestBody<'/users/{id}', 'patch'>;
+
+/** GET /bookings: danh sách cho Admin (mọi tòa) và Manager (tòa của mình) */
+export function listBookings(query: Partial<StaffBookingsQuery> = {}, signal?: AbortSignal): Promise<Paginated<Booking>> {
+  return api<Paginated<Booking>>('/bookings', { query: { ...query }, signal });
+}
+
+/** GET /buildings/:id/tenants */
+export function listTenants(buildingId: number, query: Partial<TenantsQuery> = {}, signal?: AbortSignal): Promise<Paginated<Tenant>> {
+  return api<Paginated<Tenant>>(`/buildings/${buildingId}/tenants`, { query: { ...query }, signal });
+}
+
+/** POST /payments/:id/mark-refunded: ghi nhận đã hoàn tiền thủ công */
+export function markRefunded(paymentId: number, note?: string): Promise<Payment> {
+  return api<Payment>(`/payments/${paymentId}/mark-refunded`, { method: 'POST', body: note ? { note } : {} });
+}
+
+/** GET /users/:id (Admin) */
+export function getUser(id: number, signal?: AbortSignal): Promise<UserDetail> {
+  return api<UserDetail>(`/users/${id}`, { signal });
+}
+
+/** POST /users (Admin): mặc định vai trò Manager */
+export function createUser(body: CreateUserBody): Promise<User> {
+  return api<User>('/users', { method: 'POST', body });
+}
+
+/** PATCH /users/:id (Admin): họ tên, điện thoại, vai trò, khóa / mở khóa */
+export function updateUser(id: number, body: UpdateUserBody): Promise<User> {
+  return api<User>(`/users/${id}`, { method: 'PATCH', body });
 }
