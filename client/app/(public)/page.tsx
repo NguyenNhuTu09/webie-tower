@@ -63,16 +63,16 @@ export default function Home() {
   return (
     <>
       <section className="border-b border-line">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-14 lg:py-16">
+        <div className="mx-auto grid max-w-[96rem] grid-cols-1 gap-10 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16 lg:py-16 px-5 sm:px-8 lg:px-12">
           <div className="flex min-w-0 flex-col gap-6">
-            <h1 className="words max-w-xl text-4xl font-semibold leading-[1.1] text-balance text-navy sm:text-5xl">
+            <h1 className="words max-w-3xl text-4xl font-semibold leading-[1.15] text-balance text-navy sm:text-5xl xl:text-6xl">
               {HEADLINE.split(' ').map((word, i) => (
                 <Fragment key={i}>
                   <span style={{ '--i': i } as CSSProperties}>{word}</span>{' '}
                 </Fragment>
               ))}
             </h1>
-            <p className="intro max-w-lg text-lg text-muted" style={{ '--intro-delay': '120ms' } as CSSProperties}>
+            <p className="intro max-w-2xl text-lg text-muted sm:text-xl" style={{ '--intro-delay': '120ms' } as CSSProperties}>
               Chọn ngày bắt đầu và thời gian thuê, Webie Tower cho bạn thấy phòng nào còn ghế trong cả kỳ đó và giá bao nhiêu.
             </p>
             {/* Suspense: ô tìm đọc ngày hôm nay lúc render, Next không prerender phần này */}
@@ -83,7 +83,7 @@ export default function Home() {
             </div>
           </div>
           <figure className="intro relative hidden overflow-hidden rounded-card bg-navy-50 lg:block" style={{ '--intro-delay': '180ms' } as CSSProperties}>
-            <Photo photo={PHOTOS.buildingCover} fill priority sizes="416px" className="object-cover" />
+            <Photo photo={PHOTOS.buildingCover} fill priority sizes="(min-width: 1024px) 40vw, 1px" className="object-cover" />
             <figcaption className="absolute inset-x-0 bottom-0 bg-ink/70 px-4 py-3 text-xs text-white/80 backdrop-blur-sm">
               Ảnh: {PHOTOS.buildingCover.credit.name}, Unsplash
             </figcaption>
@@ -93,9 +93,9 @@ export default function Home() {
 
       <StatsTicker />
 
-      <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
-        <Reveal className="mb-8 max-w-2xl space-y-3">
-          <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Nhìn vào tòa nhà, thấy ngay tầng nào còn chỗ</h2>
+      <section className="mx-auto w-full max-w-[96rem] py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
+        <Reveal className="mb-8 max-w-3xl space-y-3">
+          <h2 className="text-3xl font-semibold text-balance text-navy sm:text-4xl">Nhìn vào tòa nhà, thấy ngay tầng nào còn chỗ</h2>
           <p className="text-muted">
             Mỗi ô cửa là ghế thật của tầng đó. Bấm một tầng để xem sơ đồ ghế hôm nay: ô xanh đang trống, ô vàng có người đang giữ chỗ trong {HOLD_MINUTES} phút
             thanh toán, ô xanh đậm đã có người thuê.
@@ -110,8 +110,8 @@ export default function Home() {
       </section>
 
       <section className="bg-white">
-        <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
-          <Reveal as="h2" className="mb-8 max-w-xl text-2xl font-semibold text-navy sm:text-3xl">
+        <div className="mx-auto w-full max-w-[96rem] py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
+          <Reveal as="h2" className="mb-8 text-3xl font-semibold text-navy sm:text-4xl">
             Ba kiểu chỗ trong tòa
           </Reveal>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-2">
@@ -143,9 +143,9 @@ export default function Home() {
         </div>
       </section>
 
-      <Reveal as="section" className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+      <Reveal as="section" className="mx-auto w-full max-w-[96rem] py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
         <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Tòa nhà đang mở</h2>
+          <h2 className="text-3xl font-semibold text-navy sm:text-4xl">Tòa nhà đang mở</h2>
           <Link href="/buildings" className="text-sm font-semibold text-teal hover:underline">
             Xem tất cả tòa nhà
           </Link>
@@ -153,9 +153,9 @@ export default function Home() {
         <FeaturedBuildings />
       </Reveal>
 
-      <section id="cach-dat" className="scroll-mt-16 border-y border-line bg-navy-50/60">
-        <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
-          <h2 className="mb-10 max-w-xl text-2xl font-semibold text-navy sm:text-3xl">Từ lúc chọn ghế đến khi có hóa đơn</h2>
+      <section id="cach-dat" className="scroll-mt-20 border-y border-line bg-navy-50/60">
+        <div className="mx-auto w-full max-w-[96rem] py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
+          <h2 className="mb-10 text-3xl font-semibold text-navy sm:text-4xl">Từ lúc chọn ghế đến khi có hóa đơn</h2>
           <Reveal as="ol" className="relative grid gap-8 md:grid-cols-4 md:gap-6">
             <span aria-hidden="true" className="draw-x absolute top-4 left-4 hidden h-px w-[calc(100%-2rem)] bg-navy-200 md:block" />
             <span aria-hidden="true" className="draw-y absolute top-4 bottom-4 left-4 w-px bg-navy-200 md:hidden" />
@@ -182,9 +182,9 @@ export default function Home() {
       <Reveal
         as="section"
         id="hoi-dap"
-        className="mx-auto grid w-full max-w-6xl scroll-mt-16 grid-cols-1 gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-20"
+        className="mx-auto grid w-full max-w-[96rem] scroll-mt-20 grid-cols-1 gap-8 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-20 px-5 sm:px-8 lg:px-12"
       >
-        <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Câu hỏi hay gặp</h2>
+        <h2 className="text-3xl font-semibold text-navy sm:text-4xl">Câu hỏi hay gặp</h2>
         <div className="divide-y divide-line border-y border-line">
           {FAQ.map((item) => (
             <details key={item.q} className="group">
@@ -207,9 +207,9 @@ export default function Home() {
           <Photo photo={PHOTOS.authPanel} fill sizes="50vw" className="object-cover" alt="" />
           <div className="absolute inset-0 bg-gradient-to-r from-navy to-navy/10" />
         </div>
-        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
-          <div className="max-w-md space-y-5">
-            <h2 className="text-2xl font-semibold sm:text-3xl">Đã biết mình muốn ngồi đâu?</h2>
+        <div className="relative mx-auto max-w-[96rem] py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
+          <div className="max-w-xl space-y-5">
+            <h2 className="text-3xl font-semibold sm:text-4xl">Đã biết mình muốn ngồi đâu?</h2>
             <p className="text-white/75">Tạo tài khoản để giữ ghế và thanh toán. Xem chỗ trống thì không cần đăng nhập.</p>
             <div className="flex flex-wrap gap-3">
               <Link href="/register" className={buttonClass({ size: 'lg' })}>
@@ -264,11 +264,11 @@ function SpaceFigure({
 /** Liên hệ văn phòng Webie Vietnam, kèm bản đồ, giống khối liên hệ của các site Webie khác. */
 function ContactSection() {
   return (
-    <section id="lien-he" className="scroll-mt-16 border-t border-line bg-white">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-20">
+    <section id="lien-he" className="scroll-mt-20 border-t border-line bg-white">
+      <div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 gap-10 py-14 lg:grid-cols-2 lg:py-20 px-5 sm:px-8 lg:px-12">
         <Reveal className="flex min-w-0 flex-col gap-6">
           <div className="space-y-3">
-            <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Liên hệ Webie</h2>
+            <h2 className="text-3xl font-semibold text-navy sm:text-4xl">Liên hệ Webie</h2>
             <p className="max-w-md text-muted">
               Webie Tower do {WEBIE.company} phát triển. Cần thuê nhiều chỗ cho cả công ty hoặc muốn xem phòng trước khi đặt, hãy gọi hoặc ghé văn phòng.
             </p>

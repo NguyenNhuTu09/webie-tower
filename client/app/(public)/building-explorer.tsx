@@ -47,7 +47,7 @@ export function BuildingExplorer() {
   const total = floors.reduce((sum, f) => sum + f.seatCount, 0);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-12">
       <div className="min-w-0">
         {buildings.data && buildings.data.items.length > 1 && (
           <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Chọn tòa nhà">

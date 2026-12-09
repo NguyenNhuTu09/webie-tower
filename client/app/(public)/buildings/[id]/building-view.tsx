@@ -28,7 +28,7 @@ export function BuildingView() {
   if (isPending) return <Skeleton className="h-64 rounded-none" />;
   if (isError) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
         <ErrorState message={error.message} onRetry={() => refetch()} />
       </div>
     );
@@ -37,7 +37,7 @@ export function BuildingView() {
   const floors = [...building.floors].sort((a, b) => a.floorNumber - b.floorNumber);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
       <nav className="mb-3 text-sm text-muted">
         <Link href="/buildings" className="hover:text-navy">
           Tòa nhà
@@ -168,7 +168,7 @@ function RoomCard({ room }: { room: Room }) {
 
 function NotFound() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
+    <div className="mx-auto w-full max-w-[96rem] py-16 px-5 sm:px-8 lg:px-12">
       <EmptyState
         title="Không tìm thấy tòa nhà"
         description="Tòa nhà không tồn tại hoặc đã ngừng hoạt động."

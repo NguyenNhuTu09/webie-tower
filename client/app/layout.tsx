@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Space_Grotesk } from "next/font/google";
+import { Be_Vietnam_Pro, Noto_Serif } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ApiStatusBanner } from "@/components/api-status-banner";
@@ -11,8 +11,9 @@ const beVietnamPro = Be_Vietnam_Pro({
   weight: ["400", "500", "600", "700"],
 });
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+// Cùng bộ chữ với webie.com.vn và ems.webie.com.vn: Be Vietnam Pro cho nội dung, Noto Serif cho tiêu đề
+const notoSerif = Noto_Serif({
+  variable: "--font-noto-serif",
   subsets: ["latin", "vietnamese"],
   weight: ["500", "600", "700"],
 });
@@ -37,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      className={`${beVietnamPro.variable} ${notoSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Providers>

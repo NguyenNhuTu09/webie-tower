@@ -104,7 +104,7 @@ export function RoomView() {
 }
 
 function Page({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">{children}</div>;
+  return <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">{children}</div>;
 }
 
 function RoomBooking({ room }: { room: RoomDetail }) {
@@ -146,7 +146,7 @@ function RoomBooking({ room }: { room: RoomDetail }) {
   const units = sellableUnits(room.prices, ...room.seats.map((s) => s.prices));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
       <nav className="mb-3 text-sm text-muted">
         <Link href="/buildings" className="hover:text-navy">
           Tòa nhà
