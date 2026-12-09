@@ -104,7 +104,7 @@ export function RoomView() {
 }
 
 function Page({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">{children}</div>;
+  return <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">{children}</div>;
 }
 
 function RoomBooking({ room }: { room: RoomDetail }) {
@@ -146,7 +146,7 @@ function RoomBooking({ room }: { room: RoomDetail }) {
   const units = sellableUnits(room.prices, ...room.seats.map((s) => s.prices));
 
   return (
-    <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
+    <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">
       <nav className="mb-3 text-sm text-muted">
         <Link href="/buildings" className="hover:text-navy">
           Tòa nhà
@@ -158,7 +158,7 @@ function RoomBooking({ room }: { room: RoomDetail }) {
       </nav>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{room.name}</h1>
+          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">{room.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>Sức chứa {room.capacity} người</span>
             {room.isWholeRentable && <Badge>Thuê nguyên phòng</Badge>}

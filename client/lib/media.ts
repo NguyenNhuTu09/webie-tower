@@ -4,8 +4,22 @@
  * nguồn và tác giả ghi ở đây và trong context của từng asset trên Cloudinary.
  */
 
+const DEFAULT_CLOUD_NAME = 'dozs7ggs4';
+
+/**
+ * Tên cloud hợp lệ từ biến môi trường, hoặc cloud mặc định. Bảng điều khiển hosting đôi khi
+ * buộc phải nhập giá trị, nên "none", "null", "-" hay chuỗi có ký tự lạ đều coi như để trống.
+ */
+export function resolveCloudName(value: string | undefined): string {
+  const name = value?.trim() ?? '';
+  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(name) || ['none', 'null', 'undefined'].includes(name.toLowerCase())) {
+    return DEFAULT_CLOUD_NAME;
+  }
+  return name;
+}
+
 /** Tên cloud Cloudinary. Không phải bí mật: nó nằm sẵn trong mọi URL ảnh. */
-export const CLOUDINARY_CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || 'dozs7ggs4';
+export const CLOUDINARY_CLOUD_NAME = resolveCloudName(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME);
 
 export type Photo = {
   /** public_id trên Cloudinary. */
