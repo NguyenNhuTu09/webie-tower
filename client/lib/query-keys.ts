@@ -1,6 +1,7 @@
 import type { ListUsersQuery, StaffBookingsQuery, TenantsQuery } from './api/admin';
 import type { BookingRequest, MyBookingsQuery } from './api/bookings';
 import type { ListBuildingsQuery, PeriodQuery } from './api/catalog';
+import type { ExpiringQuery, RevenueQuery, SummaryQuery } from './api/dashboard';
 
 /** Khóa cache TanStack Query dùng chung, để trang quản lý invalidate đúng chỗ sau khi sửa. */
 export const queryKeys = {
@@ -29,6 +30,12 @@ export const queryKeys = {
     all: ['users'] as const,
     list: (query: Partial<ListUsersQuery>) => ['users', 'list', query] as const,
     detail: (id: number) => ['users', 'detail', id] as const,
+  },
+  dashboard: {
+    all: ['dashboard'] as const,
+    summary: (query: Partial<SummaryQuery>) => ['dashboard', 'summary', query] as const,
+    revenue: (query: Partial<RevenueQuery>) => ['dashboard', 'revenue', query] as const,
+    expiring: (query: Partial<ExpiringQuery>) => ['dashboard', 'expiring', query] as const,
   },
   invoices: {
     detail: (id: number) => ['invoices', 'detail', id] as const,
