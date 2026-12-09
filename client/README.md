@@ -77,3 +77,11 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 - `/my/bookings`: tab Tất cả / Chờ thanh toán / Đang thuê / Sắp hết hạn / Đã qua (`?filter=&page=`), bảng trên desktop và thẻ trên mobile, đếm ngược thời gian giữ chỗ.
 - `/my/bookings/[id]`: chi tiết, đếm ngược, nút **Hủy giữ chỗ** (`POST /bookings/:id/cancel`, lý do tuỳ chọn). Giữ chỗ quá hạn hiện "Hết hạn giữ chỗ" kèm link đặt lại.
 - Logic trạng thái nằm trong `lib/booking.ts` (có test). Layout `app/(app)` bọc Suspense vì RequireAuth đọc URL, cần cho route động.
+
+## Thanh toán, hóa đơn, gia hạn (bước 6)
+
+- Nút **Thanh toán** ở `/my/bookings/[id]` gọi `POST /bookings/:id/payments` rồi chuyển sang `checkoutUrl` (cổng MOCK của backend).
+- `/payment/result?orderCode=&result=&bookingId=`: kết quả trên URL chỉ để hiển thị; trang hỏi lại `GET /bookings/:id` mỗi 2 giây (tối đa 30 giây) tới khi booking ACTIVE, rồi hiện link hóa đơn. Thất bại mà chỗ còn giữ thì có nút **Thanh toán lại**.
+- Lịch sử thanh toán (`GET /bookings/:id/payments`) ở trang chi tiết booking, có link hóa đơn.
+- `/invoices/[id]`: hóa đơn in được (`window.print()`, sidebar và header ẩn khi in). Dùng chung cho khách và nhân viên.
+- Hộp **Gia hạn** cho booking đang thuê: chọn kỳ, báo giá đoạn nối tiếp bằng `POST /bookings/quote`, tạo booking giữ chỗ mới bằng `POST /bookings/:id/renew`.

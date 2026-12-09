@@ -1,10 +1,20 @@
+import Link from 'next/link';
 import { Card, CardBody, CardHeader, PriceTag, StatusBadge } from '@/components/ui';
 import type { Booking } from '@/lib/api';
 import { bookingRange, bookingStatusView } from '@/lib/booking';
 import { formatDateTime, formatPeriod, perPeriod } from '@/lib/format';
 
 /** Thông tin chính của một booking, dùng cho trang của khách và trang quản lý. */
-export function BookingSummary({ booking, showTenant = false }: { booking: Booking; showTenant?: boolean }) {
+export function BookingSummary({
+  booking,
+  showTenant = false,
+  bookingHref,
+}: {
+  booking: Booking;
+  showTenant?: boolean;
+  /** Đường dẫn tới một booking khác (vd. booking được gia hạn từ đó) */
+  bookingHref?: (id: number) => string;
+}) {
   const range = bookingRange(booking);
   const rows: Array<[string, React.ReactNode]> = [
     ['Tòa nhà', booking.building.name],
@@ -22,7 +32,19 @@ export function BookingSummary({ booking, showTenant = false }: { booking: Booki
     ['Tạo lúc', formatDateTime(booking.createdAt)],
   ];
   if (showTenant) rows.unshift(['Khách thuê', `${booking.user.fullName} (${booking.user.email})`]);
-  if (booking.renewedFromId) rows.push(['Gia hạn từ', `#${booking.renewedFromId}`]);
+  if (booking.renewedFromId) {
+    const from = `#${booking.renewedFromId}`;
+    rows.push([
+      'Gia hạn từ',
+      bookingHref ? (
+        <Link key="r" href={bookingHref(booking.renewedFromId)} className="text-teal hover:underline">
+          Booking {from}
+        </Link>
+      ) : (
+        from
+      ),
+    ]);
+  }
   if (booking.cancelledAt) rows.push(['Hủy lúc', formatDateTime(booking.cancelledAt)]);
   if (booking.cancelReason) rows.push(['Lý do hủy', booking.cancelReason]);
 

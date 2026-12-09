@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { QueryParams, RequestBody } from './schema-helpers';
 import { API_URL } from './config';
-import type { Booking, Paginated, Payment, Quote } from './types';
+import type { Booking, Invoice, Paginated, Payment, Quote } from './types';
 
 export type BookingRequest = RequestBody<'/bookings', 'post'>;
 export type MyBookingsQuery = QueryParams<'/bookings/me', 'get'>;
@@ -40,4 +40,21 @@ export function startPayment(id: number): Promise<Payment> {
 /** Link cổng thanh toán thành URL đầy đủ (cổng MOCK trả đường dẫn tương đối /api/...). */
 export function checkoutHref(checkoutUrl: string): string {
   return new URL(checkoutUrl, new URL(API_URL).origin).toString();
+}
+
+/** GET /bookings/:id/payments: các lần thanh toán, mới nhất trước */
+export function listPayments(id: number, signal?: AbortSignal): Promise<Payment[]> {
+  return api<Payment[]>(`/bookings/${id}/payments`, { signal });
+}
+
+/** GET /invoices/:id */
+export function getInvoice(id: number, signal?: AbortSignal): Promise<Invoice> {
+  return api<Invoice>(`/invoices/${id}`, { signal });
+}
+
+export type RenewRequest = RequestBody<'/bookings/{id}/renew', 'post'>;
+
+/** POST /bookings/:id/renew: tạo booking HOLD nối tiếp, thanh toán như booking thường */
+export function renewBooking(id: number, body: RenewRequest): Promise<Booking> {
+  return api<Booking>(`/bookings/${id}/renew`, { method: 'POST', body });
 }

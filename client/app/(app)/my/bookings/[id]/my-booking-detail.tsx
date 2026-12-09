@@ -7,9 +7,11 @@ import { useState } from 'react';
 import { BookingSummary } from '@/components/bookings/booking-summary';
 import { CancelBookingDialog } from '@/components/bookings/cancel-booking-dialog';
 import { HoldCountdown } from '@/components/bookings/hold-countdown';
+import { PaymentHistory } from '@/components/bookings/payment-history';
+import { RenewBookingDialog } from '@/components/bookings/renew-booking-dialog';
 import { Button, buttonClass, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, useToast } from '@/components/ui';
 import { ApiError, bookingsApi, errorMessage } from '@/lib/api';
-import { canSelfCancel, isOpenHold } from '@/lib/booking';
+import { canRenew, canSelfCancel, isOpenHold } from '@/lib/booking';
 import { formatDateTime, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 
@@ -18,6 +20,7 @@ export function MyBookingDetail() {
   const id = Number(params.id);
   const valid = Number.isInteger(id) && id > 0;
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [renewOpen, setRenewOpen] = useState(false);
   const toast = useToast();
   const { data: booking, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.bookings.detail(id),
@@ -95,14 +98,26 @@ export function MyBookingDetail() {
           )}
           {booking.status === 'ACTIVE' && (
             <Card className="border-teal/40 bg-teal-50">
-              <CardBody className="text-sm text-teal">Đã thanh toán, booking đang có hiệu lực.</CardBody>
+              <CardBody className="space-y-3">
+                <p className="text-sm font-semibold text-teal">Đã thanh toán, booking đang có hiệu lực.</p>
+                <p className="text-sm text-muted">Muốn dùng tiếp? Gia hạn để giữ đúng chỗ này cho kỳ sau.</p>
+                {canRenew(booking) && (
+                  <Button variant="secondary" className="w-full" onClick={() => setRenewOpen(true)}>
+                    Gia hạn
+                  </Button>
+                )}
+              </CardBody>
             </Card>
           )}
         </div>
-        <div className="lg:order-1">
-          <BookingSummary booking={booking} />
+        <div className="space-y-6 lg:order-1">
+          <BookingSummary booking={booking} bookingHref={(target) => `/my/bookings/${target}`} />
+          <PaymentHistory bookingId={booking.id} />
         </div>
       </div>
+      {booking.status === 'ACTIVE' && (
+        <RenewBookingDialog key={booking.id} booking={booking} open={renewOpen} onClose={() => setRenewOpen(false)} />
+      )}
       <CancelBookingDialog
         booking={booking}
         open={cancelOpen}

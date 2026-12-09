@@ -20,5 +20,9 @@ export const queryKeys = {
     quote: (body: BookingRequest) => ['bookings', 'quote', body] as const,
     mine: (query: Partial<MyBookingsQuery>) => ['bookings', 'mine', query] as const,
     detail: (id: number) => ['bookings', 'detail', id] as const,
+    payments: (id: number) => ['bookings', 'payments', id] as const,
+  },
+  invoices: {
+    detail: (id: number) => ['invoices', 'detail', id] as const,
   },
 };

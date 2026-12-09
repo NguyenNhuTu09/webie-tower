@@ -52,7 +52,7 @@ export class MockCheckoutController {
     return {
       ...result,
       orderCode,
-      returnUrl: returnUrl(orderCode, body.result),
+      returnUrl: returnUrl(orderCode, body.result, payment.bookingId),
     };
   }
 
@@ -76,12 +76,18 @@ export class MockCheckoutController {
   }
 }
 
-function returnUrl(orderCode: string, result: string): string | null {
+function returnUrl(
+  orderCode: string,
+  result: string,
+  bookingId: number,
+): string | null {
   const base = env().PAYMENT_RETURN_URL;
   if (!base) return null;
   const url = new URL(base);
   url.searchParams.set('orderCode', orderCode);
   url.searchParams.set('result', result);
+  // Trang kết quả của frontend dùng bookingId để hỏi lại trạng thái thật.
+  url.searchParams.set('bookingId', String(bookingId));
   return url.toString();
 }
 

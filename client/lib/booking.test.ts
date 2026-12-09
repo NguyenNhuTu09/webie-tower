@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingPlace, bookingRange, bookingStatusView, canSelfCancel, formatCountdown, holdSecondsLeft } from './booking';
+import { bookingPlace, bookingRange, bookingStatusView, canRenew, canSelfCancel, formatCountdown, holdSecondsLeft, renewalRequest } from './booking';
 
 describe('booking helpers', () => {
   it('khoảng ngày theo giờ VN, ngày cuối tính cả', () => {
@@ -28,5 +28,25 @@ describe('booking helpers', () => {
     expect(holdSecondsLeft('2026-12-08T12:15:00Z', Date.parse('2026-12-08T12:02:26Z'))).toBe(754);
     expect(holdSecondsLeft('2026-12-08T12:00:00Z', Date.parse('2026-12-08T12:02:26Z'))).toBe(0);
     expect(formatCountdown(754)).toBe('12:34');
+  });
+
+  it('gia hạn: bắt đầu từ ngày booking cũ kết thúc (giờ VN), giữ ghế', () => {
+    const booking = {
+      bookingType: 'SEAT' as const,
+      room: { id: 1, name: 'A' },
+      seat: { id: 5, code: 'A-05' },
+      endAt: '2027-01-09T17:00:00.000Z',
+    };
+    expect(renewalRequest(booking, 'MONTH', 2)).toEqual({
+      bookingType: 'SEAT',
+      roomId: 1,
+      seatId: 5,
+      startDate: '2027-01-10',
+      periodUnit: 'MONTH',
+      periodCount: 2,
+    });
+    expect(renewalRequest({ ...booking, bookingType: 'ROOM', seat: null }, 'DAY', 1)).not.toHaveProperty('seatId');
+    expect(canRenew({ status: 'ACTIVE' })).toBe(true);
+    expect(canRenew({ status: 'HOLD' })).toBe(false);
   });
 });

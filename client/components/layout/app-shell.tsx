@@ -71,7 +71,7 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen flex-1">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block print:hidden">{sidebar}</aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -80,8 +80,8 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-warm-white/90 px-4 backdrop-blur sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-20 flex print:hidden h-16 items-center gap-3 border-b border-line bg-warm-white/90 px-4 backdrop-blur sm:px-6">
           <button type="button" onClick={() => setOpen(true)} className="rounded-md p-1.5 text-navy hover:bg-navy-50 lg:hidden" aria-label="Mở menu">
             <IconMenu />
           </button>
@@ -90,7 +90,7 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
           </Link>
           <div className="ml-auto flex items-center gap-3">{topbar}</div>
         </header>
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0">{children}</main>
       </div>
     </div>
   );
