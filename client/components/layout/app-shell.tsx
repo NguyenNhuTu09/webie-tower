@@ -29,18 +29,18 @@ function isActive(pathname: string, item: NavItem): boolean {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-/** Khung cho khu tài khoản và khu quản lý: sidebar navy cố định trên desktop, ngăn kéo trên điện thoại. */
+/** Khung cho khu tài khoản và khu quản lý: sidebar sáng cố định trên desktop, ngăn kéo trên điện thoại. */
 export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const sidebar = (
-    <div className="architectural-grid flex h-full flex-col bg-navy text-white">
+    <div className="flex h-full flex-col border-r border-line bg-white text-navy">
       <div className="flex h-16 items-center justify-between px-5">
         <Link href="/" aria-label="Trang chủ Webie Tower">
-          <Logo tone="light" />
+          <Logo />
         </Link>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1 text-white/80 hover:bg-white/10 lg:hidden" aria-label="Đóng menu">
+        <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1 text-muted hover:bg-navy-50 lg:hidden" aria-label="Đóng menu">
           <IconClose />
         </button>
       </div>
@@ -55,7 +55,7 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
               onClick={() => setOpen(false)}
               className={cn(
                 'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                active ? 'bg-white/12 text-white' : 'text-white/75 hover:bg-white/8 hover:text-white',
+                active ? 'bg-navy-50 text-navy' : 'text-muted hover:bg-subtle hover:text-navy',
               )}
             >
               {active && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r bg-amber" />}
@@ -65,7 +65,7 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
           );
         })}
       </nav>
-      {footer && <div className="border-t border-white/10 px-4 py-4">{footer}</div>}
+      {footer && <div className="border-t border-line px-4 py-4">{footer}</div>}
     </div>
   );
 

@@ -181,7 +181,7 @@ function RoomBooking({ room }: { room: RoomDetail }) {
                 {...props}
                 min={todayVn()}
                 value={selection.startDate}
-                onChange={(event) => event.target.value && update({ startDate: event.target.value })}
+                onValueChange={(startDate) => update({ startDate })}
               />
             )}
           </Field>

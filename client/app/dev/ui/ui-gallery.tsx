@@ -87,6 +87,7 @@ export function UiGallery() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tab, setTab] = useState<'active' | 'pending' | 'past'>('active');
   const [page, setPage] = useState(1);
+  const [date, setDate] = useState('');
 
   return (
     <AppShell
@@ -229,7 +230,7 @@ export function UiGallery() {
                   </Select>
                 )}
               </Field>
-              <Field label="Ngày bắt đầu">{(props) => <DateInput {...props} />}</Field>
+              <Field label="Ngày bắt đầu">{(props) => <DateInput {...props} value={date} onValueChange={setDate} />}</Field>
               <Field label="Ghi chú" className="sm:col-span-2">
                 {(props) => <Textarea {...props} placeholder="Lý do hủy, yêu cầu thêm..." />}
               </Field>

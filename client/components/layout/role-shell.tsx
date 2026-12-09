@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
 import { IconBuilding, IconCalendar, IconDashboard, IconLogout, IconUser, IconUsers } from '@/components/icons';
-import { Badge } from '@/components/ui';
+import { UserChip } from '@/components/auth/user-chip';
 import type { User } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/status';
 import { AppShell, type NavItem } from './app-shell';
@@ -44,18 +44,18 @@ export function RoleShell({ children }: { children: ReactNode }) {
   return (
     <AppShell
       nav={navFor(user)}
-      topbar={<Badge>{ROLE_LABELS[user.role]}</Badge>}
+      topbar={<UserChip name={user.fullName} role={ROLE_LABELS[user.role]} />}
       footer={
         <div className="flex items-center justify-between gap-2 text-sm">
           <div className="min-w-0">
             <p className="truncate font-medium">{user.fullName}</p>
-            <p className="truncate text-xs text-white/60">{user.email}</p>
+            <p className="truncate text-xs text-muted">{user.email}</p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
             disabled={leaving}
-            className="rounded-md p-1.5 text-white/75 hover:bg-white/10 disabled:opacity-50"
+            className="rounded-md p-1.5 text-muted hover:bg-subtle hover:text-navy disabled:opacity-50"
             aria-label="Đăng xuất"
             title="Đăng xuất"
           >

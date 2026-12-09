@@ -5,12 +5,11 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/components/auth/auth-provider';
 import { FormAlert } from '@/components/auth/form-alert';
-import { Badge, Button, Card, CardBody, CardHeader, Field, Input, useToast } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, Field, Input, useToast } from '@/components/ui';
 import { ApiError, authApi, type User } from '@/lib/api';
 import { passwordFormSchema, profileFormSchema, type PasswordForm, type ProfileForm } from '@/lib/auth/schemas';
 import { applyApiErrors } from '@/lib/form-errors';
 import { formatDate } from '@/lib/format';
-import { ROLE_LABELS } from '@/lib/status';
 
 export function AccountForms() {
   const { user } = useAuth();
@@ -53,7 +52,7 @@ function ProfileCard({ user }: { user: User }) {
 
   return (
     <Card>
-      <CardHeader title="Thông tin cá nhân" description={`Tham gia từ ${formatDate(user.createdAt)}`} actions={<Badge>{ROLE_LABELS[user.role]}</Badge>} />
+      <CardHeader title="Thông tin cá nhân" description={`Tham gia từ ${formatDate(user.createdAt)}`} />
       <CardBody>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <FormAlert message={formError} />

@@ -30,7 +30,7 @@ export function BuildingGridSkeleton({ count }: { count: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} className="h-64 rounded-card" />
+        <Skeleton key={i} className="h-40 rounded-card" />
       ))}
     </div>
   );

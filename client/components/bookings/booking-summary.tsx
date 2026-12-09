@@ -28,7 +28,7 @@ export function BookingSummary({ booking, showTenant = false }: { booking: Booki
 
   return (
     <Card>
-      <CardHeader title={`Booking #${booking.id}`} actions={<StatusBadge status={bookingStatusView(booking)} />} />
+      <CardHeader title="Chi tiết" actions={<StatusBadge status={bookingStatusView(booking)} />} />
       <CardBody>
         <dl className="divide-y divide-line text-sm">
           {rows.map(([label, value]) => (

@@ -1,16 +1,16 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { BookingSummary } from '@/components/bookings/booking-summary';
 import { CancelBookingDialog } from '@/components/bookings/cancel-booking-dialog';
 import { HoldCountdown } from '@/components/bookings/hold-countdown';
-import { Button, buttonClass, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton } from '@/components/ui';
-import { ApiError, bookingsApi } from '@/lib/api';
+import { Button, buttonClass, Card, CardBody, EmptyState, ErrorState, PageHeader, Skeleton, useToast } from '@/components/ui';
+import { ApiError, bookingsApi, errorMessage } from '@/lib/api';
 import { canSelfCancel, isOpenHold } from '@/lib/booking';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 
 export function MyBookingDetail() {
@@ -18,10 +18,19 @@ export function MyBookingDetail() {
   const id = Number(params.id);
   const valid = Number.isInteger(id) && id > 0;
   const [cancelOpen, setCancelOpen] = useState(false);
+  const toast = useToast();
   const { data: booking, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.bookings.detail(id),
     queryFn: ({ signal }) => bookingsApi.getBooking(id, signal),
     enabled: valid,
+  });
+  const payment = useMutation({
+    mutationFn: () => bookingsApi.startPayment(id),
+    onSuccess: (result) => {
+      if (result.checkoutUrl) window.location.assign(bookingsApi.checkoutHref(result.checkoutUrl));
+      else toast.error('Cổng thanh toán chưa trả link, vui lòng thử lại.');
+    },
+    onError: (err) => toast.error(errorMessage(err)),
   });
 
   if (!valid || (error instanceof ApiError && error.status === 404)) {
@@ -42,32 +51,35 @@ export function MyBookingDetail() {
 
   const open = isOpenHold(booking);
 
+  const place = booking.seat ? `Ghế ${booking.seat.code}` : 'Nguyên phòng';
+
   return (
     <>
       <PageHeader
-        title={`Booking #${booking.id}`}
+        title={`${place} · ${booking.room.name}`}
         description={
           <Link href="/my/bookings" className="hover:text-navy">
-            ← Booking của tôi
+            ← Booking của tôi · #{booking.id}
           </Link>
-        }
-        actions={
-          canSelfCancel(booking) ? (
-            <Button variant="outline" onClick={() => setCancelOpen(true)}>
-              Hủy giữ chỗ
-            </Button>
-          ) : undefined
         }
       />
       <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <BookingSummary booking={booking} />
-        <div className="space-y-4">
+        {/* Trên điện thoại khối hành động (đồng hồ giữ chỗ, thanh toán) lên trước bảng chi tiết */}
+        <div className="space-y-4 lg:order-2">
           {open && booking.holdExpiresAt && (
             <Card className="border-amber bg-amber-50">
-              <CardBody className="space-y-2">
+              <CardBody className="space-y-3">
                 <p className="text-sm font-semibold text-amber-deep">Đang giữ chỗ cho bạn</p>
                 <HoldCountdown holdExpiresAt={booking.holdExpiresAt} onExpire={() => refetch()} className="block text-4xl font-semibold text-ink" />
                 <p className="text-sm text-muted">Thanh toán trước {formatDateTime(booking.holdExpiresAt)}, quá hạn chỗ sẽ được nhả cho người khác.</p>
+                <Button size="lg" className="w-full" loading={payment.isPending} onClick={() => payment.mutate()}>
+                  Thanh toán {formatVnd(booking.totalAmount)}
+                </Button>
+                {canSelfCancel(booking) && (
+                  <button type="button" onClick={() => setCancelOpen(true)} className="w-full text-center text-sm font-medium text-muted underline-offset-2 hover:text-danger hover:underline">
+                    Hủy giữ chỗ
+                  </button>
+                )}
               </CardBody>
             </Card>
           )}
@@ -82,10 +94,13 @@ export function MyBookingDetail() {
             </Card>
           )}
           {booking.status === 'ACTIVE' && (
-            <Card>
-              <CardBody className="text-sm text-muted">Booking đã thanh toán và đang có hiệu lực.</CardBody>
+            <Card className="border-teal/40 bg-teal-50">
+              <CardBody className="text-sm text-teal">Đã thanh toán, booking đang có hiệu lực.</CardBody>
             </Card>
           )}
+        </div>
+        <div className="lg:order-1">
+          <BookingSummary booking={booking} />
         </div>
       </div>
       <CancelBookingDialog

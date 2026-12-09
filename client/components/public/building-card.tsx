@@ -2,26 +2,27 @@ import Link from 'next/link';
 import type { Building } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
-/** Thẻ tòa nhà: khối navy lưới kiến trúc + địa chỉ + số ghế trống lúc này. */
+/** Thẻ tòa nhà: tên, địa chỉ và số ghế trống lúc này làm điểm nhấn. */
 export function BuildingCard({ building }: { building: Building }) {
   const ratio = building.seatCount ? building.availableSeatCount / building.seatCount : 0;
+  const hasFree = building.availableSeatCount > 0;
   return (
     <Link
       href={`/buildings/${building.id}`}
-      className="group flex flex-col overflow-hidden rounded-card border border-line bg-white shadow-card transition-shadow hover:shadow-lg"
+      className="group flex flex-col gap-5 rounded-card border border-line bg-white p-5 transition-colors hover:border-navy-200"
     >
-      <div className="architectural-grid relative flex h-36 items-end bg-navy p-4">
-        <span aria-hidden="true" className="absolute top-4 right-4 h-16 w-3 rounded-sm bg-amber" />
-        <h3 className="text-xl font-semibold text-white group-hover:underline">{building.name}</h3>
+      <div>
+        <h3 className="text-xl font-semibold text-navy group-hover:underline">{building.name}</h3>
+        <p className="mt-1 text-sm text-muted">{building.address}</p>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <p className="text-sm text-muted">{building.address}</p>
-        <div className="mt-auto flex items-center justify-between text-sm">
-          <span className="text-muted">{building.floorCount} tầng</span>
-          <span className={cn('font-semibold', building.availableSeatCount > 0 ? 'text-teal' : 'text-muted')}>
-            {building.availableSeatCount}/{building.seatCount} ghế trống
+      <div className="mt-auto space-y-2">
+        <p className="flex items-baseline justify-between gap-3 text-sm text-muted">
+          <span>
+            <span className={cn('font-display text-3xl font-semibold tabular-nums', hasFree ? 'text-teal' : 'text-muted')}>{building.availableSeatCount}</span>
+            <span className="ml-1">/ {building.seatCount} ghế trống</span>
           </span>
-        </div>
+          <span>{building.floorCount} tầng</span>
+        </p>
         <div className="h-1.5 overflow-hidden rounded-full bg-navy-50" aria-hidden="true">
           <div className="h-full rounded-full bg-teal" style={{ width: `${Math.round(ratio * 100)}%` }} />
         </div>

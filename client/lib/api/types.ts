@@ -225,3 +225,16 @@ export interface Quote {
   /** Còn trống tại lúc báo giá (chưa giữ chỗ) */
   available: boolean;
 }
+
+/** Lượt thanh toán của booking (POST /bookings/:id/payments). checkoutUrl có thể là đường dẫn tương đối /api/... */
+export interface Payment {
+  id: number;
+  bookingId: number;
+  provider: string;
+  orderCode: string;
+  amount: number;
+  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED';
+  checkoutUrl: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}

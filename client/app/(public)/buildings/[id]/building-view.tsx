@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Badge, EmptyState, ErrorState, PriceTag, Skeleton, StatusBadge, Tabs } from '@/components/ui';
+import { FloorStack } from '@/components/public/floor-stack';
 import { ApiError, catalogApi, type Floor, type Room } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { queryKeys } from '@/lib/query-keys';
@@ -34,41 +35,27 @@ export function BuildingView() {
   const floors = [...building.floors].sort((a, b) => a.floorNumber - b.floorNumber);
 
   return (
-    <>
-      <section className="architectural-grid bg-navy text-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <nav className="mb-4 text-sm text-white/60">
-            <Link href="/buildings" className="hover:text-white">
-              Tòa nhà
-            </Link>{' '}
-            / <span className="text-white/90">{building.name}</span>
-          </nav>
-          <h1 className="text-3xl font-semibold sm:text-5xl">{building.name}</h1>
-          <p className="mt-2 text-white/75">{building.address}</p>
-          {building.description && <p className="mt-4 max-w-2xl text-sm text-white/70">{building.description}</p>}
-          <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
-            <Stat label="Tầng" value={building.floorCount} />
-            <Stat label="Tổng số ghế" value={building.seatCount} />
-            <Stat label="Ghế trống lúc này" value={building.availableSeatCount} highlight />
-          </dl>
+    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+      <nav className="mb-3 text-sm text-muted">
+        <Link href="/buildings" className="hover:text-navy">
+          Tòa nhà
+        </Link>{' '}
+        / <span className="text-ink">{building.name}</span>
+      </nav>
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b border-line pb-6">
+        <div>
+          <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{building.name}</h1>
+          <p className="mt-1 text-muted">{building.address}</p>
+          {building.description && <p className="mt-3 max-w-2xl text-sm text-ink/80">{building.description}</p>}
         </div>
-      </section>
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-        {floors.length === 0 ? (
-          <EmptyState title="Tòa nhà chưa có tầng nào" />
-        ) : (
-          <FloorRooms floors={floors} />
-        )}
-      </div>
-    </>
-  );
-}
-
-function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-widest text-white/60">{label}</dt>
-      <dd className={cn('font-display text-3xl font-semibold', highlight ? 'text-amber' : 'text-white')}>{value}</dd>
+        <p className="text-sm text-muted">
+          <span className="font-display text-3xl font-semibold text-teal tabular-nums">{building.availableSeatCount}</span>
+          <span className="ml-1">
+            / {building.seatCount} ghế trống lúc này · {building.floorCount} tầng
+          </span>
+        </p>
+      </header>
+      {floors.length === 0 ? <EmptyState title="Tòa nhà chưa có tầng nào" /> : <FloorRooms floors={floors} />}
     </div>
   );
 }
@@ -85,38 +72,50 @@ function FloorRooms({ floors }: { floors: Floor[] }) {
     queryFn: ({ signal }) => catalogApi.listRooms(selected.id, signal),
   });
 
+  const selectFloor = (id: number) => router.replace(`${pathname}?floor=${id}`, { scroll: false });
+
   return (
-    <div className="space-y-6">
-      <Tabs
-        value={String(selected.id)}
-        onChange={(value) => router.replace(`${pathname}?floor=${value}`, { scroll: false })}
-        items={floors.map((floor) => ({
-          value: String(floor.id),
-          label: (
-            <span className="flex items-center gap-2">
-              {floor.name}
-              <span className="rounded-full bg-teal-50 px-1.5 text-xs text-teal">{floor.availableSeatCount}</span>
-            </span>
-          ),
-        }))}
-      />
-      {isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-44 rounded-card" />
-          ))}
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <aside className="hidden lg:order-2 lg:block">
+        <FloorStack floors={floors} selectedId={selected.id} onSelect={(floor) => selectFloor(floor.id)} className="lg:sticky lg:top-24" />
+      </aside>
+      <div className="space-y-6 lg:order-1">
+        <h2 className="hidden text-xl font-semibold text-navy lg:block">
+          {selected.name} <span className="text-base font-normal text-muted">· {selected.roomCount} phòng</span>
+        </h2>
+        <div className="lg:hidden">
+          <Tabs
+            value={String(selected.id)}
+            onChange={(value) => selectFloor(Number(value))}
+            items={floors.map((floor) => ({
+              value: String(floor.id),
+              label: (
+                <span className="flex items-center gap-2">
+                  {floor.name}
+                  <span className="rounded-full bg-teal-50 px-1.5 text-xs text-teal">{floor.availableSeatCount}</span>
+                </span>
+              ),
+            }))}
+          />
         </div>
-      ) : isError ? (
-        <ErrorState message={error.message} onRetry={() => refetch()} />
-      ) : rooms.length === 0 ? (
-        <EmptyState title={`${selected.name} chưa có phòng nào`} />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {rooms.map((room) => (
-            <RoomCard key={room.id} room={room} />
-          ))}
-        </div>
-      )}
+        {isPending ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {[0, 1].map((i) => (
+              <Skeleton key={i} className="h-44 rounded-card" />
+            ))}
+          </div>
+        ) : isError ? (
+          <ErrorState message={error.message} onRetry={() => refetch()} />
+        ) : rooms.length === 0 ? (
+          <EmptyState title={`${selected.name} chưa có phòng nào`} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {rooms.map((room) => (
+              <RoomCard key={room.id} room={room} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

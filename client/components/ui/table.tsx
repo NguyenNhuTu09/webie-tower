@@ -10,7 +10,7 @@ export function Table({ className, children }: { className?: string; children: R
 }
 
 export function THead({ children }: { children: ReactNode }) {
-  return <thead className="bg-navy-50 text-xs uppercase tracking-wide text-navy">{children}</thead>;
+  return <thead className="border-b border-line bg-subtle text-sm font-medium text-muted">{children}</thead>;
 }
 
 export function TBody({ children }: { children: ReactNode }) {
