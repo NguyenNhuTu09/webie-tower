@@ -36,10 +36,10 @@ export function AuthNav({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   );
 }
 
-/** Link ở footer, theo trạng thái đăng nhập giống AuthNav. */
-export function FooterAuthLinks() {
+/** Link ở footer (và menu điện thoại), theo trạng thái đăng nhập giống AuthNav. */
+export function FooterAuthLinks({ linkClassName = 'hover:text-white' }: { linkClassName?: string }) {
   const { status, user } = useAuth();
-  const link = 'hover:text-white';
+  const link = linkClassName;
   if (status === 'loading') return null;
   if (status === 'authenticated' && user) {
     return (
