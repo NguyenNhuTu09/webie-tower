@@ -1,3 +1,4 @@
+import type { ListUsersQuery } from './api/admin';
 import type { BookingRequest, MyBookingsQuery } from './api/bookings';
 import type { ListBuildingsQuery, PeriodQuery } from './api/catalog';
 
@@ -21,6 +22,10 @@ export const queryKeys = {
     mine: (query: Partial<MyBookingsQuery>) => ['bookings', 'mine', query] as const,
     detail: (id: number) => ['bookings', 'detail', id] as const,
     payments: (id: number) => ['bookings', 'payments', id] as const,
+  },
+  users: {
+    all: ['users'] as const,
+    list: (query: Partial<ListUsersQuery>) => ['users', 'list', query] as const,
   },
   invoices: {
     detail: (id: number) => ['invoices', 'detail', id] as const,

@@ -8,3 +8,4 @@ export type { RequestBody, QueryParams } from './schema-helpers';
 export * as authApi from './auth';
 export * as catalogApi from './catalog';
 export * as bookingsApi from './bookings';
+export * as adminApi from './admin';

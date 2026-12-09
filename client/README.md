@@ -85,3 +85,9 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 - Lịch sử thanh toán (`GET /bookings/:id/payments`) ở trang chi tiết booking, có link hóa đơn.
 - `/invoices/[id]`: hóa đơn in được (`window.print()`, sidebar và header ẩn khi in). Dùng chung cho khách và nhân viên.
 - Hộp **Gia hạn** cho booking đang thuê: chọn kỳ, báo giá đoạn nối tiếp bằng `POST /bookings/quote`, tạo booking giữ chỗ mới bằng `POST /bookings/:id/renew`.
+
+## Quản lý tòa nhà và tầng (bước 7)
+
+- `/admin/buildings`: danh sách `GET /buildings?managedOnly=true` (Admin thấy mọi tòa, Manager chỉ tòa mình quản lý), lọc trạng thái, tìm theo tên / địa chỉ (`?q=&status=&page=`). Admin có nút **Thêm tòa nhà** (`POST /buildings`, gán Manager luôn).
+- `/admin/buildings/[id]`: sửa thông tin (`PATCH /buildings/:id`, chỉ gửi ô đã đổi; Manager không đổi được trạng thái), gán / bỏ gán Manager (`PUT /buildings/:id/manager`, Admin), thêm / sửa / xóa tầng (`/buildings/:id/floors`, `/floors/:id`), xóa tòa chưa có tầng (Admin). Manager mở tòa không thuộc mình chỉ xem được.
+- API ở `lib/api/admin.ts`, schema form ở `lib/admin/schemas.ts` (có test).
