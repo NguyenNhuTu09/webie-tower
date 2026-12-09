@@ -16,13 +16,13 @@ const NAV = [
 export function PublicHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-warm-white/90 backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-[96rem] items-center gap-6 px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 sm:px-8 lg:px-12">
         <Link href="/" aria-label="Trang chủ Webie Tower">
           <Logo />
         </Link>
         <nav aria-label="Menu chính" className="hidden items-center gap-1 md:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-md px-3 py-2 text-base font-medium text-navy hover:bg-navy-50">
+            <Link key={item.href} href={item.href} className="rounded-md px-3 py-2 text-[0.9375rem] font-medium text-navy hover:bg-navy-50">
               {item.label}
             </Link>
           ))}
@@ -43,7 +43,7 @@ export function PublicFooter() {
   const link = 'hover:text-white';
   return (
     <footer className="bg-ink text-white/70">
-      <div className="mx-auto grid max-w-[96rem] gap-10 py-12 md:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto grid max-w-7xl gap-10 py-12 md:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] px-5 sm:px-8 lg:px-12">
         <div className="space-y-4">
           <Logo tone="light" />
           <p className="max-w-sm">Thuê ghế hoặc nguyên phòng theo ngày, tuần, tháng, năm. Chỗ được giữ trong lúc bạn thanh toán.</p>
@@ -113,7 +113,7 @@ export function PublicFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-[96rem] py-5 text-xs text-white/50 px-5 sm:px-8 lg:px-12">
+        <p className="mx-auto max-w-7xl py-5 text-xs text-white/50 px-5 sm:px-8 lg:px-12">
           © {COPYRIGHT_YEAR} {WEBIE.company}. Bảo lưu mọi quyền.
         </p>
       </div>

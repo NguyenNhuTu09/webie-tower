@@ -29,7 +29,7 @@ export default function RoomPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto w-full max-w-[96rem] space-y-4 py-10 px-5 sm:px-8 lg:px-12">
+        <div className="mx-auto w-full max-w-7xl space-y-4 py-10 px-5 sm:px-8 lg:px-12">
           <Skeleton className="h-10 w-1/3" />
           <Skeleton className="h-96 w-full rounded-card" />
         </div>

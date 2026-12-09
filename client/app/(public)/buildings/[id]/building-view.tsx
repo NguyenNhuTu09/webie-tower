@@ -28,7 +28,7 @@ export function BuildingView() {
   if (isPending) return <Skeleton className="h-64 rounded-none" />;
   if (isError) {
     return (
-      <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">
         <ErrorState message={error.message} onRetry={() => refetch()} />
       </div>
     );
@@ -37,7 +37,7 @@ export function BuildingView() {
   const floors = [...building.floors].sort((a, b) => a.floorNumber - b.floorNumber);
 
   return (
-    <div className="mx-auto w-full max-w-[96rem] py-10 px-5 sm:px-8 lg:px-12">
+    <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">
       <nav className="mb-3 text-sm text-muted">
         <Link href="/buildings" className="hover:text-navy">
           Tòa nhà
@@ -55,7 +55,7 @@ export function BuildingView() {
       </div>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b border-line pb-6">
         <div>
-          <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{building.name}</h1>
+          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">{building.name}</h1>
           <p className="mt-1 text-muted">{building.address}</p>
           {building.description && <p className="mt-3 max-w-2xl text-sm text-ink/80">{building.description}</p>}
         </div>
@@ -168,7 +168,7 @@ function RoomCard({ room }: { room: Room }) {
 
 function NotFound() {
   return (
-    <div className="mx-auto w-full max-w-[96rem] py-16 px-5 sm:px-8 lg:px-12">
+    <div className="mx-auto w-full max-w-7xl py-16 px-5 sm:px-8 lg:px-12">
       <EmptyState
         title="Không tìm thấy tòa nhà"
         description="Tòa nhà không tồn tại hoặc đã ngừng hoạt động."

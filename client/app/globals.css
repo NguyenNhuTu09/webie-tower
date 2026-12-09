@@ -46,8 +46,6 @@
 @layer base {
   html {
     color-scheme: light;
-    /* 17px thay cho 16px: chữ và khoảng cách to hơn một chút trên toàn app */
-    font-size: 106.25%;
   }
 
   body {
