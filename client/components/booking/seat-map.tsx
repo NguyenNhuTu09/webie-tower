@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 import { SLOT_STATUS, type SlotState } from '@/lib/status';
 
@@ -65,6 +66,8 @@ export function SeatMap({
                 role="gridcell"
                 aria-label={`Ghế ${seat.code}: ${SLOT_STATUS[seat.state].label}`}
                 title={`${seat.code} · ${SLOT_STATUS[seat.state].label}`}
+                // --i: thứ tự ghế, để hiệu ứng .seat-cascade cho ghế bật lên lần lượt
+                style={{ '--i': index } as CSSProperties}
                 className={cn('flex aspect-square items-center justify-center rounded-md border text-xs font-semibold', CELL[seat.state].replace(/hover:\S+|cursor-pointer/g, ''))}
               >
                 {seat.code}
