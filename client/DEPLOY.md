@@ -51,3 +51,7 @@ Trong env của app backend:
 ## Cập nhật phiên bản mới
 
 Commit, tạo lại zip như bước 1, rồi trong hPanel chọn app → **Deployments → Upload** (hoặc **Redeploy** nếu chỉ đổi biến môi trường).
+
+## Lỗi thường gặp
+
+**`Node.js worker processes could not connect to Turbopack` / `connect ECONNREFUSED 127.0.0.1`** khi build `app/globals.css`: máy build của Hostinger chặn kết nối TCP nội bộ mà Turbopack dùng để nói chuyện với tiến trình con chạy loader Tailwind. `next.config.ts` đã đặt `experimental.turbopackPluginRuntimeStrategy: 'workerThreads'` để chạy loader trong cùng tiến trình. Nếu vẫn gặp lỗi này, kiểm tra zip có được tạo từ commit mới nhất không và Node version là 22.
