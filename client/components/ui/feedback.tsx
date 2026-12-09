@@ -19,7 +19,6 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center gap-2 rounded-card border border-dashed border-navy-200 px-6 py-12 text-center', className)}>
-      <div aria-hidden="true" className="architectural-grid mb-2 size-12 rounded-lg bg-navy" />
       <p className="font-display text-base font-semibold text-navy">{title}</p>
       {description && <p className="max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-2">{action}</div>}

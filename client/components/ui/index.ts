@@ -2,7 +2,8 @@ export { Button, buttonClass, type ButtonProps, type ButtonVariant, type ButtonS
 export { Card, CardBody, CardHeader, StatCard } from './card';
 export { Dialog, type DialogProps } from './dialog';
 export { EmptyState, ErrorState, Skeleton } from './feedback';
-export { DateInput, Field, Input, Select, Textarea } from './field';
+export { Field, Input, Select, Textarea } from './field';
+export { DateInput, type DateInputProps } from './date-input';
 export { PageHeader } from './page-header';
 export { PriceTag } from './price-tag';
 export { Spinner } from './spinner';

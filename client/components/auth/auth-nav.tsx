@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { buttonClass } from '@/components/ui';
 import { homePathFor } from '@/lib/auth/roles';
 import { useAuth } from './auth-provider';
+import { UserChip } from './user-chip';
 
-/** Nút góc phải trang công khai: chưa đăng nhập thì Đăng nhập / Đăng ký, đã đăng nhập thì vào trang của mình. */
+/** Góc phải trang công khai: chưa đăng nhập thì Đăng nhập / Đăng ký, đã đăng nhập thì lối vào trang của mình + tài khoản. */
 export function AuthNav({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   const { status, user } = useAuth();
   const ghost = tone === 'light' ? 'text-white hover:bg-white/10' : '';
@@ -14,9 +15,12 @@ export function AuthNav({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
 
   if (status === 'authenticated' && user) {
     return (
-      <Link href={homePathFor(user.role)} className={buttonClass({ size: 'md' })}>
-        {user.role === 'USER' ? 'Booking của tôi' : 'Vào trang quản lý'}
-      </Link>
+      <div className="flex items-center gap-2">
+        <Link href={homePathFor(user.role)} className={buttonClass({ variant: 'ghost', className: ghost })}>
+          {user.role === 'USER' ? 'Booking của tôi' : 'Trang quản lý'}
+        </Link>
+        <UserChip name={user.fullName} />
+      </div>
     );
   }
 
@@ -29,5 +33,34 @@ export function AuthNav({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
         Đăng ký
       </Link>
     </div>
+  );
+}
+
+/** Link ở footer, theo trạng thái đăng nhập giống AuthNav. */
+export function FooterAuthLinks() {
+  const { status, user } = useAuth();
+  const link = 'hover:text-white';
+  if (status === 'loading') return null;
+  if (status === 'authenticated' && user) {
+    return (
+      <>
+        <Link href={homePathFor(user.role)} className={link}>
+          {user.role === 'USER' ? 'Booking của tôi' : 'Trang quản lý'}
+        </Link>
+        <Link href="/account" className={link}>
+          Tài khoản
+        </Link>
+      </>
+    );
+  }
+  return (
+    <>
+      <Link href="/login" className={link}>
+        Đăng nhập
+      </Link>
+      <Link href="/register" className={link}>
+        Đăng ký
+      </Link>
+    </>
   );
 }

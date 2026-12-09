@@ -47,8 +47,8 @@ export function SeatMap({
       <div
         role="grid"
         aria-label="Sơ đồ ghế"
-        className="grid w-max gap-2"
-        style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(2.75rem, 3.5rem))` }}
+        className="grid w-full gap-2"
+        style={{ gridTemplateColumns: `repeat(${gridCols}, minmax(2.75rem, 1fr))`, maxWidth: `${gridCols * 5}rem` }}
       >
         {Array.from({ length: gridRows * gridCols }, (_, index) => {
           const x = index % gridCols;
@@ -57,6 +57,20 @@ export function SeatMap({
           if (!seat) return <div key={index} aria-hidden="true" className="aspect-square rounded-md border border-dashed border-line/60" />;
           const selected = seat.id === selectedId;
           const selectable = seat.state === 'AVAILABLE' && !disabled && !!onSelect;
+          if (!onSelect) {
+            // Chỉ để xem (vd. hero trang chủ): không phải nút bấm
+            return (
+              <div
+                key={index}
+                role="gridcell"
+                aria-label={`Ghế ${seat.code}: ${SLOT_STATUS[seat.state].label}`}
+                title={`${seat.code} · ${SLOT_STATUS[seat.state].label}`}
+                className={cn('flex aspect-square items-center justify-center rounded-md border text-xs font-semibold', CELL[seat.state].replace(/hover:\S+|cursor-pointer/g, ''))}
+              >
+                {seat.code}
+              </div>
+            );
+          }
           return (
             <button
               key={index}
@@ -68,11 +82,17 @@ export function SeatMap({
               disabled={!selectable}
               onClick={() => onSelect?.(seat)}
               className={cn(
-                'aspect-square rounded-md border text-[11px] font-semibold transition-colors disabled:cursor-not-allowed',
-                selected ? 'border-teal bg-teal text-white ring-2 ring-amber ring-offset-2' : CELL[seat.state],
+                'aspect-square rounded-md border text-xs font-semibold transition-colors disabled:cursor-not-allowed',
+                'relative',
+                selected ? 'border-[3px] border-ink bg-teal-100 text-ink' : CELL[seat.state],
                 disabled && seat.state === 'AVAILABLE' && 'opacity-60',
               )}
             >
+              {selected && (
+                <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-ink text-[10px] leading-none text-white">
+                  ✓
+                </span>
+              )}
               {seat.code}
             </button>
           );
@@ -83,25 +103,28 @@ export function SeatMap({
 }
 
 /** Chú thích màu dưới sơ đồ */
-export function SeatLegend() {
-  const items: Array<{ state: SlotState; mark: string }> = [
+export function SeatLegend({ compact = false }: { compact?: boolean }) {
+  const all: Array<{ state: SlotState; mark: string }> = [
     { state: 'AVAILABLE', mark: 'border-teal/60 bg-teal-50' },
     { state: 'HELD', mark: 'border-amber bg-amber-100' },
     { state: 'BOOKED', mark: 'border-navy bg-navy' },
     { state: 'UNAVAILABLE', mark: 'border-line bg-subtle' },
   ];
+  const items = all.filter((item) => !compact || item.state !== 'UNAVAILABLE');
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink/80">
       {items.map((item) => (
         <li key={item.state} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn('size-3.5 rounded border', item.mark)} />
           {SLOT_STATUS[item.state].label}
         </li>
       ))}
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="size-3.5 rounded border border-teal bg-teal ring-2 ring-amber ring-offset-1" />
-        Đang chọn
-      </li>
+      {!compact && (
+        <li className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-3.5 rounded border-2 border-ink bg-teal-100" />
+          Đang chọn
+        </li>
+      )}
     </ul>
   );
 }

@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { cn } from '@/lib/cn';
 
-const CONTROL =
+export const CONTROL =
   'w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 ' +
   'transition-colors hover:border-navy-200 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15 ' +
   'disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted ' +
@@ -67,8 +67,3 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
 
 const SELECT_ARROW =
   "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%235b6475'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E\")]";
-
-/** Chọn ngày (YYYY-MM-DD), dùng bộ chọn ngày có sẵn của trình duyệt. */
-export function DateInput({ className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
-  return <input type="date" className={cn(CONTROL, 'h-10', className)} {...props} />;
-}

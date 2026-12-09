@@ -1,6 +1,7 @@
 import { api } from './client';
 import type { QueryParams, RequestBody } from './schema-helpers';
-import type { Booking, Paginated, Quote } from './types';
+import { API_URL } from './config';
+import type { Booking, Paginated, Payment, Quote } from './types';
 
 export type BookingRequest = RequestBody<'/bookings', 'post'>;
 export type MyBookingsQuery = QueryParams<'/bookings/me', 'get'>;
@@ -29,4 +30,14 @@ export function getBooking(id: number, signal?: AbortSignal): Promise<Booking> {
 /** POST /bookings/:id/cancel */
 export function cancelBooking(id: number, reason?: string): Promise<Booking> {
   return api<Booking>(`/bookings/${id}/cancel`, { method: 'POST', body: reason ? { reason } : {} });
+}
+
+/** POST /bookings/:id/payments: tạo lượt thanh toán, trả link cổng thanh toán */
+export function startPayment(id: number): Promise<Payment> {
+  return api<Payment>(`/bookings/${id}/payments`, { method: 'POST', body: {} });
+}
+
+/** Link cổng thanh toán thành URL đầy đủ (cổng MOCK trả đường dẫn tương đối /api/...). */
+export function checkoutHref(checkoutUrl: string): string {
+  return new URL(checkoutUrl, new URL(API_URL).origin).toString();
 }

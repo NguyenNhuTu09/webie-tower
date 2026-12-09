@@ -53,7 +53,7 @@ try {
       buildings.create({
         name: 'Webie Tower',
         address: 'Địa chỉ mẫu, TP. Hồ Chí Minh',
-        description: 'Tòa nhà mẫu tạo bởi seed',
+        description: 'Tầng 1 là khu coworking mở cửa 7:00–22:00, tầng 2 có phòng riêng cho nhóm nhỏ. Có chỗ gửi xe máy dưới hầm.',
         managerId: null,
       }),
     );
