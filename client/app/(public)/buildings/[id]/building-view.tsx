@@ -4,9 +4,11 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Badge, EmptyState, ErrorState, PriceTag, Skeleton, StatusBadge, Tabs } from '@/components/ui';
+import { Photo } from '@/components/photo';
 import { FloorStack } from '@/components/public/floor-stack';
 import { ApiError, catalogApi, type Floor, type Room } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { PHOTOS } from '@/lib/media';
 import { queryKeys } from '@/lib/query-keys';
 import { lowestPrice, sellableUnits } from '@/lib/period';
 import { ROOM_STATUS, statusView } from '@/lib/status';
@@ -42,6 +44,15 @@ export function BuildingView() {
         </Link>{' '}
         / <span className="text-ink">{building.name}</span>
       </nav>
+      <div className="mb-6 overflow-hidden rounded-card bg-navy-50">
+        <Photo
+          photo={PHOTOS.buildingCover}
+          sizes="(min-width: 1152px) 1104px, 100vw"
+          loading="eager"
+          fetchPriority="high"
+          className="aspect-[16/9] w-full object-cover sm:aspect-[3/1]"
+        />
+      </div>
       <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-4 border-b border-line pb-6">
         <div>
           <h1 className="text-3xl font-semibold text-navy sm:text-4xl">{building.name}</h1>
