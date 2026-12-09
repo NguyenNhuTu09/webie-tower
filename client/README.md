@@ -100,3 +100,12 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
   - Trình vẽ sơ đồ: bấm ô trống thêm ghế (mã tự tăng theo kiểu đang dùng), bấm ghế để sửa mã / trạng thái / giá, dời, xóa; đổi kích thước lưới; lấp đầy ô trống; giá cho ghế mới. Bản nháp lưu một lần bằng `PUT /rooms/:id/layout`. Sửa một ghế khi sơ đồ chưa có thay đổi khác thì lưu ngay bằng `PATCH /seats/:id`.
   - Xóa phòng chưa từng có booking (`DELETE /rooms/:id`).
 - Logic bản nháp ở `lib/admin/layout.ts` (có test).
+
+## Booking, khách thuê, người dùng (bước 9)
+
+- `/admin/bookings`: `GET /bookings` (Admin mọi tòa, Manager tòa của mình). Lọc theo trạng thái, tòa, khoảng ngày, tìm khách; `?roomId=` và `?userId=` đến từ link ở trang khác và hiện thành nhãn bỏ lọc được. Bộ lọc nằm trên URL.
+- `/admin/bookings/[id]`: chi tiết kèm khách thuê, **Hủy booking** (nhân viên hủy được cả booking đã thanh toán), lịch sử thanh toán có nút **Đánh dấu đã hoàn tiền** cho lần cần hoàn (`POST /payments/:id/mark-refunded`, ghi chú tuỳ chọn), link hóa đơn.
+- `/admin/buildings/[id]`: thẻ **Khách đang thuê** (`GET /buildings/:id/tenants`), tìm theo tên / email / số điện thoại.
+- `/admin/users` (chỉ Admin): lọc vai trò / trạng thái, tìm, **Tạo tài khoản** (`POST /users`, mặc định Manager).
+- `/admin/users/[id]`: sửa họ tên / số điện thoại, đổi vai trò, khóa / mở khóa (`PATCH /users/:id`), 20 booking gần nhất, tòa đang quản lý (với Manager). Không tự đổi vai trò hay tự khóa chính mình.
+- Schema form và helper ở `lib/admin/users.ts` (có test).

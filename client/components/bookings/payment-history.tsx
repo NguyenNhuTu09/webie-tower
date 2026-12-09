@@ -2,14 +2,24 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { Card, CardBody, CardHeader, PriceTag, Skeleton, StatusBadge } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, PriceTag, Skeleton, StatusBadge } from '@/components/ui';
 import { bookingsApi } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
+import type { Payment } from '@/lib/api';
 import { PAYMENT_STATUS, statusView } from '@/lib/status';
 
-/** Các lần thanh toán của một booking, kèm link hóa đơn. Dùng cho khách và trang quản lý. */
-export function PaymentHistory({ bookingId }: { bookingId: number }) {
+/**
+ * Các lần thanh toán của một booking, kèm link hóa đơn. Dùng cho khách và trang quản lý.
+ * Trang quản lý truyền `onMarkRefunded` để hiện nút ghi nhận hoàn tiền cho lần cần hoàn.
+ */
+export function PaymentHistory({
+  bookingId,
+  onMarkRefunded,
+}: {
+  bookingId: number;
+  onMarkRefunded?: (payment: Payment) => void;
+}) {
   const { data, isPending, isError } = useQuery({
     queryKey: queryKeys.bookings.payments(bookingId),
     queryFn: ({ signal }) => bookingsApi.listPayments(bookingId, signal),
@@ -32,7 +42,11 @@ export function PaymentHistory({ bookingId }: { bookingId: number }) {
                   {payment.provider === 'MOCK' && <span className="text-muted"> · cổng giả lập</span>}
                 </p>
                 {payment.refundRequired && (
-                  <p className="text-xs text-amber-deep">Đã nhận tiền nhưng booking không được kích hoạt, sẽ được hoàn tiền.</p>
+                  <p className="text-xs text-amber-deep">
+                    {onMarkRefunded
+                      ? 'Booking đã hủy hoặc khách trả thừa: cần hoàn số tiền này cho khách.'
+                      : 'Đã nhận tiền nhưng booking không được kích hoạt, sẽ được hoàn tiền.'}
+                  </p>
                 )}
                 {payment.invoiceId && (
                   <Link href={`/invoices/${payment.invoiceId}`} className="inline-block text-sm font-medium text-teal hover:underline">
@@ -43,6 +57,11 @@ export function PaymentHistory({ bookingId }: { bookingId: number }) {
               <div className="flex flex-col items-end gap-1">
                 <PriceTag amount={payment.amount} className="font-medium" />
                 <StatusBadge status={statusView(PAYMENT_STATUS, payment.status)} />
+                {onMarkRefunded && payment.refundRequired && (
+                  <Button size="sm" variant="secondary" className="mt-1" onClick={() => onMarkRefunded(payment)}>
+                    Đánh dấu đã hoàn tiền
+                  </Button>
+                )}
               </div>
             </li>
           ))}

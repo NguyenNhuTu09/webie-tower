@@ -253,3 +253,25 @@ export interface Invoice {
   amount: number;
   issuedAt: string;
 }
+
+/** GET /buildings/:id/tenants: khách đang thuê hoặc đang giữ chỗ trong tòa */
+export interface Tenant {
+  userId: number;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  /** Booking đang thuê (ACTIVE) */
+  activeBookings: number;
+  /** Booking đang giữ chỗ / chờ thanh toán */
+  pendingBookings: number;
+  /** Vd. "Open Space A / A-01, Phòng họp (nguyên phòng)" */
+  places: string;
+  firstStartAt: string;
+  lastEndAt: string;
+}
+
+/** GET /users/:id (Admin): kèm 20 booking gần nhất */
+export interface UserDetail extends User {
+  bookingCount: number;
+  recentBookings: Booking[];
+}
