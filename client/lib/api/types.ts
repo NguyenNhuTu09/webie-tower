@@ -233,8 +233,23 @@ export interface Payment {
   provider: string;
   orderCode: string;
   amount: number;
-  status: 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED';
+  status: PaymentStatus;
   checkoutUrl: string | null;
   paidAt: string | null;
+  /** Hóa đơn của booking, khi lần thanh toán này kích hoạt booking */
+  invoiceId: number | null;
+  /** Đã nhận tiền nhưng booking không được kích hoạt: cần hoàn tiền thủ công */
+  refundRequired: boolean;
   createdAt: string;
+}
+
+export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
+
+/** GET /invoices/:id */
+export interface Invoice {
+  id: number;
+  invoiceNo: string;
+  bookingId: number;
+  amount: number;
+  issuedAt: string;
 }

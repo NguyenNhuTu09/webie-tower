@@ -28,6 +28,7 @@ import { cn } from '@/lib/cn';
 import { formatDate, formatVnd, PERIOD_LABELS } from '@/lib/format';
 import { estimateTotal, MAX_PERIOD_COUNT, PERIOD_UNITS, priceFor, sellableUnits, todayVn } from '@/lib/period';
 import { queryKeys } from '@/lib/query-keys';
+import { UNIT_NAMES } from '@/lib/booking';
 import { ROOM_STATUS, seatSlotState, statusView } from '@/lib/status';
 
 type Mode = 'seat' | 'room';
@@ -40,7 +41,6 @@ interface Selection {
   seatId: number | null;
 }
 
-const UNIT_NAMES: Record<PeriodUnit, string> = { DAY: 'Ngày', WEEK: 'Tuần', MONTH: 'Tháng', YEAR: 'Năm' };
 
 /** Đọc lựa chọn từ URL (?start=&unit=&count=&mode=&seat=), giá trị sai thì dùng mặc định. */
 function readSelection(params: URLSearchParams, room: RoomDetail): Selection {

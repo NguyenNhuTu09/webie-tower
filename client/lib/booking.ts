@@ -1,5 +1,8 @@
-import type { Booking } from './api/types';
-import { formatDate } from './format';
+import { TZDate } from '@date-fns/tz';
+import { format } from 'date-fns';
+import type { BookingRequest } from './api/bookings';
+import type { Booking, PeriodUnit } from './api/types';
+import { formatDate, VN_TZ } from './format';
 import { BOOKING_STATUS, statusView, type StatusView } from './status';
 
 const OPEN = ['HOLD', 'PENDING_PAYMENT'];
@@ -46,3 +49,30 @@ export function formatCountdown(seconds: number): string {
   const s = seconds % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
+
+/** Gia hạn được khi booking đang thuê (backend còn chặn nếu đã có lần gia hạn đang mở). */
+export function canRenew(booking: Pick<Booking, 'status'>): boolean {
+  return booking.status === 'ACTIVE';
+}
+
+/**
+ * Yêu cầu báo giá cho lần gia hạn: cùng ghế / phòng, bắt đầu từ ngày booking cũ kết thúc
+ * (endAt là 00:00 giờ Việt Nam của ngày đó), giống cách backend tạo booking gia hạn.
+ */
+export function renewalRequest(
+  booking: Pick<Booking, 'bookingType' | 'room' | 'seat' | 'endAt'>,
+  periodUnit: PeriodUnit,
+  periodCount: number,
+): BookingRequest {
+  return {
+    bookingType: booking.bookingType,
+    roomId: booking.room.id,
+    ...(booking.seat && { seatId: booking.seat.id }),
+    startDate: format(new TZDate(new Date(booking.endAt).getTime(), VN_TZ), 'yyyy-MM-dd'),
+    periodUnit,
+    periodCount,
+  };
+}
+
+/** Tên đơn vị kỳ thuê viết hoa đầu, cho ô chọn. */
+export const UNIT_NAMES: Record<PeriodUnit, string> = { DAY: 'Ngày', WEEK: 'Tuần', MONTH: 'Tháng', YEAR: 'Năm' };
