@@ -1,24 +1,19 @@
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
+import { Photo } from '@/components/photo';
+import { PHOTOS } from '@/lib/media';
 
-/** Hình minh họa sơ đồ ghế (không phải dữ liệu thật): T = trống, H = giữ chỗ, B = đã đặt. */
-const ILLUSTRATION = ['TTBB', 'THTB', 'BTTT', 'TTHB'];
-const CELL = { T: 'bg-teal-50/90', H: 'bg-amber', B: 'bg-navy-200/40' } as const;
-
-/** Khung trang đăng nhập / đăng ký: khối navy với hình sơ đồ ghế bên trái, form bên phải. */
+/** Khung trang đăng nhập / đăng ký: ảnh mặt tiền tòa nhà phủ navy bên trái, form bên phải. */
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
     <div className="grid flex-1 lg:grid-cols-[1fr_minmax(0,560px)]">
-      <aside className="relative hidden flex-col justify-between bg-navy p-12 text-white lg:flex">
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex">
+        <Photo photo={PHOTOS.authPanel} alt="" fill sizes="(min-width: 1024px) 50vw, 0px" loading="eager" className="-z-20 object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/35" />
         <Link href="/" aria-label="Trang chủ Webie Tower">
           <Logo tone="light" />
         </Link>
         <div className="max-w-sm">
-          <div aria-hidden="true" className="mb-8 grid w-56 grid-cols-4 gap-2">
-            {ILLUSTRATION.join('').split('').map((c, i) => (
-              <span key={i} className={`aspect-square rounded-md ${CELL[c as keyof typeof CELL]}`} />
-            ))}
-          </div>
           <h2 className="text-3xl font-semibold leading-snug">Xem ghế nào còn trống, rồi giữ đúng ghế bạn muốn.</h2>
           <p className="mt-3 text-white/70">Thuê theo ngày, tuần, tháng hoặc năm. Đăng nhập để giữ chỗ và theo dõi booking của bạn.</p>
         </div>
