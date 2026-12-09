@@ -1,16 +1,20 @@
 import Link from 'next/link';
-import { Suspense, type CSSProperties } from 'react';
+import { Fragment, Suspense, type CSSProperties } from 'react';
 import { Photo } from '@/components/photo';
 import { Reveal } from '@/components/reveal';
 import { buttonClass, Skeleton } from '@/components/ui';
 import { PHOTOS } from '@/lib/media';
 import { WEBIE, WEBIE_MAP_EMBED, WEBIE_MAP_LINK } from '@/lib/webie';
 import { FeaturedBuildings } from './featured-buildings';
-import { HeroSeatPreview } from './hero-seat-preview';
+import { BuildingExplorer } from './building-explorer';
+import { CallBar } from './call-bar';
+import { StatsTicker } from './stats-ticker';
 import { SpaceFinder } from './space-finder';
 
 /** Thời gian giữ chỗ mặc định của backend (BOOKING_HOLD_MINUTES). */
 const HOLD_MINUTES = 15;
+
+const HEADLINE = 'Chỗ làm việc còn trống, xem và giữ ngay trên sơ đồ.';
 
 /** Đường đi của một booking, đúng thứ tự trạng thái trong hệ thống. */
 const JOURNEY = [
@@ -61,8 +65,12 @@ export default function Home() {
       <section className="border-b border-line">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-14 lg:py-16">
           <div className="flex min-w-0 flex-col gap-6">
-            <h1 className="intro max-w-xl text-4xl font-semibold leading-[1.1] text-balance text-navy sm:text-5xl">
-              Chỗ làm việc còn trống, xem và giữ ngay trên sơ đồ.
+            <h1 className="words max-w-xl text-4xl font-semibold leading-[1.1] text-balance text-navy sm:text-5xl">
+              {HEADLINE.split(' ').map((word, i) => (
+                <Fragment key={i}>
+                  <span style={{ '--i': i } as CSSProperties}>{word}</span>{' '}
+                </Fragment>
+              ))}
             </h1>
             <p className="intro max-w-lg text-lg text-muted" style={{ '--intro-delay': '120ms' } as CSSProperties}>
               Chọn ngày bắt đầu và thời gian thuê, Webie Tower cho bạn thấy phòng nào còn ghế trong cả kỳ đó và giá bao nhiêu.
@@ -83,18 +91,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_28rem] lg:py-20">
-        <Reveal className="max-w-md space-y-4">
-          <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Sơ đồ hôm nay, đúng như trong tòa</h2>
+      <StatsTicker />
+
+      <section className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+        <Reveal className="mb-8 max-w-2xl space-y-3">
+          <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Nhìn vào tòa nhà, thấy ngay tầng nào còn chỗ</h2>
           <p className="text-muted">
-            Mỗi ô là một ghế thật, đặt đúng vị trí trong phòng. Ô xanh đang trống, ô vàng có người đang giữ chỗ trong {HOLD_MINUTES} phút thanh toán, ô xanh đậm
-            đã có người thuê.
+            Mỗi ô cửa là ghế thật của tầng đó. Bấm một tầng để xem sơ đồ ghế hôm nay: ô xanh đang trống, ô vàng có người đang giữ chỗ trong {HOLD_MINUTES} phút
+            thanh toán, ô xanh đậm đã có người thuê.
           </p>
-          <p className="text-muted">Muốn ngồi cạnh đồng nghiệp thì chọn các ghế liền nhau. Ghế bạn chọn là ghế bạn ngồi, không bị xếp lại.</p>
         </Reveal>
-        <Reveal delay={120} className="seat-cascade">
-          <Suspense fallback={<Skeleton className="h-80 w-full rounded-card" />}>
-            <HeroSeatPreview />
+        <Reveal delay={120}>
+          {/* Suspense: sơ đồ đọc ngày hôm nay lúc render */}
+          <Suspense fallback={<Skeleton className="h-[28rem] w-full rounded-card" />}>
+            <BuildingExplorer />
           </Suspense>
         </Reveal>
       </section>
@@ -108,7 +118,7 @@ export default function Home() {
             <SpaceFigure
               photo={PHOTOS.coworking}
               title="Ghế ở khu làm việc chung"
-              text="Thuê một ghế từ một ngày đến một năm. Bạn chọn đúng ghế mình muốn trên sơ đồ, ghế đó giữ nguyên cho bạn suốt kỳ thuê."
+              text="Thuê một ghế từ một ngày đến ba năm. Bạn chọn đúng ghế mình muốn trên sơ đồ, ghế đó giữ nguyên cho bạn suốt kỳ thuê."
               className="lg:row-span-2"
               imageClass="aspect-[4/3] lg:aspect-auto lg:h-full"
               sizes="(min-width: 1152px) 660px, 100vw"
@@ -215,6 +225,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <CallBar />
     </>
   );
 }

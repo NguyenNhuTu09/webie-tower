@@ -134,3 +134,45 @@
     scale: 0.6;
   }
 }
+
+/* Dải chữ chạy ngang (app/(public)/stats-ticker.tsx) và cửa sổ sáng đèn ở mặt tiền (building-explorer.tsx) */
+@media (prefers-reduced-motion: no-preference) {
+  .ticker {
+    overflow: hidden;
+  }
+  .ticker-track {
+    animation: ticker 40s linear infinite;
+  }
+  .ticker:hover .ticker-track {
+    animation-play-state: paused;
+  }
+
+  .facade-window {
+    animation: light-on 0.5s ease-out both;
+    animation-delay: calc(var(--i, 0) * 30ms + 200ms);
+  }
+  .reveal[data-reveal='pending'] .facade-window {
+    animation-play-state: paused;
+  }
+
+  /* Tiêu đề hero hiện lần lượt từng chữ */
+  .words > span {
+    display: inline-block;
+    animation: rise-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+}
+
+@keyframes ticker {
+  to {
+    translate: -50% 0;
+  }
+}
+
+@keyframes light-on {
+  from {
+    opacity: 0.15;
+    background-color: var(--color-navy-900);
+    box-shadow: none;
+  }
+}
