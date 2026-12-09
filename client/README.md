@@ -91,3 +91,12 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 - `/admin/buildings`: danh sách `GET /buildings?managedOnly=true` (Admin thấy mọi tòa, Manager chỉ tòa mình quản lý), lọc trạng thái, tìm theo tên / địa chỉ (`?q=&status=&page=`). Admin có nút **Thêm tòa nhà** (`POST /buildings`, gán Manager luôn).
 - `/admin/buildings/[id]`: sửa thông tin (`PATCH /buildings/:id`, chỉ gửi ô đã đổi; Manager không đổi được trạng thái), gán / bỏ gán Manager (`PUT /buildings/:id/manager`, Admin), thêm / sửa / xóa tầng (`/buildings/:id/floors`, `/floors/:id`), xóa tòa chưa có tầng (Admin). Manager mở tòa không thuộc mình chỉ xem được.
 - API ở `lib/api/admin.ts`, schema form ở `lib/admin/schemas.ts` (có test).
+
+## Quản lý phòng, giá và sơ đồ ghế (bước 8)
+
+- `/admin/buildings/[id]`: thẻ **Phòng** liệt kê phòng của tầng đang chọn (`?floor=`, `GET /floors/:id/rooms`), nút **Thêm phòng** (`POST /floors/:floorId/rooms`, tên + kích thước lưới) rồi chuyển sang trang phòng.
+- `/admin/rooms/[id]`:
+  - Thông tin phòng, trạng thái, cho thuê nguyên phòng + giá phòng (`PATCH /rooms/:id`, chỉ gửi mức giá đã đổi).
+  - Trình vẽ sơ đồ: bấm ô trống thêm ghế (mã tự tăng theo kiểu đang dùng), bấm ghế để sửa mã / trạng thái / giá, dời, xóa; đổi kích thước lưới; lấp đầy ô trống; giá cho ghế mới. Bản nháp lưu một lần bằng `PUT /rooms/:id/layout`. Sửa một ghế khi sơ đồ chưa có thay đổi khác thì lưu ngay bằng `PATCH /seats/:id`.
+  - Xóa phòng chưa từng có booking (`DELETE /rooms/:id`).
+- Logic bản nháp ở `lib/admin/layout.ts` (có test).

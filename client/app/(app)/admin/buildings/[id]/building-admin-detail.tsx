@@ -3,13 +3,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '@/components/auth/auth-provider';
 import { FormAlert } from '@/components/auth/form-alert';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { FloorFormDialog } from '@/components/admin/floor-form-dialog';
+import { FloorRoomsCard } from '@/components/admin/floor-rooms-card';
 import { ManagerSelect, useManagerCount } from '@/components/admin/manager-select';
 import {
   Button,
@@ -45,6 +46,9 @@ export function BuildingAdminDetail() {
   const id = Number(params.id);
   const valid = Number.isInteger(id) && id > 0;
   const { user } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { data: building, isPending, error, refetch } = useQuery({
     queryKey: queryKeys.buildings.detail(id),
     queryFn: ({ signal }) => catalogApi.getBuilding(id, signal),
@@ -59,6 +63,11 @@ export function BuildingAdminDetail() {
 
   const isAdmin = user.role === 'ADMIN';
   const canManage = isAdmin || building.manager?.id === user.id;
+  // Tầng đang xem phòng: ?floor= trên URL, mặc định tầng thấp nhất
+  const byNumber = [...building.floors].sort((a, b) => a.floorNumber - b.floorNumber);
+  const requested = Number(searchParams.get('floor'));
+  const floorId = byNumber.find((f) => f.id === requested)?.id ?? byNumber[0]?.id ?? null;
+  const selectFloor = (id: number) => router.replace(`${pathname}?floor=${id}`, { scroll: false });
 
   return (
     <>
@@ -86,7 +95,10 @@ export function BuildingAdminDetail() {
         </div>
       )}
       <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <FloorsCard building={building} canManage={canManage} />
+        <div className="space-y-6">
+          <FloorsCard building={building} canManage={canManage} selectedFloorId={floorId} onSelectFloor={selectFloor} />
+          <FloorRoomsCard floors={byNumber} floorId={floorId} onFloorChange={selectFloor} canManage={canManage} />
+        </div>
         <div className="space-y-6">
           <InfoCard building={building} canManage={canManage} isAdmin={isAdmin} />
           <ManagerCard key={building.manager?.id ?? 'none'} building={building} isAdmin={isAdmin} />
@@ -97,7 +109,17 @@ export function BuildingAdminDetail() {
   );
 }
 
-function FloorsCard({ building, canManage }: { building: BuildingDetail; canManage: boolean }) {
+function FloorsCard({
+  building,
+  canManage,
+  selectedFloorId,
+  onSelectFloor,
+}: {
+  building: BuildingDetail;
+  canManage: boolean;
+  selectedFloorId: number | null;
+  onSelectFloor: (id: number) => void;
+}) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<Floor | null>(null);
@@ -124,7 +146,7 @@ function FloorsCard({ building, canManage }: { building: BuildingDetail; canMana
   }
 
   return (
-    <Card className="self-start">
+    <Card>
       <CardHeader
         title="Tầng"
         description={`${building.floors.length} tầng · ${building.seatCount} ghế, ${building.availableSeatCount} ghế đang trống`}
@@ -147,10 +169,19 @@ function FloorsCard({ building, canManage }: { building: BuildingDetail; canMana
           </THead>
           <TBody>
             {floors.map((floor) => (
-              <TR key={floor.id}>
+              <TR key={floor.id} className={floor.id === selectedFloorId ? 'bg-amber-50/60' : undefined}>
                 <TD className="font-semibold tabular-nums text-navy">{floor.floorNumber}</TD>
                 <TD>{floor.name}</TD>
-                <TD className="text-right tabular-nums">{floor.roomCount}</TD>
+                <TD className="text-right tabular-nums">
+                  <button
+                    type="button"
+                    onClick={() => onSelectFloor(floor.id)}
+                    className="rounded px-1.5 font-medium text-teal hover:underline"
+                    aria-label={`Xem ${floor.roomCount} phòng của ${floor.name}`}
+                  >
+                    {floor.roomCount}
+                  </button>
+                </TD>
                 <TD className="text-right tabular-nums">
                   {floor.availableSeatCount}
                   <span className="text-muted">/{floor.seatCount}</span>
