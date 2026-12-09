@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { Suspense } from 'react';
+import { Skeleton } from '@/components/ui';
+import { DashboardView } from './dashboard-view';
 
 export const metadata: Metadata = { title: 'Tổng quan' };
 
-/** Dashboard gắn API ở bước 10. */
 export default function AdminHomePage() {
   return (
-    <>
-      <PageHeader title="Tổng quan" description="Doanh thu, tỷ lệ lấp đầy và booking sắp hết hạn." />
-      <EmptyState title="Dashboard đang được xây dựng" description="Số liệu tổng quan sẽ hiện ở đây." />
-    </>
+    <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
+      <DashboardView />
+    </Suspense>
   );
 }

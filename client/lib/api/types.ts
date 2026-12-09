@@ -275,3 +275,51 @@ export interface UserDetail extends User {
   bookingCount: number;
   recentBookings: Booking[];
 }
+
+/** GET /dashboard/summary */
+export interface DashboardSummary {
+  from: string;
+  to: string;
+  buildingIds: number[] | 'ALL';
+  seats: {
+    total: number;
+    occupiedNow: number;
+    /** 0..1 */
+    occupancyRateNow: number;
+    /** Ghế-ngày đã bán / ghế-ngày có thể bán trong khoảng, 0..1 */
+    occupancyRateInRange: number;
+  };
+  revenue: { collected: number; refunded: number; paymentCount: number };
+  /** Booking tạo trong khoảng, theo trạng thái hiện tại */
+  bookingsByStatus: Record<string, number>;
+  activeBookingsNow: number;
+  tenantsNow: number;
+  pendingRefunds: number;
+}
+
+/** GET /dashboard/revenue */
+export interface RevenueReport {
+  from: string;
+  to: string;
+  groupBy: 'day' | 'month';
+  total: number;
+  /** period: YYYY-MM hoặc YYYY-MM-DD theo giờ Việt Nam; kỳ không có doanh thu = 0 */
+  points: Array<{ period: string; collected: number; paymentCount: number }>;
+}
+
+/** GET /dashboard/expiring */
+export interface ExpiringReport {
+  days: number;
+  items: Array<{
+    bookingId: number;
+    endAt: string;
+    bookingType: BookingType;
+    totalAmount: number;
+    user: { id: number; email: string; fullName: string; phone: string | null };
+    building: { id: number; name: string };
+    room: { id: number; name: string };
+    seatCode: string | null;
+    renewalBookingId: number | null;
+    reminderSent: boolean;
+  }>;
+}

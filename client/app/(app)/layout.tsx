@@ -1,7 +1,11 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { RoleShell } from '@/components/layout/role-shell';
 import { Spinner } from '@/components/ui';
+
+/** Trang cần đăng nhập: không cho máy tìm kiếm lập chỉ mục. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /**
  * Khu cần đăng nhập: tài khoản, booking của tôi, khu quản lý. Menu đổi theo vai trò.

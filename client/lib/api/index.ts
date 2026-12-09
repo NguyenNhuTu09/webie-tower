@@ -9,3 +9,4 @@ export * as authApi from './auth';
 export * as catalogApi from './catalog';
 export * as bookingsApi from './bookings';
 export * as adminApi from './admin';
+export * as dashboardApi from './dashboard';

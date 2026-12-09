@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ApiStatusBanner } from "@/components/api-status-banner";
+import { SHARE_IMAGE, SITE_URL } from "@/lib/seo";
 
 const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-be-vietnam-pro",
@@ -23,6 +24,13 @@ export const metadata: Metadata = {
   },
   description:
     "Quản lý tòa nhà, phòng và đặt chỗ ngồi trực tuyến theo ngày, tuần, tháng hoặc năm.",
+  metadataBase: new URL(SITE_URL),
+  openGraph: {
+    type: "website",
+    siteName: "Webie Tower",
+    locale: "vi_VN",
+    images: [SHARE_IMAGE],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

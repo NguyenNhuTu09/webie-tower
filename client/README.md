@@ -109,3 +109,13 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 - `/admin/users` (chỉ Admin): lọc vai trò / trạng thái, tìm, **Tạo tài khoản** (`POST /users`, mặc định Manager).
 - `/admin/users/[id]`: sửa họ tên / số điện thoại, đổi vai trò, khóa / mở khóa (`PATCH /users/:id`), 20 booking gần nhất, tòa đang quản lý (với Manager). Không tự đổi vai trò hay tự khóa chính mình.
 - Schema form và helper ở `lib/admin/users.ts` (có test).
+
+## Dashboard và hoàn thiện (bước 10)
+
+- `/admin` (Admin, Manager): chọn tòa và kỳ (tháng này, tháng trước, 30 ngày, năm nay; lưu trên URL `?range=&buildingId=&days=`).
+  - Thẻ số liệu từ `GET /dashboard/summary`: đã thu và đã hoàn, ghế đang có người và tỷ lệ lấp đầy, khách đang thuê, số khoản cần hoàn tiền.
+  - Biểu đồ cột doanh thu (Recharts) từ `GET /dashboard/revenue`, theo ngày hoặc theo tháng (năm nay); di chuột xem số, có nút xem dạng bảng.
+  - Booking tạo trong kỳ theo trạng thái, bấm để mở danh sách đã lọc.
+  - Booking sắp hết hạn trong 7 / 14 / 30 ngày (`GET /dashboard/expiring`), kèm đã gia hạn hay đã nhắc qua email.
+- SEO trang công khai: tiêu đề và mô tả riêng cho từng tòa và phòng (`generateMetadata`, đọc API phía server qua `lib/seo.ts`, cache vài phút), Open Graph, `robots.txt`, `sitemap.xml`; khu cần đăng nhập gắn `noindex`. Cần biến `NEXT_PUBLIC_SITE_URL`.
+- Hướng dẫn deploy lên Hostinger: [DEPLOY.md](./DEPLOY.md).

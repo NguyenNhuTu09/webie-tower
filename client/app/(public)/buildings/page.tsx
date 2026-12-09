@@ -3,7 +3,11 @@ import { Suspense } from 'react';
 import { BuildingGridSkeleton } from '../featured-buildings';
 import { BuildingList } from './building-list';
 
-export const metadata: Metadata = { title: 'Tòa nhà' };
+export const metadata: Metadata = {
+  title: 'Tòa nhà',
+  description: 'Các tòa nhà của Webie Tower, số ghế còn trống và giá thuê theo ngày, tuần, tháng hoặc năm.',
+  alternates: { canonical: '/buildings' },
+};
 
 export default function BuildingsPage() {
   return (
