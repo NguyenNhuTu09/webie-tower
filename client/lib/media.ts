@@ -67,6 +67,34 @@ export const PHOTOS = {
     height: 1600,
     credit: { name: 'Garrett Parker', source: 'https://unsplash.com/photos/xQWLtlQb7L0' },
   },
+  saigon: {
+    id: 'webie-tower/city-saigon-river',
+    alt: 'Tòa Bitexco và các cao ốc bên sông Sài Gòn',
+    width: 2400,
+    height: 1350,
+    credit: { name: 'Peter Nguyen', source: 'https://unsplash.com/photos/soYzQJvctKI' },
+  },
+  teamMeeting: {
+    id: 'webie-tower/team-meeting',
+    alt: 'Một nhóm đang họp quanh bàn dài trong phòng họp sáng',
+    width: 2400,
+    height: 1602,
+    credit: { name: 'Christina @ wocintechchat.com', source: 'https://unsplash.com/photos/ftCWdZOFZqo' },
+  },
+  deskLaptop: {
+    id: 'webie-tower/desk-laptop',
+    alt: 'Người làm việc với laptop trên bàn gỗ',
+    width: 2400,
+    height: 1600,
+    credit: { name: 'Christin Hume', source: 'https://unsplash.com/photos/Hcfwew744z4' },
+  },
+  lounge: {
+    id: 'webie-tower/lounge',
+    alt: 'Khu tiếp khách có ghế bành và trần gỗ',
+    width: 2400,
+    height: 1348,
+    credit: { name: 'Aalo Lens', source: 'https://unsplash.com/photos/QVVHV24DA_o' },
+  },
 } satisfies Record<string, Photo>;
 
 /**

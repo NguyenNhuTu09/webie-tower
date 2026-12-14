@@ -13,7 +13,7 @@ export const SHARE_IMAGE = { url: cloudinaryUrl(PHOTOS.buildingCover.id, { width
  * Đọc dữ liệu công khai từ backend phía server cho metadata và sitemap.
  * Lưu cache vài phút; backend không chạy thì trả null để trang vẫn render với tiêu đề mặc định.
  */
-async function publicGet<T>(path: string): Promise<T | null> {
+export async function publicGet<T>(path: string): Promise<T | null> {
   'use cache';
   cacheLife('minutes');
   try {

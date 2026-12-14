@@ -3,15 +3,8 @@ import Link from 'next/link';
 import { AuthNav, FooterAuthLinks } from '@/components/auth/auth-nav';
 import { Logo } from '@/components/logo';
 import { MobileMenu } from './mobile-menu';
+import { FOOTER_NAV, SITE_NAV as NAV } from '@/lib/site-content';
 import { WEBIE } from '@/lib/webie';
-
-/** Menu trang công khai; mục có # trỏ tới các khối trên trang chủ. */
-const NAV = [
-  { href: '/buildings', label: 'Tòa nhà' },
-  { href: '/#cach-dat', label: 'Cách đặt chỗ' },
-  { href: '/#hoi-dap', label: 'Hỏi đáp' },
-  { href: '/#lien-he', label: 'Liên hệ' },
-];
 
 export function PublicHeader() {
   return (
@@ -20,9 +13,9 @@ export function PublicHeader() {
         <Link href="/" aria-label="Trang chủ Webie Tower">
           <Logo />
         </Link>
-        <nav aria-label="Menu chính" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Menu chính" className="hidden items-center gap-0.5 lg:flex">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-md px-3 py-2 text-[0.9375rem] font-medium text-navy hover:bg-navy-50">
+            <Link key={item.href} href={item.href} className="rounded-md px-2.5 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-navy hover:bg-navy-50">
               {item.label}
             </Link>
           ))}
@@ -43,8 +36,25 @@ export function PublicFooter() {
   const link = 'hover:text-white';
   return (
     <footer className="bg-ink text-white/70">
-      <div className="mx-auto grid max-w-7xl gap-10 py-12 md:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] px-5 sm:px-8 lg:px-12">
-        <div className="space-y-4">
+      <div className="border-b border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 py-8 px-5 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12">
+          <div>
+            <p className="font-display text-xl font-semibold text-white">Cần chỗ cho cả nhóm hoặc muốn xem phòng trước?</p>
+            <p className="mt-1">Gọi Webie, chúng tôi xếp chỗ liền nhau và hẹn giờ xem phòng cho bạn.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href={`tel:${WEBIE.hotline.tel}`} className="inline-flex h-11 items-center rounded-lg bg-amber px-5 font-semibold text-ink hover:bg-amber-hover">
+              Gọi {WEBIE.hotline.display}
+            </a>
+            <Link href="/contact" className="inline-flex h-11 items-center rounded-lg border border-white/25 px-5 font-semibold text-white hover:bg-white/10">
+              Gửi yêu cầu
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto grid max-w-7xl gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))] px-5 sm:px-8 lg:px-12">
+        <div className="space-y-4 sm:col-span-2 lg:col-span-1">
           <Logo tone="light" />
           <p className="max-w-sm">Thuê ghế hoặc nguyên phòng theo ngày, tuần, tháng, năm. Chỗ được giữ trong lúc bạn thanh toán.</p>
           <a href={WEBIE.sites[0].href} className="inline-flex items-center gap-3 rounded-lg hover:text-white">
@@ -55,21 +65,25 @@ export function PublicFooter() {
           </a>
         </div>
 
-        <nav aria-label="Webie Tower">
-          <h2 className={heading}>Webie Tower</h2>
-          <ul className="space-y-2">
-            {NAV.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className={link}>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-            <li className="flex flex-col gap-2">
-              <FooterAuthLinks />
-            </li>
-          </ul>
-        </nav>
+        {FOOTER_NAV.map((col, i) => (
+          <nav key={col.title} aria-label={col.title}>
+            <h2 className={heading}>{col.title}</h2>
+            <ul className="space-y-2">
+              {col.links.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href} className={link}>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              {i === FOOTER_NAV.length - 1 && (
+                <li className="flex flex-col gap-2">
+                  <FooterAuthLinks />
+                </li>
+              )}
+            </ul>
+          </nav>
+        ))}
 
         <nav aria-label="Hệ sinh thái Webie">
           <h2 className={heading}>Hệ sinh thái Webie</h2>
@@ -79,9 +93,13 @@ export function PublicFooter() {
                 <a href={site.href} className="font-medium text-white/90 hover:text-white hover:underline">
                   {site.name}
                 </a>
-                <p className="mt-0.5 text-white/60">{site.text}</p>
+                <p className="mt-0.5 text-sm text-white/60">{site.text}</p>
               </li>
             ))}
+            <li>
+              <span className="font-medium text-white">Webie Tower</span>
+              <p className="mt-0.5 text-sm text-white/60">Quản lý tòa nhà và đặt chỗ làm việc theo kỳ.</p>
+            </li>
           </ul>
         </nav>
 
@@ -113,9 +131,12 @@ export function PublicFooter() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-7xl py-5 text-xs text-white/50 px-5 sm:px-8 lg:px-12">
-          © {COPYRIGHT_YEAR} {WEBIE.company}. Bảo lưu mọi quyền.
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 py-5 text-xs text-white/50 px-5 sm:px-8 lg:px-12">
+          <p>
+            © {COPYRIGHT_YEAR} {WEBIE.company}. Bảo lưu mọi quyền.
+          </p>
+          <p>Giá hiển thị bằng VND, ngày giờ theo giờ Việt Nam (GMT+7).</p>
+        </div>
       </div>
     </footer>
   );

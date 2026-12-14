@@ -4,9 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { catalogApi } from '@/lib/api';
 import { MAX_PERIOD_COUNT } from '@/lib/period';
 import { queryKeys } from '@/lib/query-keys';
-
-/** Thời gian giữ chỗ mặc định của backend (BOOKING_HOLD_MINUTES). */
-const HOLD_MINUTES = 15;
+import { HOLD_MINUTES } from '@/lib/site-content';
 
 /**
  * Dải chữ chạy ngang dưới hero: số ghế trống thật lúc này và vài điều khách thuê cần biết.
