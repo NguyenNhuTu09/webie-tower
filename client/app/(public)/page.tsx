@@ -1,9 +1,12 @@
 import Link from 'next/link';
-import { Fragment, Suspense, type CSSProperties } from 'react';
+import { Fragment, Suspense, type CSSProperties, type ReactNode } from 'react';
 import { Photo } from '@/components/photo';
+import { MockHold, MockInvoice, MockRenew, MockSeatMap } from '@/components/public/mockups';
+import { FaqList } from '@/components/public/sections';
 import { Reveal } from '@/components/reveal';
 import { buttonClass, Skeleton } from '@/components/ui';
-import { PHOTOS } from '@/lib/media';
+import { PHOTOS, type Photo as PhotoAsset } from '@/lib/media';
+import { HOLD_MINUTES, JOURNEY, MAX_HOLDS, TOP_FAQ as FAQ } from '@/lib/site-content';
 import { WEBIE, WEBIE_MAP_EMBED, WEBIE_MAP_LINK } from '@/lib/webie';
 import { FeaturedBuildings } from './featured-buildings';
 import { BuildingExplorer } from './building-explorer';
@@ -11,53 +14,7 @@ import { CallBar } from './call-bar';
 import { StatsTicker } from './stats-ticker';
 import { SpaceFinder } from './space-finder';
 
-/** Thời gian giữ chỗ mặc định của backend (BOOKING_HOLD_MINUTES). */
-const HOLD_MINUTES = 15;
-
 const HEADLINE = 'Chỗ làm việc còn trống, xem và giữ ngay trên sơ đồ.';
-
-/** Đường đi của một booking, đúng thứ tự trạng thái trong hệ thống. */
-const JOURNEY = [
-  {
-    title: 'Chọn ghế trên sơ đồ',
-    text: 'Chọn ngày bắt đầu và số kỳ, giá tạm tính hiện ngay khi bạn bấm vào một ghế.',
-  },
-  {
-    title: `Giữ chỗ ${HOLD_MINUTES} phút`,
-    text: 'Ghế chuyển sang màu vàng với người khác. Mỗi tài khoản giữ tối đa 3 chỗ cùng lúc.',
-  },
-  {
-    title: 'Thanh toán',
-    text: `Trả xong, booking chuyển sang Đang thuê. Quá ${HOLD_MINUTES} phút chưa trả thì chỗ tự nhả cho người khác.`,
-  },
-  {
-    title: 'Hóa đơn và gia hạn',
-    text: 'Hóa đơn in được trong tài khoản. Gia hạn nối tiếp ngay sau ngày kết thúc, giữ đúng ghế cũ.',
-  },
-];
-
-const FAQ = [
-  {
-    q: 'Thuê một ghế khác gì thuê nguyên phòng?',
-    a: 'Thuê ghế là bạn có một chỗ cố định trong phòng, các ghế còn lại có người khác thuê. Thuê nguyên phòng là cả phòng chỉ dành cho nhóm của bạn, chỉ áp dụng với phòng có ghi "Thuê nguyên phòng".',
-  },
-  {
-    q: 'Ngày thuê tính từ lúc nào?',
-    a: 'Từ 00:00 ngày bắt đầu theo giờ Việt Nam. Thuê theo tháng hoặc năm thì tính theo lịch, ví dụ bắt đầu 15/1 thuê 1 tháng là đến hết 14/2.',
-  },
-  {
-    q: 'Đang giữ chỗ mà đổi ý thì sao?',
-    a: `Bạn tự hủy được trong mục Booking của tôi khi chưa thanh toán. Không hủy thì sau ${HOLD_MINUTES} phút chỗ cũng tự nhả.`,
-  },
-  {
-    q: 'Đã thanh toán rồi có hủy được không?',
-    a: 'Booking đã thanh toán cần quản lý tòa nhà hủy giúp. Khi đó khoản hoàn tiền được ghi lại trên booking để bạn theo dõi.',
-  },
-  {
-    q: 'Làm sao biết chỗ còn trống hay không?',
-    a: 'Sơ đồ mỗi phòng cho thấy từng ghế trống, đang có người giữ hoặc đã thuê trong đúng kỳ bạn chọn. Không cần gọi điện hỏi.',
-  },
-];
 
 export default function Home() {
   return (
@@ -109,6 +66,36 @@ export default function Home() {
         </Reveal>
       </section>
 
+      <section className="border-y border-line bg-navy-50/60">
+        <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
+          <Reveal className="mb-8 max-w-3xl space-y-3">
+            <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Một lần thuê chỗ, từ chọn ghế đến gia hạn</h2>
+            <p className="text-muted">Mỗi khung dưới đây là màn hình bạn sẽ gặp, theo đúng thứ tự.</p>
+          </Reveal>
+          <div className="grid gap-5 lg:grid-cols-6">
+            <HomeBento className="lg:col-span-3" title="Chọn đúng ghế mình muốn" text="Sơ đồ tô màu theo cả kỳ bạn chọn, bấm vào ghế là thấy giá tạm tính.">
+              <MockSeatMap className="w-full max-w-xs rounded-b-none border-b-0" />
+            </HomeBento>
+            <HomeBento
+              className="lg:col-span-3"
+              title={`Giữ chỗ ${HOLD_MINUTES} phút để thanh toán`}
+              text={`Ghế khóa cho riêng bạn, người khác thấy màu vàng. Tối đa ${MAX_HOLDS} chỗ cùng lúc.`}
+            >
+              <MockHold className="w-full max-w-[17rem] rounded-b-none border-b-0" />
+            </HomeBento>
+            <HomeBento className="lg:col-span-4" title="Hóa đơn có ngay sau khi trả" text="In hoặc lưu PDF trong tài khoản, mỗi lần thanh toán một hóa đơn.">
+              <MockInvoice className="w-full max-w-sm rounded-b-none border-b-0" />
+            </HomeBento>
+            <HomeBento className="lg:col-span-2" title="Gia hạn giữ ghế cũ" text="Kỳ mới nối tiếp ngay sau ngày kết thúc.">
+              <MockRenew className="mb-6 w-full max-w-xs" />
+            </HomeBento>
+          </div>
+          <Link href="/how-it-works" className="mt-6 inline-block text-sm font-semibold text-teal hover:underline">
+            Xem chi tiết cách đặt chỗ →
+          </Link>
+        </div>
+      </section>
+
       <section className="bg-white">
         <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
           <Reveal as="h2" className="mb-8 text-2xl font-semibold text-navy sm:text-3xl">
@@ -153,9 +140,36 @@ export default function Home() {
         <FeaturedBuildings />
       </Reveal>
 
+      <section className="border-t border-line bg-white">
+        <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
+          <Reveal as="h2" className="mb-8 text-2xl font-semibold text-navy sm:text-3xl">
+            Ai đang thuê chỗ ở Webie Tower
+          </Reveal>
+          <div className="grid gap-6 md:grid-cols-3">
+            {AUDIENCES.map((a, i) => (
+              <Reveal key={a.title} delay={i * 100}>
+                <Link href={a.href} className="zoom-on-hover group flex h-full flex-col">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-navy-50">
+                    <Photo photo={a.photo} fill sizes="(min-width: 768px) 30vw, 100vw" className="object-cover" />
+                  </div>
+                  <p className="mt-4 font-display text-lg font-semibold text-navy">{a.title}</p>
+                  <p className="mt-1 flex-1 text-sm text-muted">{a.text}</p>
+                  <span className="mt-3 text-sm font-semibold text-teal group-hover:underline">{a.cta} →</span>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section id="cach-dat" className="scroll-mt-20 border-y border-line bg-navy-50/60">
         <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
-          <h2 className="mb-10 text-2xl font-semibold text-navy sm:text-3xl">Từ lúc chọn ghế đến khi có hóa đơn</h2>
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Từ lúc chọn ghế đến khi có hóa đơn</h2>
+            <Link href="/how-it-works" className="text-sm font-semibold text-teal hover:underline">
+              Cách đặt chỗ chi tiết
+            </Link>
+          </div>
           <Reveal as="ol" className="relative grid gap-8 md:grid-cols-4 md:gap-6">
             <span aria-hidden="true" className="draw-x absolute top-4 left-4 hidden h-px w-[calc(100%-2rem)] bg-navy-200 md:block" />
             <span aria-hidden="true" className="draw-y absolute top-4 bottom-4 left-4 w-px bg-navy-200 md:hidden" />
@@ -184,20 +198,13 @@ export default function Home() {
         id="hoi-dap"
         className="mx-auto grid w-full max-w-7xl scroll-mt-20 grid-cols-1 gap-8 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-20 px-5 sm:px-8 lg:px-12"
       >
-        <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Câu hỏi hay gặp</h2>
-        <div className="divide-y divide-line border-y border-line">
-          {FAQ.map((item) => (
-            <details key={item.q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-ink hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy [&::-webkit-details-marker]:hidden">
-                {item.q}
-                <span aria-hidden="true" className="text-xl leading-none text-muted transition-transform group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <p className="max-w-2xl pb-5 text-muted">{item.a}</p>
-            </details>
-          ))}
+        <div className="space-y-3">
+          <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Câu hỏi hay gặp</h2>
+          <Link href="/faq" className="inline-block text-sm font-semibold text-teal hover:underline">
+            Xem tất cả câu hỏi
+          </Link>
         </div>
+        <FaqList items={FAQ} />
       </Reveal>
 
       <ContactSection />
@@ -228,6 +235,42 @@ export default function Home() {
 
       <CallBar />
     </>
+  );
+}
+
+const AUDIENCES: { title: string; text: string; href: string; cta: string; photo: PhotoAsset }[] = [
+  {
+    title: 'Người làm tự do',
+    text: 'Thuê một ghế theo ngày hoặc theo tuần, tự chọn chỗ ngồi trên sơ đồ, không cần gọi hỏi.',
+    href: '/buildings',
+    cta: 'Tìm ghế trống',
+    photo: PHOTOS.deskLaptop,
+  },
+  {
+    title: 'Nhóm và công ty nhỏ',
+    text: 'Thuê nguyên phòng theo tháng hoặc nhiều ghế liền nhau, một tài khoản đặt cho cả nhóm.',
+    href: '/pricing',
+    cta: 'Xem bảng giá',
+    photo: PHOTOS.teamMeeting,
+  },
+  {
+    title: 'Chủ và quản lý tòa nhà',
+    text: 'Khai báo tầng, phòng, sơ đồ ghế và giá; theo dõi khách thuê, doanh thu, hoàn tiền.',
+    href: '/for-managers',
+    cta: 'Cho quản lý tòa nhà',
+    photo: PHOTOS.lounge,
+  },
+];
+
+function HomeBento({ title, text, children, className }: { title: string; text: string; children: ReactNode; className?: string }) {
+  return (
+    <Reveal className={'flex flex-col overflow-hidden rounded-card border border-line bg-white ' + (className ?? '')}>
+      <div className="p-6 pb-0">
+        <h3 className="font-display text-xl font-semibold text-navy">{title}</h3>
+        <p className="mt-2 max-w-md text-sm text-muted">{text}</p>
+      </div>
+      <div className="mt-6 flex flex-1 items-end justify-center bg-warm-white px-6 pt-6">{children}</div>
+    </Reveal>
   );
 }
 
