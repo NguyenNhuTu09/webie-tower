@@ -47,6 +47,14 @@ export function BookingSummary({
   }
   if (booking.cancelledAt) rows.push(['Hủy lúc', formatDateTime(booking.cancelledAt)]);
   if (booking.cancelReason) rows.push(['Lý do hủy', booking.cancelReason]);
+  if (booking.depositAmount > 0) {
+    rows.push([
+      'Hoàn cọc',
+      booking.depositRefundedAt
+        ? `Đã hoàn ${formatDateTime(booking.depositRefundedAt)}${booking.depositRefundNote ? ` · ${booking.depositRefundNote}` : ''}`
+        : 'Hoàn lại khi kết thúc hợp đồng',
+    ]);
+  }
 
   return (
     <Card>
@@ -60,9 +68,21 @@ export function BookingSummary({
             </div>
           ))}
         </dl>
+        {booking.depositAmount > 0 && (
+          <dl className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-muted">Tiền thuê</dt>
+              <dd><PriceTag amount={booking.totalAmount} /></dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">Tiền cọc</dt>
+              <dd><PriceTag amount={booking.depositAmount} /></dd>
+            </div>
+          </dl>
+        )}
         <div className="mt-4 flex items-end justify-between border-t border-line pt-4">
-          <span className="text-sm text-muted">Tổng tiền</span>
-          <PriceTag amount={booking.totalAmount} className="font-display text-2xl" />
+          <span className="text-sm text-muted">{booking.depositAmount > 0 ? 'Tổng thanh toán' : 'Tổng tiền'}</span>
+          <PriceTag amount={booking.payableAmount} className="font-display text-2xl" />
         </div>
       </CardBody>
     </Card>

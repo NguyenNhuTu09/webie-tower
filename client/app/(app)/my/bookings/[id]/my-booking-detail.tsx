@@ -76,7 +76,7 @@ export function MyBookingDetail() {
                 <HoldCountdown holdExpiresAt={booking.holdExpiresAt} onExpire={() => refetch()} className="block text-4xl font-semibold text-ink" />
                 <p className="text-sm text-muted">Thanh toán trước {formatDateTime(booking.holdExpiresAt)}, quá hạn chỗ sẽ được nhả cho người khác.</p>
                 <Button size="lg" className="w-full" loading={payment.isPending} onClick={() => payment.mutate()}>
-                  Thanh toán {formatVnd(booking.totalAmount)}
+                  Thanh toán {formatVnd(booking.payableAmount)}
                 </Button>
                 {canSelfCancel(booking) && (
                   <button type="button" onClick={() => setCancelOpen(true)} className="w-full text-center text-sm font-medium text-muted underline-offset-2 hover:text-danger hover:underline">

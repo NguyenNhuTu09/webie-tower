@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
+import { DepositCard } from '@/components/admin/deposit-card';
 import { MarkRefundedDialog } from '@/components/admin/mark-refunded-dialog';
 import { BookingSummary } from '@/components/bookings/booking-summary';
 import { CancelBookingDialog } from '@/components/bookings/cancel-booking-dialog';
@@ -62,6 +63,7 @@ export function BookingAdminDetail() {
       <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4 lg:order-2">
           <StateCard booking={booking} onCancel={() => setCancelOpen(true)} cancellable={cancellable} />
+          {booking.depositAmount > 0 && <DepositCard booking={booking} />}
           <Card>
             <CardHeader title="Khách thuê" />
             <CardBody className="space-y-3 text-sm">
@@ -149,7 +151,7 @@ function StateCard({ booking, cancellable, onCancel }: { booking: Booking; cance
           <p className={booking.status === 'ACTIVE' ? 'text-sm font-semibold text-teal' : open ? 'text-sm font-semibold text-amber-deep' : 'text-sm font-semibold text-ink'}>
             {title}
           </p>
-          <PriceTag amount={booking.totalAmount} className="font-semibold" />
+          <PriceTag amount={booking.payableAmount} className="font-semibold" />
         </div>
         <p className="text-sm text-muted">{body}</p>
         {cancellable && (

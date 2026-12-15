@@ -290,7 +290,14 @@ export interface Booking {
   /** UTC; 00:00 giờ Việt Nam của ngày sau ngày cuối (không tính) */
   endAt: string;
   unitPrice: number;
+  /** Tiền thuê */
   totalAmount: number;
+  /** Tiền cọc (thuê theo tháng / năm), hoàn lại khi kết thúc hợp đồng; 0 = không cọc */
+  depositAmount: number;
+  /** Số tiền thanh toán: tiền thuê + cọc */
+  payableAmount: number;
+  depositRefundedAt: string | null;
+  depositRefundNote: string | null;
   status: BookingStatus;
   /** HOLD / PENDING_PAYMENT đã quá hạn giữ chỗ: chỗ đã được nhả */
   holdExpired: boolean;
@@ -316,7 +323,12 @@ export interface Quote {
   startAt: string;
   endAt: string;
   unitPrice: number;
+  /** Tiền thuê */
   totalAmount: number;
+  /** Tiền cọc; 0 = không cọc. Gia hạn không thu cọc mới */
+  depositAmount: number;
+  /** Tiền thuê + cọc */
+  payableAmount: number;
   /** Còn trống tại lúc báo giá (chưa giữ chỗ) */
   available: boolean;
 }
@@ -345,7 +357,10 @@ export interface Invoice {
   id: number;
   invoiceNo: string;
   bookingId: number;
+  /** Tổng đã thu: tiền thuê + cọc */
   amount: number;
+  rentAmount: number;
+  depositAmount: number;
   issuedAt: string;
 }
 
@@ -384,7 +399,8 @@ export interface DashboardSummary {
     /** Ghế-ngày đã bán / ghế-ngày có thể bán trong khoảng, 0..1 */
     occupancyRateInRange: number;
   };
-  revenue: { collected: number; refunded: number; paymentCount: number };
+  /** collected / refunded là tiền thuê, không tính cọc; deposits = cọc thu kèm */
+  revenue: { collected: number; refunded: number; deposits: number; paymentCount: number };
   /** Booking tạo trong khoảng, theo trạng thái hiện tại */
   bookingsByStatus: Record<string, number>;
   activeBookingsNow: number;

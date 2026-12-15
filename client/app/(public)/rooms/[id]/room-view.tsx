@@ -365,7 +365,8 @@ function BookingPanel({
       if (error instanceof ApiError && error.status === 409) void queryClient.invalidateQueries({ queryKey: ['rooms'] });
     },
   });
-  const officialTotal = quote.data?.available ? quote.data.totalAmount : null;
+  const officialTotal = quote.data?.available ? quote.data.payableAmount : null;
+  const deposit = quote.data?.available ? quote.data.depositAmount : 0;
   const quoteUnavailable = quote.data !== undefined && !quote.data.available;
 
   let action: React.ReactNode;
@@ -429,6 +430,15 @@ function BookingPanel({
             ) : (
               <PriceTag amount={total} className="font-display text-xl" />
             )}
+          </div>
+        )}
+        {deposit > 0 && (
+          <div className="flex items-end justify-between gap-3 text-sm">
+            <span className="text-muted">
+              Tiền cọc
+              <span className="block text-xs">Trả cùng tiền thuê, hoàn lại khi kết thúc hợp đồng</span>
+            </span>
+            <PriceTag amount={deposit} />
           </div>
         )}
 

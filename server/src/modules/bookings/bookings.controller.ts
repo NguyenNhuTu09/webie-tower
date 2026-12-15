@@ -27,9 +27,11 @@ import {
   cancelBookingSchema,
   hoursQuerySchema,
   myBookingsQuerySchema,
+  refundDepositSchema,
   renewBookingSchema,
   staffBookingsQuerySchema,
   tenantsQuerySchema,
+  type RefundDeposit,
   type RenewBooking,
   type StaffBookingsQuery,
   type TenantsQuery,
@@ -224,5 +226,24 @@ export class BookingsController {
     @Body({ schema: cancelBookingSchema }) body: CancelBooking,
   ) {
     return this.bookings.cancel(viewer, id, body.reason);
+  }
+
+  @Post('bookings/:id/deposit-refund')
+  @HttpCode(200)
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Ghi nhận đã hoàn tiền cọc (Admin; Manager trong tòa của mình)',
+    description:
+      'Booking phải có cọc đã thanh toán và đã kết thúc (EXPIRED) hoặc bị hủy. Hoàn cả lần thanh toán của booking đã hủy ' +
+      '(POST /payments/:id/mark-refunded) thì cọc được ghi nhận hoàn luôn.',
+  })
+  @ApiNotFoundResponse({ description: 'Không có, hoặc không có quyền' })
+  @ApiConflictResponse({ description: 'DEPOSIT_NOT_REFUNDABLE, DEPOSIT_ALREADY_REFUNDED' })
+  refundDeposit(
+    @CurrentUser() viewer: User,
+    @Param('id', { schema: idParamSchema }) id: number,
+    @Body({ schema: refundDepositSchema }) body: RefundDeposit,
+  ) {
+    return this.bookings.refundDeposit(viewer, id, body.note);
   }
 }

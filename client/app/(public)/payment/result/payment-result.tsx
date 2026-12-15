@@ -104,7 +104,7 @@ export function PaymentResult() {
             <div className="rounded-card border border-line bg-subtle px-4 py-3 text-sm">
               <p className="font-medium text-ink">Booking #{booking.data.id}</p>
               <p className="text-muted">{bookingPlace(booking.data)}</p>
-              <PriceTag amount={booking.data.totalAmount} className="mt-1 block font-medium text-ink" />
+              <PriceTag amount={booking.data.payableAmount} className="mt-1 block font-medium text-ink" />
             </div>
           )}
           {orderCode && (
