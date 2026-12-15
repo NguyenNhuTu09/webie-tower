@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
+import type { PlanImage } from '../../common/plan.js';
 import { TimestampedEntity } from '../../common/timestamped.entity.js';
 import { User } from '../users/user.entity.js';
 
@@ -28,6 +29,10 @@ export class Building extends TimestampedEntity {
 
   @Column({ type: 'text', nullable: true })
   description: string | null;
+
+  /** Ảnh mặt tiền để chọn tầng; vùng của từng tầng lưu ở floors.facade_shape. */
+  @Column({ type: 'simple-json', nullable: true })
+  facade: PlanImage | null;
 
   @Column({ type: 'enum', enum: BuildingStatus, default: BuildingStatus.ACTIVE })
   status: BuildingStatus;

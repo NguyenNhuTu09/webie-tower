@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { QueryParams } from './schema-helpers';
-import type { Building, BuildingDetail, Floor, Paginated, PeriodUnit, Room, RoomAvailability, RoomDetail } from './types';
+import type { Building, BuildingDetail, Floor, FloorPlanDetail, Paginated, PeriodUnit, Room, RoomAvailability, RoomDetail } from './types';
 
 export type ListBuildingsQuery = QueryParams<'/buildings', 'get'>;
 
@@ -22,6 +22,11 @@ export function listFloors(buildingId: number, signal?: AbortSignal): Promise<Fl
 /** GET /floors/:floorId/rooms */
 export function listRooms(floorId: number, signal?: AbortSignal): Promise<Room[]> {
   return api<Room[]>(`/floors/${floorId}/rooms`, { signal });
+}
+
+/** GET /floors/:id/plan: ảnh tầng, phòng (vùng bấm) và ghế (điểm) kèm trạng thái trống hiện tại */
+export function getFloorPlan(floorId: number, signal?: AbortSignal): Promise<FloorPlanDetail> {
+  return api<FloorPlanDetail>(`/floors/${floorId}/plan`, { signal });
 }
 
 /** GET /rooms/:id: kèm tầng, tòa và danh sách ghế */

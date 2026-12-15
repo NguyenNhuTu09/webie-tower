@@ -5,8 +5,8 @@ const prices = { day: 100000, week: null, month: null, year: null };
 const room = {
   layout: { rows: 2, cols: 3 },
   seats: [
-    { id: 1, roomId: 1, code: 'A-01', posX: 0, posY: 0, rotation: 0, status: 'AVAILABLE' as const, prices, isFreeNow: true },
-    { id: 2, roomId: 1, code: 'A-02', posX: 1, posY: 0, rotation: 0, status: 'MAINTENANCE' as const, prices, isFreeNow: true },
+    { id: 1, roomId: 1, code: 'A-01', posX: 0, posY: 0, rotation: 0, kind: 'DESK' as const, planPoint: null, status: 'AVAILABLE' as const, prices, isFreeNow: true },
+    { id: 2, roomId: 1, code: 'A-02', posX: 1, posY: 0, rotation: 0, kind: 'DESK' as const, planPoint: null, status: 'MAINTENANCE' as const, prices, isFreeNow: true },
   ],
 };
 

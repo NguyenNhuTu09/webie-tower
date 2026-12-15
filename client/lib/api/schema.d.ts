@@ -304,6 +304,43 @@ export interface paths {
         patch: operations["SeatsController_update"];
         trace?: never;
     };
+    "/api/floors/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sơ đồ ảnh của tầng: ảnh, nhãn, phòng (vùng bấm) và ghế (điểm) kèm trạng thái trống hiện tại */
+        get: operations["FloorPlanController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/floors/{id}/plan/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nhập file toạ độ xuất từ Blender cho tầng
+         * @description units[].id ghép với phòng có planKey trùng; seats[] gán lần lượt cho ghế của phòng theo thứ tự mã ghế (seatRoom chọn phòng khi tầng có nhiều phòng có ghế). Phần không ghép được trả trong báo cáo, không báo lỗi.
+         */
+        post: operations["FloorPlanController_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/buildings": {
         parameters: {
             query?: never;
@@ -1122,6 +1159,19 @@ export interface operations {
                     /** @default 0 */
                     capacity?: number;
                     /**
+                     * @default HOT_DESK
+                     * @enum {string}
+                     */
+                    type?: "HOT_DESK" | "MEETING" | "OFFICE" | "POD" | "HALL";
+                    /** @default null */
+                    planKey?: string | null;
+                    /** @default null */
+                    planShape?: {
+                        points: (number)[][];
+                        /** @default null */
+                        label?: (number)[] | null;
+                    } | null;
+                    /**
                      * @default ACTIVE
                      * @enum {string}
                      */
@@ -1221,6 +1271,14 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     capacity?: number;
+                    /** @enum {string} */
+                    type?: "HOT_DESK" | "MEETING" | "OFFICE" | "POD" | "HALL";
+                    planKey?: string | null;
+                    planShape?: {
+                        points: (number)[][];
+                        /** @default null */
+                        label?: (number)[] | null;
+                    } | null;
                     /** @enum {string} */
                     status?: "ACTIVE" | "MAINTENANCE" | "CLOSED";
                     isWholeRentable?: boolean;
@@ -1327,6 +1385,9 @@ export interface operations {
                         month?: number | null;
                         year?: number | null;
                     };
+                    /** @enum {string} */
+                    kind?: "DESK" | "WINDOW_BAR";
+                    planPoint?: (number)[] | null;
                 };
             };
         };
@@ -1340,6 +1401,77 @@ export interface operations {
             };
             /** @description SEAT_CODE_TAKEN: mã ghế đã có trong phòng */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FloorPlanController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FloorPlanController_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    image?: string;
+                    width?: number;
+                    height?: number;
+                    labels?: {
+                        t: string;
+                        s?: string;
+                        pt: (number)[];
+                    }[];
+                    /** @default [] */
+                    units?: {
+                        id: string;
+                        poly: (number)[][];
+                        lab?: (number)[];
+                    }[];
+                    /** @default [] */
+                    seats?: {
+                        pt: (number)[];
+                        kind?: string;
+                    }[];
+                    seatRoom?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description PLAN_IMAGE_REQUIRED, SEAT_ROOM_REQUIRED, SEAT_ROOM_NOT_FOUND */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Không quản lý tòa này */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1383,6 +1515,11 @@ export interface operations {
                     name: string;
                     address: string;
                     description?: string | null;
+                    facade?: {
+                        image: string;
+                        width: number;
+                        height: number;
+                    } | null;
                     /**
                      * @default ACTIVE
                      * @enum {string}
@@ -1464,6 +1601,11 @@ export interface operations {
                     name?: string;
                     address?: string;
                     description?: string | null;
+                    facade?: {
+                        image: string;
+                        width: number;
+                        height: number;
+                    } | null;
                     /** @enum {string} */
                     status?: "ACTIVE" | "INACTIVE";
                 };
@@ -1538,6 +1680,22 @@ export interface operations {
                 "application/json": {
                     floorNumber: number;
                     name: string;
+                    description?: string | null;
+                    isBookable?: boolean;
+                    amenities?: string[] | null;
+                    plan?: {
+                        image: string;
+                        width: number;
+                        height: number;
+                        /** @default [] */
+                        labels?: {
+                            title: string;
+                            /** @default null */
+                            subtitle?: string | null;
+                            point: (number)[];
+                        }[];
+                    } | null;
+                    facadeShape?: (number)[][] | null;
                 };
             };
         };
@@ -1599,6 +1757,22 @@ export interface operations {
                 "application/json": {
                     floorNumber?: number;
                     name?: string;
+                    description?: string | null;
+                    isBookable?: boolean;
+                    amenities?: string[] | null;
+                    plan?: {
+                        image: string;
+                        width: number;
+                        height: number;
+                        /** @default [] */
+                        labels?: {
+                            title: string;
+                            /** @default null */
+                            subtitle?: string | null;
+                            point: (number)[];
+                        }[];
+                    } | null;
+                    facadeShape?: (number)[][] | null;
                 };
             };
         };

@@ -7,6 +7,7 @@ import {
   Unique,
   type Relation,
 } from 'typeorm';
+import type { PlanPoint } from '../../common/plan.js';
 import { TimestampedEntity } from '../../common/timestamped.entity.js';
 import { Room } from './room.entity.js';
 
@@ -14,6 +15,12 @@ export enum SeatStatus {
   AVAILABLE = 'AVAILABLE',
   MAINTENANCE = 'MAINTENANCE',
   DISABLED = 'DISABLED',
+}
+
+/** Bàn thường hay quầy cạnh cửa sổ. */
+export enum SeatKind {
+  DESK = 'DESK',
+  WINDOW_BAR = 'WINDOW_BAR',
 }
 
 @Entity('seats')
@@ -44,6 +51,13 @@ export class Seat extends TimestampedEntity {
   /** Góc xoay (độ), dành cho trình vẽ tự do ở giai đoạn 2. */
   @Column({ type: 'smallint', default: 0 })
   rotation: number;
+
+  @Column({ type: 'enum', enum: SeatKind, default: SeatKind.DESK })
+  kind: SeatKind;
+
+  /** Vị trí ghế trên ảnh tầng (floors.plan); lưới posX/posY vẫn dùng khi tầng không có ảnh. */
+  @Column({ name: 'plan_point', type: 'simple-json', nullable: true })
+  planPoint: PlanPoint | null;
 
   @Column({ type: 'enum', enum: SeatStatus, default: SeatStatus.AVAILABLE })
   status: SeatStatus;

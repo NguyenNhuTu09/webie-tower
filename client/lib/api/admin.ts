@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { QueryParams, RequestBody } from './schema-helpers';
-import type { Booking, BuildingDetail, Floor, Paginated, Payment, RoomDetail, Seat, Tenant, User, UserDetail } from './types';
+import type { Booking, BuildingDetail, Floor, FloorPlanImportResult, Paginated, Payment, RoomDetail, Seat, Tenant, User, UserDetail } from './types';
 
 export type CreateBuildingBody = RequestBody<'/buildings', 'post'>;
 export type UpdateBuildingBody = RequestBody<'/buildings/{id}', 'patch'>;
@@ -10,6 +10,7 @@ export type CreateRoomBody = RequestBody<'/floors/{floorId}/rooms', 'post'>;
 export type UpdateRoomBody = RequestBody<'/rooms/{id}', 'patch'>;
 export type SaveLayoutBody = RequestBody<'/rooms/{id}/layout', 'put'>;
 export type UpdateSeatBody = RequestBody<'/seats/{id}', 'patch'>;
+export type ImportFloorPlanBody = RequestBody<'/floors/{id}/plan/import', 'post'>;
 export type ListUsersQuery = QueryParams<'/users', 'get'>;
 
 /** POST /buildings (Admin) */
@@ -45,6 +46,11 @@ export function updateFloor(id: number, body: UpdateFloorBody): Promise<Floor> {
 /** DELETE /floors/:id (chỉ tầng chưa có phòng) */
 export function deleteFloor(id: number): Promise<void> {
   return api<void>(`/floors/${id}`, { method: 'DELETE' });
+}
+
+/** POST /floors/:id/plan/import: nhập file toạ độ xuất từ Blender */
+export function importFloorPlan(id: number, body: ImportFloorPlanBody): Promise<FloorPlanImportResult> {
+  return api<FloorPlanImportResult>(`/floors/${id}/plan/import`, { method: 'POST', body });
 }
 
 /** GET /users (Admin) */

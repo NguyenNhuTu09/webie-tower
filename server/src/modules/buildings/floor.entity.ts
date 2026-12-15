@@ -7,6 +7,7 @@ import {
   Unique,
   type Relation,
 } from 'typeorm';
+import type { FloorPlan, PlanPoint } from '../../common/plan.js';
 import { TimestampedEntity } from '../../common/timestamped.entity.js';
 import { Building } from './building.entity.js';
 
@@ -29,4 +30,24 @@ export class Floor extends TimestampedEntity {
 
   @Column({ length: 100 })
   name: string;
+
+  /** Mô tả ngắn hiển thị cạnh tên tầng, vd. "21 chỗ: 16 bàn + 5 quầy cửa sổ". */
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  description: string | null;
+
+  /** false: tầng chỉ để xem (rooftop cafe, hầm xe), không có chỗ đặt. */
+  @Column({ name: 'is_bookable', type: 'boolean', default: true })
+  isBookable: boolean;
+
+  /** Tiện ích của tầng, mỗi phần tử một dòng. */
+  @Column({ type: 'simple-json', nullable: true })
+  amenities: string[] | null;
+
+  /** Ảnh isometric của tầng và các nhãn chỉ để xem. */
+  @Column({ type: 'simple-json', nullable: true })
+  plan: FloorPlan | null;
+
+  /** Vùng của tầng trên ảnh mặt tiền (buildings.facade). */
+  @Column({ name: 'facade_shape', type: 'simple-json', nullable: true })
+  facadeShape: PlanPoint[] | null;
 }

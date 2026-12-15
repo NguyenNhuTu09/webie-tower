@@ -17,6 +17,13 @@ export const floorFormSchema = z.object({
     .min(-10, 'Thấp nhất là -10')
     .max(200, 'Cao nhất là 200'),
   name: z.string().trim().min(1, 'Nhập tên tầng').max(100, 'Tối đa 100 ký tự'),
+  description: z.string().trim().max(500, 'Tối đa 500 ký tự'),
+  isBookable: z.boolean(),
+  /** Mỗi dòng một tiện ích. */
+  amenities: z
+    .string()
+    .refine((text) => text.split('\n').filter((line) => line.trim()).length <= 20, 'Tối đa 20 dòng')
+    .refine((text) => text.split('\n').every((line) => line.trim().length <= 120), 'Mỗi dòng tối đa 120 ký tự'),
 });
 export type FloorForm = z.infer<typeof floorFormSchema>;
 

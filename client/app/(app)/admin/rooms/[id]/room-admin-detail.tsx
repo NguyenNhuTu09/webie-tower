@@ -10,7 +10,8 @@ import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { LayoutEditor } from '@/components/admin/layout-editor';
 import { PricesFields } from '@/components/admin/prices-fields';
 import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Input, PageHeader, Select, Skeleton, StatusBadge, useToast } from '@/components/ui';
-import { adminApi, ApiError, catalogApi, errorMessage, type Prices, type RoomDetail, type RoomStatus } from '@/lib/api';
+import { adminApi, ApiError, catalogApi, errorMessage, type Prices, type RoomDetail, type RoomStatus, type RoomType } from '@/lib/api';
+import { ROOM_TYPE_LABEL } from '@/lib/plan';
 import { queryKeys } from '@/lib/query-keys';
 import { ROOM_STATUS, statusView } from '@/lib/status';
 
@@ -83,6 +84,8 @@ function RoomInfoCard({ room, canManage }: { room: RoomDetail; canManage: boolea
   const [name, setName] = useState(room.name);
   const [capacity, setCapacity] = useState(room.capacity);
   const [status, setStatus] = useState<RoomStatus>(room.status);
+  const [type, setType] = useState<RoomType>(room.type);
+  const [planKey, setPlanKey] = useState(room.planKey ?? '');
   const [whole, setWhole] = useState(room.isWholeRentable);
   const [prices, setPrices] = useState<Prices>(room.prices);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +94,8 @@ function RoomInfoCard({ room, canManage }: { room: RoomDetail; canManage: boolea
   if (name.trim() !== room.name) body.name = name.trim();
   if (capacity !== room.capacity) body.capacity = capacity;
   if (status !== room.status) body.status = status;
+  if (type !== room.type) body.type = type;
+  if ((planKey.trim() || null) !== room.planKey) body.planKey = planKey.trim() || null;
   if (whole !== room.isWholeRentable) body.isWholeRentable = whole;
   const priceChanges = Object.fromEntries(
     (Object.keys(prices) as Array<keyof Prices>).filter((k) => prices[k] !== room.prices[k]).map((k) => [k, prices[k]]),
@@ -106,7 +111,14 @@ function RoomInfoCard({ room, canManage }: { room: RoomDetail; canManage: boolea
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       toast.success('Đã lưu thông tin phòng');
     },
-    onError: (err) => setError(err instanceof ApiError && err.errorCode === 'ROOM_PRICE_REQUIRED' ? 'Cho thuê nguyên phòng cần ít nhất một mức giá phòng.' : errorMessage(err)),
+    onError: (err) =>
+      setError(
+        err instanceof ApiError && err.errorCode === 'ROOM_PRICE_REQUIRED'
+          ? 'Cho thuê nguyên phòng cần ít nhất một mức giá phòng.'
+          : err instanceof ApiError && err.errorCode === 'PLAN_KEY_TAKEN'
+            ? 'Mã sơ đồ này đã có ở phòng khác cùng tầng.'
+            : errorMessage(err),
+      ),
   });
 
   return (
@@ -121,6 +133,7 @@ function RoomInfoCard({ room, canManage }: { room: RoomDetail; canManage: boolea
             setError(null);
             if (!name.trim()) return setError('Nhập tên phòng');
             if (!Number.isInteger(capacity) || capacity < 0) return setError('Sức chứa là số nguyên không âm');
+            if (planKey.trim() && !/^[A-Za-z0-9._-]{1,50}$/.test(planKey.trim())) return setError('Mã sơ đồ chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới');
             if (whole && Object.values(prices).every((p) => p === null)) return setError('Cho thuê nguyên phòng cần ít nhất một mức giá phòng.');
             save.mutate();
           }}
@@ -142,6 +155,22 @@ function RoomInfoCard({ room, canManage }: { room: RoomDetail; canManage: boolea
                     <option value="CLOSED">Đóng cửa</option>
                   </Select>
                 )}
+              </Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Loại phòng">
+                {(props) => (
+                  <Select {...props} value={type} onChange={(e) => setType(e.target.value as RoomType)}>
+                    {(Object.keys(ROOM_TYPE_LABEL) as RoomType[]).map((t) => (
+                      <option key={t} value={t}>
+                        {ROOM_TYPE_LABEL[t]}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+              <Field label="Mã sơ đồ" hint="unit id trong file Blender">
+                {(props) => <Input {...props} value={planKey} maxLength={50} placeholder="F04_OFFICE_01" onChange={(e) => setPlanKey(e.target.value)} />}
               </Field>
             </div>
             <label className="flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-sm">
