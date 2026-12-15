@@ -21,6 +21,6 @@ import { FloorsService } from './floors.service.js';
     BuildingsPolicy,
   ],
   // Các bước sau (phòng, ghế, đặt chỗ) dùng lại kiểm tra quyền theo tòa nhà.
-  exports: [BuildingsService, BuildingsPolicy],
+  exports: [BuildingsService, BuildingsPolicy, BuildingStatsService],
 })
 export class BuildingsModule {}

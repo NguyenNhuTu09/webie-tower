@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pageQuerySchema } from '../../common/pagination.js';
+import { floorPlanSchema, planImageSchema, planPolygonSchema } from '../../common/plan.js';
 import { BuildingStatus } from './building.entity.js';
 
 const atLeastOneField = (value: object) => Object.keys(value).length > 0;
@@ -23,6 +24,8 @@ export const createBuildingSchema = z.object({
   name: nameSchema,
   address: addressSchema,
   description: descriptionSchema.optional(),
+  /** Ảnh mặt tiền để chọn tầng. */
+  facade: planImageSchema.nullable().optional(),
   status: z.enum(BuildingStatus).default(BuildingStatus.ACTIVE),
   managerId: managerIdSchema.optional(),
 });
@@ -33,6 +36,7 @@ export const updateBuildingSchema = z
     name: nameSchema,
     address: addressSchema,
     description: descriptionSchema,
+    facade: planImageSchema.nullable(),
     /** Chỉ Admin được đổi trạng thái. */
     status: z.enum(BuildingStatus),
   })
@@ -49,15 +53,28 @@ export type AssignManager = z.infer<typeof assignManagerSchema>;
 const floorNumberSchema = z.number().int().min(-10).max(200);
 const floorNameSchema = z.string().trim().min(1).max(100);
 
+/** Các trường hiển thị của tầng trên sơ đồ ảnh; đều có thể bỏ trống. */
+const floorDisplayFields = {
+  description: z.string().trim().max(500).nullable(),
+  /** false: tầng chỉ để xem (rooftop, hầm xe). */
+  isBookable: z.boolean(),
+  amenities: z.array(z.string().trim().min(1).max(120)).max(20).nullable(),
+  /** Ảnh isometric của tầng (toạ độ pixel trên ảnh) và nhãn chỉ để xem. */
+  plan: floorPlanSchema.nullable(),
+  /** Vùng của tầng trên ảnh mặt tiền của tòa. */
+  facadeShape: planPolygonSchema.nullable(),
+};
+
 export const createFloorSchema = z.object({
   /** Số tầng để sắp xếp; âm cho tầng hầm. Không trùng trong một tòa. */
   floorNumber: floorNumberSchema,
   name: floorNameSchema,
+  ...z.object(floorDisplayFields).partial().shape,
 });
 export type CreateFloor = z.infer<typeof createFloorSchema>;
 
 export const updateFloorSchema = z
-  .object({ floorNumber: floorNumberSchema, name: floorNameSchema })
+  .object({ floorNumber: floorNumberSchema, name: floorNameSchema, ...floorDisplayFields })
   .partial()
   .refine(atLeastOneField, 'Không có gì để cập nhật');
 export type UpdateFloor = z.infer<typeof updateFloorSchema>;

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { parseJsonColumn, type FloorPlan, type PlanPoint } from '../../common/plan.js';
 import { seatFreeNowParams, seatFreeNowSql } from '../bookings/occupancy.sql.js';
 
 export interface SeatCounts {
@@ -16,6 +17,14 @@ export interface FloorRow extends SeatCounts {
   buildingId: number;
   floorNumber: number;
   name: string;
+  description: string | null;
+  /** false: tầng chỉ để xem, không có chỗ đặt. */
+  isBookable: boolean;
+  amenities: string[];
+  /** Ảnh isometric của tầng; null khi tầng chỉ có sơ đồ lưới. */
+  plan: FloorPlan | null;
+  /** Vùng của tầng trên ảnh mặt tiền của tòa. */
+  facadeShape: PlanPoint[] | null;
   roomCount: number;
 }
 
@@ -56,6 +65,7 @@ export class BuildingStatsService {
   async floorsOf(buildingId: number, now = new Date()): Promise<FloorRow[]> {
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
       `SELECT f.id AS id, f.building_id AS buildingId, f.floor_number AS floorNumber, f.name AS name,
+        f.description, f.is_bookable AS isBookable, f.amenities, f.plan, f.facade_shape AS facadeShape,
         (SELECT COUNT(*) FROM rooms r WHERE r.floor_id = f.id) AS roomCount,
         (SELECT COUNT(*) FROM seats s JOIN rooms r ON r.id = s.room_id
           WHERE r.floor_id = f.id) AS seatCount,
@@ -71,6 +81,11 @@ export class BuildingStatsService {
       buildingId: Number(row.buildingId),
       floorNumber: Number(row.floorNumber),
       name: String(row.name),
+      description: (row.description as string | null) ?? null,
+      isBookable: Number(row.isBookable) === 1,
+      amenities: parseJsonColumn<string[]>(row.amenities) ?? [],
+      plan: parseJsonColumn<FloorPlan>(row.plan),
+      facadeShape: parseJsonColumn<PlanPoint[]>(row.facadeShape),
       roomCount: Number(row.roomCount),
       seatCount: Number(row.seatCount),
       availableSeatCount: Number(row.availableSeatCount),

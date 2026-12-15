@@ -2,6 +2,7 @@ import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { AppException } from '../../common/app-exception.js';
+import { parseJsonColumn, type PlanPoint, type PlanShape } from '../../common/plan.js';
 import { isUniqueViolation } from '../../common/db-errors.js';
 import {
   seatFreeNowParams,
@@ -19,9 +20,9 @@ import {
   type PriceColumns,
   type Prices,
 } from './room-pricing.js';
-import { Room, RoomStatus, type RoomLayout } from './room.entity.js';
+import { Room, RoomStatus, RoomType, type RoomLayout } from './room.entity.js';
 import type { CreateRoom, UpdateRoom } from './rooms.schemas.js';
-import { Seat, SeatStatus } from './seat.entity.js';
+import { Seat, SeatKind, SeatStatus } from './seat.entity.js';
 
 export interface RoomResponse {
   id: number;
@@ -29,6 +30,11 @@ export interface RoomResponse {
   buildingId: number;
   name: string;
   capacity: number;
+  type: RoomType;
+  /** Mã phòng trong file toạ độ Blender. */
+  planKey: string | null;
+  /** Vùng bấm trên ảnh tầng; null khi chưa có. */
+  planShape: PlanShape | null;
   status: RoomStatus;
   isWholeRentable: boolean;
   /** Giá thuê nguyên phòng. */
@@ -48,6 +54,9 @@ export interface SeatResponse {
   posX: number;
   posY: number;
   rotation: number;
+  kind: SeatKind;
+  /** Vị trí trên ảnh tầng; null khi chưa có. */
+  planPoint: PlanPoint | null;
   status: SeatStatus;
   prices: Prices;
   /** Ghế đang mở bán và không có booking nào chiếm tại thời điểm hiện tại. */
@@ -105,17 +114,24 @@ export class RoomsService {
     const prices = mergePrices(NO_PRICES, input.prices);
     assertWholeRoomPrice(input.isWholeRentable, prices);
 
-    const saved = await this.rooms.save(
+    const saved = await this.rooms
+      .save(
       this.rooms.create({
         floorId,
         name: input.name,
         capacity: input.capacity,
+        type: input.type,
+        planKey: input.planKey,
+        planShape: input.planShape,
         status: input.status,
         isWholeRentable: input.isWholeRentable,
         layout: input.layout,
         ...prices,
       }),
-    );
+      )
+      .catch((error: unknown) => {
+        throw mapPlanKeyConflict(error);
+      });
     return this.getDetail(viewer, saved.id);
   }
 
@@ -129,14 +145,21 @@ export class RoomsService {
     const isWholeRentable = changes.isWholeRentable ?? room.isWholeRentable;
     assertWholeRoomPrice(isWholeRentable, prices);
 
-    await this.rooms.update(id, {
-      ...(changes.name !== undefined && { name: changes.name }),
-      ...(changes.capacity !== undefined && { capacity: changes.capacity }),
-      ...(changes.status !== undefined && { status: changes.status }),
-      isWholeRentable,
-      ...prices,
-      updatedAt: new Date(),
-    });
+    await this.rooms
+      .update(id, {
+        ...(changes.name !== undefined && { name: changes.name }),
+        ...(changes.capacity !== undefined && { capacity: changes.capacity }),
+        ...(changes.type !== undefined && { type: changes.type }),
+        ...(changes.planKey !== undefined && { planKey: changes.planKey }),
+        ...(changes.planShape !== undefined && { planShape: changes.planShape }),
+        ...(changes.status !== undefined && { status: changes.status }),
+        isWholeRentable,
+        ...prices,
+        updatedAt: new Date(),
+      })
+      .catch((error: unknown) => {
+        throw mapPlanKeyConflict(error);
+      });
     return this.getDetail(viewer, id);
   }
 
@@ -213,7 +236,8 @@ export class RoomsService {
 
   async seatRows(roomId: number, now = new Date()): Promise<SeatResponse[]> {
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
-      `SELECT s.id, s.room_id AS roomId, s.code, s.pos_x AS posX, s.pos_y AS posY, s.rotation, s.status,
+      `SELECT s.id, s.room_id AS roomId, s.code, s.pos_x AS posX, s.pos_y AS posY, s.rotation, s.kind,
+              s.plan_point AS planPoint, s.status,
               s.price_day AS priceDay, s.price_week AS priceWeek,
               s.price_month AS priceMonth, s.price_year AS priceYear,
               ${seatFreeNowSql('s', 'r')} AS isFreeNow
@@ -229,6 +253,8 @@ export class RoomsService {
       posX: Number(row.posX),
       posY: Number(row.posY),
       rotation: Number(row.rotation),
+      kind: row.kind as SeatKind,
+      planPoint: parseJsonColumn<PlanPoint>(row.planPoint),
       status: row.status as SeatStatus,
       prices: toPrices(readPriceColumns(row)),
       isFreeNow: Number(row.isFreeNow) === 1,
@@ -252,7 +278,8 @@ export class RoomsService {
     if (!filter.includeClosed) where.push(`r.status <> 'CLOSED'`);
 
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
-      `SELECT r.id, r.floor_id AS floorId, f.building_id AS buildingId, r.name, r.capacity, r.status,
+      `SELECT r.id, r.floor_id AS floorId, f.building_id AS buildingId, r.name, r.capacity, r.type,
+              r.plan_key AS planKey, r.plan_shape AS planShape, r.status,
               r.is_whole_rentable AS isWholeRentable, r.layout,
               r.price_day AS priceDay, r.price_week AS priceWeek,
               r.price_month AS priceMonth, r.price_year AS priceYear,
@@ -270,6 +297,9 @@ export class RoomsService {
       buildingId: Number(row.buildingId),
       name: String(row.name),
       capacity: Number(row.capacity),
+      type: row.type as RoomType,
+      planKey: (row.planKey as string | null) ?? null,
+      planShape: parseJsonColumn<PlanShape>(row.planShape),
       status: row.status as RoomStatus,
       isWholeRentable: Number(row.isWholeRentable) === 1,
       prices: toPrices(readPriceColumns(row)),
@@ -349,6 +379,17 @@ export function mapSeatConflict(error: unknown): unknown {
       HttpStatus.CONFLICT,
       'SEAT_CODE_TAKEN',
       'Mã ghế hoặc vị trí ghế đã có trong phòng',
+    );
+  }
+  return error;
+}
+
+export function mapPlanKeyConflict(error: unknown): unknown {
+  if (isUniqueViolation(error)) {
+    return new AppException(
+      HttpStatus.CONFLICT,
+      'PLAN_KEY_TAKEN',
+      'Mã sơ đồ này đã có ở một phòng khác trong tầng',
     );
   }
   return error;

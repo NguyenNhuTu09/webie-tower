@@ -10,6 +10,7 @@ import { useAuth } from '@/components/auth/auth-provider';
 import { FormAlert } from '@/components/auth/form-alert';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { FloorFormDialog } from '@/components/admin/floor-form-dialog';
+import { FloorPlanCard } from '@/components/admin/floor-plan-card';
 import { FloorRoomsCard } from '@/components/admin/floor-rooms-card';
 import { TenantsCard } from '@/components/admin/tenants-card';
 import { ManagerSelect, useManagerCount } from '@/components/admin/manager-select';
@@ -99,6 +100,7 @@ export function BuildingAdminDetail() {
         <div className="space-y-6">
           <FloorsCard building={building} canManage={canManage} selectedFloorId={floorId} onSelectFloor={selectFloor} />
           <FloorRoomsCard floors={byNumber} floorId={floorId} onFloorChange={selectFloor} canManage={canManage} />
+          <FloorPlanCard floor={byNumber.find((f) => f.id === floorId) ?? null} canManage={canManage} />
           {canManage && <TenantsCard buildingId={building.id} />}
         </div>
         <div className="space-y-6">

@@ -5,10 +5,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FormAlert } from '@/components/auth/form-alert';
-import { Button, Dialog, Field, Input, useToast } from '@/components/ui';
+import { Button, Dialog, Field, Input, Textarea, useToast } from '@/components/ui';
 import { adminApi, ApiError, type Floor } from '@/lib/api';
 import { floorFormSchema, suggestFloorName, type FloorForm } from '@/lib/admin/schemas';
 import { applyApiErrors } from '@/lib/form-errors';
+import { linesToList } from '@/lib/plan';
 import { queryKeys } from '@/lib/query-keys';
 
 const FORM_ID = 'floor-form';
@@ -40,13 +41,27 @@ export function FloorFormDialog({
     resolver: zodResolver(floorFormSchema),
     // Điền sẵn tầng đang sửa, hoặc số tầng kế tiếp khi thêm mới
     defaultValues: floor
-      ? { floorNumber: floor.floorNumber, name: floor.name }
-      : { floorNumber: defaultNumber, name: suggestFloorName(defaultNumber) },
+      ? {
+          floorNumber: floor.floorNumber,
+          name: floor.name,
+          description: floor.description ?? '',
+          isBookable: floor.isBookable,
+          amenities: floor.amenities.join('\n'),
+        }
+      : { floorNumber: defaultNumber, name: suggestFloorName(defaultNumber), description: '', isBookable: true, amenities: '' },
   });
 
   const save = useMutation({
-    mutationFn: (values: FloorForm) =>
-      floor ? adminApi.updateFloor(floor.id, values) : adminApi.createFloor(buildingId, values),
+    mutationFn: (values: FloorForm) => {
+      const body = {
+        floorNumber: values.floorNumber,
+        name: values.name,
+        description: values.description || null,
+        isBookable: values.isBookable,
+        amenities: linesToList(values.amenities),
+      };
+      return floor ? adminApi.updateFloor(floor.id, body) : adminApi.createFloor(buildingId, body);
+    },
     onSuccess: (saved) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.buildings.all });
       toast.success(floor ? `Đã lưu ${saved.name}` : `Đã thêm ${saved.name}`);
@@ -57,7 +72,7 @@ export function FloorFormDialog({
         setError('floorNumber', { type: 'server', message: 'Số tầng này đã có trong tòa' });
         return;
       }
-      setFormError(applyApiErrors(error, setError, ['floorNumber', 'name']));
+      setFormError(applyApiErrors(error, setError, ['floorNumber', 'name', 'description', 'isBookable', 'amenities']));
     },
   });
 
@@ -110,6 +125,19 @@ export function FloorFormDialog({
         <Field label="Tên tầng" required error={errors.name?.message}>
           {(props) => <Input {...props} {...register('name')} />}
         </Field>
+        <Field label="Mô tả ngắn" error={errors.description?.message} hint="Hiện cạnh tên tầng, vd. 21 chỗ: 16 bàn + 5 quầy cửa sổ.">
+          {(props) => <Input {...props} maxLength={500} {...register('description')} />}
+        </Field>
+        <Field label="Tiện ích" error={errors.amenities?.message} hint="Mỗi dòng một tiện ích.">
+          {(props) => <Textarea {...props} rows={3} {...register('amenities')} />}
+        </Field>
+        <label className="flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 size-4 accent-navy" {...register('isBookable')} />
+          <span>
+            <span className="font-medium text-ink">Có chỗ đặt</span>
+            <span className="block text-muted">Bỏ chọn cho tầng chỉ để xem như rooftop cafe, hầm xe.</span>
+          </span>
+        </label>
       </form>
     </Dialog>
   );

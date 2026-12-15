@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { AuthorizationService } from '@nestjs/authorization';
 import { Brackets, Repository } from 'typeorm';
 import { AppException } from '../../common/app-exception.js';
+import type { PlanImage } from '../../common/plan.js';
 import { paginate, type Paginated } from '../../common/pagination.js';
 import { User, UserRole, UserStatus } from '../users/user.entity.js';
 import { Building, BuildingStatus } from './building.entity.js';
@@ -26,6 +27,8 @@ export interface BuildingResponse extends BuildingCounts {
   name: string;
   address: string;
   description: string | null;
+  /** Ảnh mặt tiền để chọn tầng; null khi tòa chưa có. */
+  facade: PlanImage | null;
   status: BuildingStatus;
   /** Chỉ Admin / Manager thấy; người khác nhận null. */
   manager: BuildingManagerSummary | null;
@@ -105,6 +108,7 @@ export class BuildingsService {
         name: input.name,
         address: input.address,
         description: input.description ?? null,
+        facade: input.facade ?? null,
         status: input.status,
         managerId: input.managerId ?? null,
       }),
@@ -182,6 +186,7 @@ function toResponse(
     name: building.name,
     address: building.address,
     description: building.description,
+    facade: building.facade ?? null,
     status: building.status,
     manager:
       isStaff(viewer) && manager

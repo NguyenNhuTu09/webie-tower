@@ -32,6 +32,8 @@ export class SeatsService {
       await this.seats.update(id, {
         ...(changes.code !== undefined && { code: changes.code }),
         ...(changes.status !== undefined && { status: changes.status }),
+        ...(changes.kind !== undefined && { kind: changes.kind }),
+        ...(changes.planPoint !== undefined && { planPoint: changes.planPoint }),
         ...mergePrices(seat, changes.prices),
         updatedAt: new Date(),
       });

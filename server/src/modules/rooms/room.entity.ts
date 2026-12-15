@@ -5,8 +5,10 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
+  Unique,
   type Relation,
 } from 'typeorm';
+import type { PlanShape } from '../../common/plan.js';
 import { TimestampedEntity } from '../../common/timestamped.entity.js';
 import { Floor } from '../buildings/floor.entity.js';
 
@@ -16,6 +18,15 @@ export enum RoomStatus {
   CLOSED = 'CLOSED',
 }
 
+/** Loại chỗ: quyết định tiện ích, đơn vị giá và cách vẽ trên sơ đồ. */
+export enum RoomType {
+  HOT_DESK = 'HOT_DESK',
+  MEETING = 'MEETING',
+  OFFICE = 'OFFICE',
+  POD = 'POD',
+  HALL = 'HALL',
+}
+
 /** Khung sơ đồ phòng cho trình đặt ghế dạng lưới. */
 export interface RoomLayout {
   rows: number;
@@ -23,6 +34,7 @@ export interface RoomLayout {
 }
 
 @Entity('rooms')
+@Unique('uq_rooms_floor_plan_key', ['floorId', 'planKey'])
 export class Room extends TimestampedEntity {
   @PrimaryGeneratedColumn({ unsigned: true })
   id: number;
@@ -40,6 +52,17 @@ export class Room extends TimestampedEntity {
 
   @Column({ type: 'int', unsigned: true, default: 0 })
   capacity: number;
+
+  @Column({ type: 'enum', enum: RoomType, default: RoomType.HOT_DESK })
+  type: RoomType;
+
+  /** Mã phòng trong file toạ độ xuất từ Blender (unit_id, vd. F04_OFFICE_01); duy nhất trong tầng. */
+  @Column({ name: 'plan_key', type: 'varchar', length: 50, nullable: true })
+  planKey: string | null;
+
+  /** Vùng bấm của phòng trên ảnh tầng (floors.plan). */
+  @Column({ name: 'plan_shape', type: 'simple-json', nullable: true })
+  planShape: PlanShape | null;
 
   @Column({ type: 'simple-json', nullable: true })
   layout: RoomLayout | null;

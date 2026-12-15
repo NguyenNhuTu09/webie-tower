@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Select, Skeleton, StatusBadge, Table, TBody, TD, TH, THead, TR } from '@/components/ui';
 import { catalogApi, type Floor } from '@/lib/api';
+import { ROOM_TYPE_LABEL } from '@/lib/plan';
 import { queryKeys } from '@/lib/query-keys';
 import { ROOM_STATUS, statusView } from '@/lib/status';
 import { CreateRoomDialog } from './create-room-dialog';
@@ -83,7 +84,7 @@ export function FloorRoomsCard({
                     {room.name}
                   </Link>
                   <span className="block text-xs text-muted">
-                    {room.layout ? `Lưới ${room.layout.rows} × ${room.layout.cols}` : 'Chưa có sơ đồ'}
+                    {ROOM_TYPE_LABEL[room.type]} · {room.layout ? `Lưới ${room.layout.rows} × ${room.layout.cols}` : room.planShape ? 'Có vùng trên ảnh' : 'Chưa có sơ đồ'}
                     {room.capacity > 0 && ` · sức chứa ${room.capacity}`}
                   </span>
                 </TD>

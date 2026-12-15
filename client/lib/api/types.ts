@@ -71,6 +71,37 @@ export interface Prices {
   year: number | null;
 }
 
+// ---------- Sơ đồ dạng ảnh (server/src/common/plan.ts) ----------
+
+/** Điểm [x, y] tính bằng pixel trên ảnh gốc. */
+export type PlanPoint = [number, number];
+
+/** Ảnh sơ đồ: đường dẫn tĩnh ("/..."), URL https, hoặc public_id Cloudinary. */
+export interface PlanImage {
+  image: string;
+  width: number;
+  height: number;
+}
+
+export interface PlanLabel {
+  title: string;
+  subtitle: string | null;
+  point: PlanPoint;
+}
+
+export interface FloorPlan extends PlanImage {
+  labels: PlanLabel[];
+}
+
+/** Vùng bấm của phòng trên ảnh tầng. */
+export interface PlanShape {
+  points: PlanPoint[];
+  label: PlanPoint | null;
+}
+
+export type RoomType = 'HOT_DESK' | 'MEETING' | 'OFFICE' | 'POD' | 'HALL';
+export type SeatKind = 'DESK' | 'WINDOW_BAR';
+
 export interface BuildingCounts {
   floorCount: number;
   seatCount: number;
@@ -83,6 +114,8 @@ export interface Building extends BuildingCounts {
   name: string;
   address: string;
   description: string | null;
+  /** Ảnh mặt tiền để chọn tầng */
+  facade: PlanImage | null;
   status: BuildingStatus;
   /** Chỉ Admin / Manager thấy; người khác nhận null */
   manager: { id: number; fullName: string; email: string } | null;
@@ -95,6 +128,14 @@ export interface Floor {
   buildingId: number;
   floorNumber: number;
   name: string;
+  description: string | null;
+  /** false: tầng chỉ để xem (rooftop, hầm xe) */
+  isBookable: boolean;
+  amenities: string[];
+  /** Ảnh isometric của tầng */
+  plan: FloorPlan | null;
+  /** Vùng của tầng trên ảnh mặt tiền */
+  facadeShape: PlanPoint[] | null;
   roomCount: number;
   seatCount: number;
   availableSeatCount: number;
@@ -115,6 +156,10 @@ export interface Room {
   buildingId: number;
   name: string;
   capacity: number;
+  type: RoomType;
+  /** Mã phòng trong file toạ độ Blender */
+  planKey: string | null;
+  planShape: PlanShape | null;
   status: RoomStatus;
   isWholeRentable: boolean;
   /** Giá thuê nguyên phòng */
@@ -135,9 +180,27 @@ export interface Seat {
   /** Hàng trên lưới, từ 0 */
   posY: number;
   rotation: number;
+  kind: SeatKind;
+  /** Vị trí trên ảnh tầng */
+  planPoint: PlanPoint | null;
   status: SeatStatus;
   prices: Prices;
   isFreeNow: boolean;
+}
+
+/** GET /floors/:id/plan */
+export interface FloorPlanDetail {
+  building: { id: number; name: string; facade: PlanImage | null };
+  floor: Floor;
+  rooms: Room[];
+  seats: Seat[];
+}
+
+/** POST /floors/:id/plan/import */
+export interface FloorPlanImportResult {
+  floor: Floor;
+  rooms: { matched: number; unmatchedKeys: string[]; withoutShape: Array<{ id: number; name: string }> };
+  seats: { roomId: number | null; matched: number; extraPoints: number; withoutPoint: string[] };
 }
 
 export interface RoomDetail extends Room {

@@ -21,6 +21,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:check": "node scripts/check-db.js",
     "db:seed": "nest build && node dist/database/seed.js",
+    "db:seed:webie-tower": "nest build && node dist/database/seed-webie-tower.js",
     "migration:revert": "nest build && typeorm migration:revert -d dist/database/data-source.js"
   },
   "dependencies": {

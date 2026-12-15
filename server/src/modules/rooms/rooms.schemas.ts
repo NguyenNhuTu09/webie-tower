@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { RoomStatus } from './room.entity.js';
-import { SeatStatus } from './seat.entity.js';
+import { planPointSchema, planShapeSchema } from '../../common/plan.js';
+import { RoomStatus, RoomType } from './room.entity.js';
+import { SeatKind, SeatStatus } from './seat.entity.js';
 
 const atLeastOneField = (value: object) => Object.keys(value).length > 0;
 
@@ -24,6 +25,13 @@ export type PricesInput = z.infer<typeof pricesSchema>;
 
 const roomNameSchema = z.string().trim().min(1).max(100);
 const capacitySchema = z.number().int().min(0).max(10_000);
+/** unit_id trong file toạ độ Blender, vd. F04_OFFICE_01. */
+export const planKeySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(50)
+  .regex(/^[A-Za-z0-9._-]+$/, 'Mã sơ đồ chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới');
 const gridSchema = z.object({
   rows: z.number().int().min(1).max(MAX_GRID_SIZE),
   cols: z.number().int().min(1).max(MAX_GRID_SIZE),
@@ -32,6 +40,10 @@ const gridSchema = z.object({
 export const createRoomSchema = z.object({
   name: roomNameSchema,
   capacity: capacitySchema.default(0),
+  type: z.enum(RoomType).default(RoomType.HOT_DESK),
+  planKey: planKeySchema.nullable().default(null),
+  /** Vùng bấm của phòng trên ảnh tầng. */
+  planShape: planShapeSchema.nullable().default(null),
   status: z.enum(RoomStatus).default(RoomStatus.ACTIVE),
   /** true: cho thuê nguyên phòng, cần ít nhất một mức giá phòng. */
   isWholeRentable: z.boolean().default(false),
@@ -46,6 +58,9 @@ export const updateRoomSchema = z
   .object({
     name: roomNameSchema,
     capacity: capacitySchema,
+    type: z.enum(RoomType),
+    planKey: planKeySchema.nullable(),
+    planShape: planShapeSchema.nullable(),
     status: z.enum(RoomStatus),
     isWholeRentable: z.boolean(),
     prices: pricesSchema,
@@ -165,6 +180,9 @@ export const updateSeatSchema = z
     /** MAINTENANCE / DISABLED: không cho đặt mới, booking đang có giữ nguyên. */
     status: z.enum(SeatStatus),
     prices: pricesSchema,
+    kind: z.enum(SeatKind),
+    /** Vị trí ghế trên ảnh tầng; null để bỏ. */
+    planPoint: planPointSchema.nullable(),
   })
   .partial()
   .refine(atLeastOneField, 'Không có gì để cập nhật');

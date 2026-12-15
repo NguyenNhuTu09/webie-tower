@@ -13,6 +13,7 @@ export const queryKeys = {
   },
   floors: {
     rooms: (floorId: number) => ['floors', floorId, 'rooms'] as const,
+    plan: (floorId: number) => ['floors', floorId, 'plan'] as const,
   },
   rooms: {
     detail: (id: number) => ['rooms', 'detail', id] as const,
