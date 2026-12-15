@@ -12,9 +12,10 @@ export const MAX_SEATS_PER_ROOM = 500;
 /** Giá một kỳ, số nguyên VND (cột INT UNSIGNED). null = không bán theo kỳ này. */
 const priceSchema = z.number().int().min(1).max(4_294_967_295).nullable();
 
-/** Bảng giá 4 mức. Gửi thiếu mức nào thì mức đó giữ nguyên (khi sửa) hoặc là null (khi tạo). */
+/** Bảng giá theo giờ / ngày / tuần / tháng / năm. Gửi thiếu mức nào thì mức đó giữ nguyên (khi sửa) hoặc là null (khi tạo). */
 export const pricesSchema = z
   .object({
+    hour: priceSchema,
     day: priceSchema,
     week: priceSchema,
     month: priceSchema,

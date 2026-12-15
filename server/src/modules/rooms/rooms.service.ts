@@ -238,7 +238,7 @@ export class RoomsService {
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
       `SELECT s.id, s.room_id AS roomId, s.code, s.pos_x AS posX, s.pos_y AS posY, s.rotation, s.kind,
               s.plan_point AS planPoint, s.status,
-              s.price_day AS priceDay, s.price_week AS priceWeek,
+              s.price_hour AS priceHour, s.price_day AS priceDay, s.price_week AS priceWeek,
               s.price_month AS priceMonth, s.price_year AS priceYear,
               ${seatFreeNowSql('s', 'r')} AS isFreeNow
          FROM seats s JOIN rooms r ON r.id = s.room_id
@@ -281,7 +281,7 @@ export class RoomsService {
       `SELECT r.id, r.floor_id AS floorId, f.building_id AS buildingId, r.name, r.capacity, r.type,
               r.plan_key AS planKey, r.plan_shape AS planShape, r.status,
               r.is_whole_rentable AS isWholeRentable, r.layout,
-              r.price_day AS priceDay, r.price_week AS priceWeek,
+              r.price_hour AS priceHour, r.price_day AS priceDay, r.price_week AS priceWeek,
               r.price_month AS priceMonth, r.price_year AS priceYear,
               r.created_at AS createdAt, r.updated_at AS updatedAt,
               (SELECT COUNT(*) FROM seats s WHERE s.room_id = r.id) AS seatCount,
@@ -354,6 +354,7 @@ function readPriceColumns(row: Record<string, unknown>): PriceColumns {
   const read = (value: unknown) =>
     value === null || value === undefined ? null : Number(value);
   return {
+    priceHour: read(row.priceHour),
     priceDay: read(row.priceDay),
     priceWeek: read(row.priceWeek),
     priceMonth: read(row.priceMonth),

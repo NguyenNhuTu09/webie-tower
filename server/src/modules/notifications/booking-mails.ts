@@ -27,6 +27,22 @@ export function lastDayText(endAt: Date): string {
   return dateFormat.format(new Date(endAt.getTime() - 1));
 }
 
+const timeFormat = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Khoảng thời gian thuê: "16/12/2026, 09:00–11:00" khi thuê theo giờ, "01/12/2026 – 31/12/2026" khi thuê theo ngày trở lên. */
+export function periodText(startAt: Date, endAt: Date): string {
+  const vnHour = (startAt.getUTCHours() + 7) % 24;
+  if (vnHour !== 0 || startAt.getUTCMinutes() !== 0) {
+    return `${dateFormat.format(startAt)}, ${timeFormat.format(startAt)}–${timeFormat.format(endAt)}`;
+  }
+  return `${dateFormat.format(startAt)} – ${lastDayText(endAt)}`;
+}
+
 export function placeText(data: BookingMailData): string {
   const place = data.seatCode
     ? `ghế ${data.seatCode}, ${data.roomName}`
@@ -35,8 +51,6 @@ export function placeText(data: BookingMailData): string {
 }
 
 export function confirmationMail(data: BookingMailData) {
-  const from = dateFormat.format(data.startAt);
-  const to = lastDayText(data.endAt);
   return {
     to: { name: data.fullName, address: data.email },
     subject: `Xác nhận đặt chỗ #${data.bookingId} – Webie Tower`,
@@ -44,7 +58,7 @@ export function confirmationMail(data: BookingMailData) {
       <p>Booking <b>#${data.bookingId}</b> đã được thanh toán và xác nhận.</p>
       <ul>
         <li>Chỗ: ${placeText(data)}</li>
-        <li>Thời gian: ${from} – ${to}</li>
+        <li>Thời gian: ${periodText(data.startAt, data.endAt)}</li>
         <li>Số tiền: ${moneyFormat.format(data.totalAmount)} ₫</li>
         ${data.invoiceNo ? html`<li>Hóa đơn: ${data.invoiceNo}</li>` : ''}
       </ul>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDaysIso, estimateTotal, lowestPrice, sellableUnits, todayVn } from './period';
 import { seatSlotState } from './status';
 
-const prices = { day: 100000, week: 500000, month: null, year: null };
+const prices = { hour: null, day: 100000, week: 500000, month: null, year: null };
 
 describe('period', () => {
   it('hôm nay theo giờ Việt Nam', () => {

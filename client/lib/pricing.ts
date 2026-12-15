@@ -20,10 +20,10 @@ export interface PriceRow {
 /** Giới hạn số phòng đọc cho trang bảng giá, để trang không chậm khi có nhiều tòa. */
 const MAX_ROOMS = 40;
 
-const UNITS = ['day', 'week', 'month', 'year'] as const;
+const UNITS = ['hour', 'day', 'week', 'month', 'year'] as const;
 
 function minPrices(list: Prices[]): Prices {
-  const out: Prices = { day: null, week: null, month: null, year: null };
+  const out: Prices = { hour: null, day: null, week: null, month: null, year: null };
   for (const unit of UNITS) {
     const values = list.map((p) => p[unit]).filter((v): v is number => v !== null);
     out[unit] = values.length ? Math.min(...values) : null;

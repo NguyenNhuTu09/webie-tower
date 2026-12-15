@@ -19,8 +19,10 @@ interface RoomSeed {
   key: string;
   name: string;
   type: RoomType;
-  /** Giá thuê nguyên phòng theo tháng (VND). Phòng chỉ bán theo giờ để null đến khi có đặt theo giờ. */
+  /** Giá thuê nguyên phòng theo tháng (VND). */
   priceMonth?: number;
+  /** Giá thuê nguyên phòng theo giờ (VND). */
+  priceHour?: number;
 }
 
 interface FloorSeed {
@@ -53,9 +55,9 @@ const FLOORS: FloorSeed[] = [
     description: 'Vách di động: 3 phòng họp hoặc gộp thành hội trường 40 chỗ',
     isBookable: true,
     rooms: [
-      { key: 'F07_MEETING_01', name: 'Phòng họp Lớn', type: RoomType.MEETING },
-      { key: 'F07_MEETING_02', name: 'Phòng họp Nhỏ', type: RoomType.MEETING },
-      { key: 'F07_MEETING_03', name: 'Phòng họp Vừa', type: RoomType.MEETING },
+      { key: 'F07_MEETING_01', name: 'Phòng họp Lớn', type: RoomType.MEETING, priceHour: 350_000 },
+      { key: 'F07_MEETING_02', name: 'Phòng họp Nhỏ', type: RoomType.MEETING, priceHour: 150_000 },
+      { key: 'F07_MEETING_03', name: 'Phòng họp Vừa', type: RoomType.MEETING, priceHour: 220_000 },
     ],
   },
   {
@@ -115,8 +117,8 @@ const FLOORS: FloorSeed[] = [
       'WC ở nhà phụ sân sau',
     ],
     rooms: [
-      { key: 'F01_POD_01', name: 'Box họp 1', type: RoomType.POD },
-      { key: 'F01_POD_02', name: 'Box họp 2', type: RoomType.POD },
+      { key: 'F01_POD_01', name: 'Box họp 1', type: RoomType.POD, priceHour: 80_000 },
+      { key: 'F01_POD_02', name: 'Box họp 2', type: RoomType.POD, priceHour: 80_000 },
     ],
   },
   {
@@ -161,7 +163,7 @@ async function seedFloor(manager: EntityManager, buildingId: number, seed: Floor
 
   for (const room of seed.rooms ?? []) {
     const u = unit(room.key);
-    const rentable = room.priceMonth !== undefined;
+    const rentable = room.priceMonth !== undefined || room.priceHour !== undefined;
     await roomRepo.save(
       roomRepo.create({
         floorId: floor.id,
@@ -172,6 +174,7 @@ async function seedFloor(manager: EntityManager, buildingId: number, seed: Floor
         planShape: { points: u.poly, label: u.lab },
         layout: null,
         isWholeRentable: rentable,
+        priceHour: room.priceHour ?? null,
         priceDay: null,
         priceWeek: null,
         priceMonth: room.priceMonth ?? null,
@@ -252,7 +255,6 @@ try {
     const lines: string[] = [];
     for (const floor of FLOORS) lines.push(await seedFloor(manager, building.id, floor));
     console.log(`Đã tạo tòa ${BUILDING_NAME} (id ${building.id}): ${lines.join('; ')}.`);
-    console.log('Phòng họp và box họp chưa có giá (đặt theo giờ ở bước sau).');
   });
 } finally {
   await dataSource.destroy();

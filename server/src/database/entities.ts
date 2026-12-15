@@ -13,6 +13,7 @@ import { Invoice } from '../modules/payments/invoice.entity.js';
 import { InitialSchema1765100000000 } from './migrations/1765100000000-initial-schema.js';
 import { BookingNotifications1765200000000 } from './migrations/1765200000000-booking-notifications.js';
 import { FloorPlans1765300000000 } from './migrations/1765300000000-floor-plans.js';
+import { HourlyBooking1765400000000 } from './migrations/1765400000000-hourly-booking.js';
 
 export const ENTITIES = [
   User,
@@ -32,4 +33,5 @@ export const MIGRATIONS = [
   InitialSchema1765100000000,
   BookingNotifications1765200000000,
   FloorPlans1765300000000,
+  HourlyBooking1765400000000,
 ];

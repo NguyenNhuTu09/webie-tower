@@ -77,6 +77,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rooms/{id}/hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch theo giờ của một ngày: từng khung 1 tiếng còn trống hay không (không cần đăng nhập)
+         * @description Khung giờ mở cửa 08:00–12:00 và 13:00–21:00 giờ Việt Nam. Không gửi seatId: lịch thuê nguyên phòng. Đặt bằng POST /bookings với periodUnit HOUR, startDate, startHour và periodCount = số giờ liền nhau.
+         */
+        get: operations["BookingsController_hours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bookings/quote": {
         parameters: {
             query?: never;
@@ -860,10 +880,32 @@ export interface operations {
         parameters: {
             query?: {
                 startDate?: string;
-                periodUnit?: "DAY" | "WEEK" | "MONTH" | "YEAR";
+                periodUnit?: "HOUR" | "DAY" | "WEEK" | "MONTH" | "YEAR";
                 periodCount?: number;
                 from?: string;
                 to?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BookingsController_hours: {
+        parameters: {
+            query: {
+                date: string;
+                seatId?: number;
             };
             header?: never;
             path: {
@@ -897,13 +939,14 @@ export interface operations {
                     seatId?: number;
                     startDate: string;
                     /** @enum {string} */
-                    periodUnit: "DAY" | "WEEK" | "MONTH" | "YEAR";
+                    periodUnit: "HOUR" | "DAY" | "WEEK" | "MONTH" | "YEAR";
                     periodCount: number;
+                    startHour?: number;
                 };
             };
         };
         responses: {
-            /** @description START_DATE_IN_PAST, START_DATE_TOO_FAR, SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, PRICE_NOT_AVAILABLE: chỗ này không bán theo đơn vị thời gian đã chọn */
+            /** @description START_DATE_IN_PAST, START_DATE_TOO_FAR, START_TIME_IN_PAST (theo giờ), SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, PRICE_NOT_AVAILABLE: chỗ này không bán theo đơn vị thời gian đã chọn */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -962,13 +1005,14 @@ export interface operations {
                     seatId?: number;
                     startDate: string;
                     /** @enum {string} */
-                    periodUnit: "DAY" | "WEEK" | "MONTH" | "YEAR";
+                    periodUnit: "HOUR" | "DAY" | "WEEK" | "MONTH" | "YEAR";
                     periodCount: number;
+                    startHour?: number;
                 };
             };
         };
         responses: {
-            /** @description START_DATE_IN_PAST, START_DATE_TOO_FAR, SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, PRICE_NOT_AVAILABLE: chỗ này không bán theo đơn vị thời gian đã chọn */
+            /** @description START_DATE_IN_PAST, START_DATE_TOO_FAR, START_TIME_IN_PAST (theo giờ), SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, PRICE_NOT_AVAILABLE: chỗ này không bán theo đơn vị thời gian đã chọn */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1004,7 +1048,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    periodUnit?: "DAY" | "WEEK" | "MONTH" | "YEAR";
+                    periodUnit?: "HOUR" | "DAY" | "WEEK" | "MONTH" | "YEAR";
                     periodCount?: number;
                 };
             };
@@ -1180,6 +1224,7 @@ export interface operations {
                     isWholeRentable?: boolean;
                     /** @default {} */
                     prices?: {
+                        hour?: number | null;
                         day?: number | null;
                         week?: number | null;
                         month?: number | null;
@@ -1283,6 +1328,7 @@ export interface operations {
                     status?: "ACTIVE" | "MAINTENANCE" | "CLOSED";
                     isWholeRentable?: boolean;
                     prices?: {
+                        hour?: number | null;
                         day?: number | null;
                         week?: number | null;
                         month?: number | null;
@@ -1323,6 +1369,7 @@ export interface operations {
                     rows: number;
                     cols: number;
                     defaultSeatPrices?: {
+                        hour?: number | null;
                         day?: number | null;
                         week?: number | null;
                         month?: number | null;
@@ -1338,6 +1385,7 @@ export interface operations {
                         /** @enum {string} */
                         status?: "AVAILABLE" | "MAINTENANCE" | "DISABLED";
                         prices?: {
+                            hour?: number | null;
                             day?: number | null;
                             week?: number | null;
                             month?: number | null;
@@ -1380,6 +1428,7 @@ export interface operations {
                     /** @enum {string} */
                     status?: "AVAILABLE" | "MAINTENANCE" | "DISABLED";
                     prices?: {
+                        hour?: number | null;
                         day?: number | null;
                         week?: number | null;
                         month?: number | null;

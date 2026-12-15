@@ -30,6 +30,8 @@ export enum BookingStatus {
 }
 
 export enum PeriodUnit {
+  /** Theo giờ, trong giờ mở cửa (xem HOURLY_SLOTS); periodCount = số giờ liền nhau. */
+  HOUR = 'HOUR',
   DAY = 'DAY',
   WEEK = 'WEEK',
   MONTH = 'MONTH',

@@ -1,6 +1,7 @@
 import {
   confirmationMail,
   lastDayText,
+  periodText,
   renewalReminderMail,
 } from './booking-mails.js';
 import { affected } from './notifications.service.js';
@@ -19,6 +20,11 @@ const data = {
 };
 
 describe('booking mails', () => {
+  it('writes hourly bookings as one day with start and end time', () => {
+    expect(periodText(new Date('2026-12-16T02:00:00Z'), new Date('2026-12-16T04:00:00Z'))).toBe('16/12/2026, 09:00–11:00');
+    expect(periodText(data.startAt, data.endAt)).toBe('01/12/2026 – 31/12/2026');
+  });
+
   it('shows the last day used in Vietnam time', () => {
     expect(lastDayText(data.endAt)).toBe('31/12/2026');
   });

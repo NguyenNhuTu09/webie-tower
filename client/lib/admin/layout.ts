@@ -25,7 +25,7 @@ export interface LayoutDraft {
   seats: DraftSeat[];
 }
 
-export const EMPTY_PRICES: Prices = { day: null, week: null, month: null, year: null };
+export const EMPTY_PRICES: Prices = { hour: null, day: null, week: null, month: null, year: null };
 
 let counter = 0;
 const newKey = () => `new-${++counter}`;

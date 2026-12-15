@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addSeat, draftFromRoom, EMPTY_PRICES, layoutIssues, nextSeatCode, removeSeat, resizeGrid, rowLabel, sameLayout, toLayoutBody, updateSeat } from './layout';
 
-const prices = { day: 100000, week: null, month: null, year: null };
+const prices = { hour: null, day: 100000, week: null, month: null, year: null };
 const room = {
   layout: { rows: 2, cols: 3 },
   seats: [

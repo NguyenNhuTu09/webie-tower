@@ -49,6 +49,7 @@ describe('findLayoutIssues', () => {
 
 describe('mergePrices', () => {
   const current = {
+    priceHour: 50,
     priceDay: 100,
     priceWeek: 500,
     priceMonth: null,
@@ -57,11 +58,17 @@ describe('mergePrices', () => {
 
   it('keeps levels that were not sent and clears levels sent as null', () => {
     expect(mergePrices(current, { week: null, month: 1800 })).toEqual({
+      priceHour: 50,
       priceDay: 100,
       priceWeek: null,
       priceMonth: 1800,
       priceYear: null,
     });
+  });
+
+  it('updates the hourly price on its own', () => {
+    expect(mergePrices(current, { hour: null }).priceHour).toBeNull();
+    expect(mergePrices(current, { hour: 80 }).priceDay).toBe(100);
   });
 
   it('starts from no prices on create', () => {
