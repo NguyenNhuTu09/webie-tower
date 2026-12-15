@@ -44,7 +44,7 @@ import {
   type HoursQuery,
   type MyBookingsQuery,
 } from './bookings.schemas.js';
-import { occupyingBookingSql } from './occupancy.sql.js';
+import { linkedRoomsSql, occupiesSql, occupyingBookingSql } from './occupancy.sql.js';
 
 /** Một người dùng giữ tối đa bấy nhiêu booking chưa thanh toán cùng lúc, để không chiếm chỗ hàng loạt. */
 export const MAX_OPEN_HOLDS_PER_USER = 3;
@@ -214,15 +214,13 @@ export class BookingsService {
               CASE
                 WHEN EXISTS (
                   SELECT 1 FROM bookings ob
-                   WHERE ob.room_id = s.room_id
-                     AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
+                   WHERE ${occupiesSql('ob', 's.room_id', 's.id')}
                      AND ob.start_at < ? AND ob.end_at > ?
                      AND ob.status = 'ACTIVE'
                 ) THEN 'BOOKED'
                 WHEN EXISTS (
                   SELECT 1 FROM bookings ob
-                   WHERE ob.room_id = s.room_id
-                     AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
+                   WHERE ${occupiesSql('ob', 's.room_id', 's.id')}
                      AND ob.start_at < ? AND ob.end_at > ?
                      AND ${occupyingBookingSql('ob')}
                 ) THEN 'HELD'
@@ -237,8 +235,8 @@ export class BookingsService {
       Array<{ busy: string | number }>
     >(
       `SELECT COUNT(*) AS busy FROM bookings ob
-        WHERE ob.room_id = ? AND ob.start_at < ? AND ob.end_at > ? AND ${occupyingBookingSql('ob')}`,
-      [roomId, ...params],
+        WHERE ${occupiesSql('ob', '?', null)} AND ob.start_at < ? AND ob.end_at > ? AND ${occupyingBookingSql('ob')}`,
+      [roomId, roomId, roomId, ...params],
     );
 
     const open =
@@ -297,14 +295,14 @@ export class BookingsService {
 
     const day = hourlyWindow(query.date, 0, 24);
     // Booking chiếm chỗ trong ngày: thuê nguyên phòng chiếm mọi ghế; xem nguyên phòng thì mọi booking của phòng đều chiếm.
-    const seatClause = seatId === null ? '' : 'AND (ob.seat_id = ? OR ob.seat_id IS NULL)';
+    // Booking ở hội trường chứa phòng này (hoặc ở phòng con của hội trường này) cũng chiếm chỗ.
     const rows = await this.dataSource.query<Array<{ startAt: Date; endAt: Date; status: BookingStatus }>>(
       `SELECT ob.start_at AS startAt, ob.end_at AS endAt, ob.status
          FROM bookings ob
-        WHERE ob.room_id = ? ${seatClause}
+        WHERE ${occupiesSql('ob', '?', seatId === null ? null : '?')}
           AND ob.start_at < ? AND ob.end_at > ?
           AND ${occupyingBookingSql('ob')}`,
-      [roomId, ...(seatId === null ? [] : [seatId]), day.endAt, day.startAt, now],
+      [roomId, ...(seatId === null ? [] : [seatId]), roomId, roomId, day.endAt, day.startAt, now],
     );
 
     const slots = HOURLY_SLOTS.map((hour) => {
@@ -352,9 +350,12 @@ export class BookingsService {
     const id = await this.dataSource.transaction(
       'READ COMMITTED',
       async (manager) => {
-        await manager.query('SELECT id FROM rooms WHERE id = ? FOR UPDATE', [
-          input.roomId,
-        ]);
+        // Khóa cả các phòng gộp liên quan (theo thứ tự id) để đặt hội trường và đặt phòng con
+        // cùng lúc không lọt qua nhau.
+        await manager.query(
+          `SELECT id FROM rooms WHERE id = ? OR id IN ${linkedRoomsSql('?')} ORDER BY id FOR UPDATE`,
+          [input.roomId, input.roomId, input.roomId],
+        );
 
         const [{ open }] = await manager.query<
           Array<{ open: string | number }>
@@ -817,7 +818,10 @@ export class BookingsService {
     return { roomId: input.roomId, seatId, unitPrice };
   }
 
-  /** Có booking đang chiếm chỗ trùng khoảng thời gian: cùng ghế, hoặc một trong hai là thuê nguyên phòng. */
+  /**
+   * Có booking đang chiếm chỗ trùng khoảng thời gian: cùng ghế, một trong hai là thuê nguyên phòng,
+   * hoặc booking ở phòng gộp liên quan (hội trường chứa phòng này, hay phòng con của hội trường này).
+   */
   async hasConflict(
     manager: EntityManager,
     target: Pick<ResolvedTarget, 'roomId' | 'seatId'>,
@@ -825,19 +829,15 @@ export class BookingsService {
     now: Date,
     excludeBookingId?: number,
   ): Promise<boolean> {
-    const seatClause =
-      target.seatId === null
-        ? ''
-        : 'AND (ob.seat_id = ? OR ob.seat_id IS NULL)';
     const params: unknown[] = [target.roomId];
     if (target.seatId !== null) params.push(target.seatId);
-    params.push(window.endAt, window.startAt, now);
+    params.push(target.roomId, target.roomId, window.endAt, window.startAt, now);
     const excludeClause =
       excludeBookingId === undefined ? '' : 'AND ob.id <> ?';
     if (excludeBookingId !== undefined) params.push(excludeBookingId);
     const [{ count }] = await manager.query<Array<{ count: string | number }>>(
       `SELECT COUNT(*) AS count FROM bookings ob
-        WHERE ob.room_id = ? ${seatClause}
+        WHERE ${occupiesSql('ob', '?', target.seatId === null ? null : '?')}
           AND ob.start_at < ? AND ob.end_at > ?
           AND ${occupyingBookingSql('ob')} ${excludeClause}`,
       params,

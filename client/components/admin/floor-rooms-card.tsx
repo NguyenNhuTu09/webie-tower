@@ -85,6 +85,7 @@ export function FloorRoomsCard({
                   </Link>
                   <span className="block text-xs text-muted">
                     {ROOM_TYPE_LABEL[room.type]} · {room.layout ? `Lưới ${room.layout.rows} × ${room.layout.cols}` : room.planShape ? 'Có vùng trên ảnh' : 'Chưa có sơ đồ'}
+                    {room.combines.length > 0 && ` · Gộp ${room.combines.length} phòng`}
                     {room.capacity > 0 && ` · sức chứa ${room.capacity}`}
                   </span>
                 </TD>

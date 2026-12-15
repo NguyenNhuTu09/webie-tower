@@ -10,7 +10,7 @@ import {
   parseDate,
   vnToday,
 } from '../bookings/booking-period.js';
-import { occupyingBookingSql } from '../bookings/occupancy.sql.js';
+import { occupiesSql, occupyingBookingSql } from '../bookings/occupancy.sql.js';
 import { BuildingsService } from '../buildings/buildings.service.js';
 import { UserRole, type User } from '../users/user.entity.js';
 import type {
@@ -98,7 +98,7 @@ export class DashboardService {
       `SELECT COUNT(*) AS total,
               SUM(EXISTS (
                 SELECT 1 FROM bookings ob
-                 WHERE ob.room_id = s.room_id AND (ob.seat_id = s.id OR ob.seat_id IS NULL)
+                 WHERE ${occupiesSql('ob', 's.room_id', 's.id')}
                    AND ob.start_at <= ? AND ob.end_at > ? AND ${occupyingBookingSql('ob')}
               )) AS occupied
          ${seatScope}`,

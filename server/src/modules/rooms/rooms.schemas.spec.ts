@@ -1,5 +1,6 @@
 import { mergePrices, NO_PRICES } from './room-pricing.js';
-import { findLayoutIssues, saveLayoutSchema } from './rooms.schemas.js';
+import { parseIdList } from './room-combines.js';
+import { createRoomSchema, findLayoutIssues, saveLayoutSchema, updateRoomSchema } from './rooms.schemas.js';
 
 describe('findLayoutIssues', () => {
   const seat = (code: string, posX: number, posY: number, id?: number) => ({
@@ -76,5 +77,25 @@ describe('mergePrices', () => {
       ...NO_PRICES,
       priceDay: 1,
     });
+  });
+});
+
+describe('room combines', () => {
+  it('dedupes and sorts part ids', () => {
+    expect(createRoomSchema.parse({ name: 'Hội trường', combines: [5, 3, 5] }).combines).toEqual([3, 5]);
+    expect(createRoomSchema.parse({ name: 'Phòng' }).combines).toEqual([]);
+    expect(updateRoomSchema.safeParse({ combines: [] }).success).toBe(true);
+    expect(updateRoomSchema.safeParse({ combines: [0] }).success).toBe(false);
+  });
+
+  it('accepts a plan image for the combined layout', () => {
+    const planImage = { image: '/webie-tower/floor_F07H.webp', width: 2000, height: 1250 };
+    expect(updateRoomSchema.parse({ planImage }).planImage).toEqual(planImage);
+  });
+
+  it('parses GROUP_CONCAT id lists', () => {
+    expect(parseIdList('3,5,7')).toEqual([3, 5, 7]);
+    expect(parseIdList(4)).toEqual([4]);
+    expect(parseIdList(null)).toEqual([]);
   });
 });

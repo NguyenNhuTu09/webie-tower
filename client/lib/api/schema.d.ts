@@ -279,7 +279,7 @@ export interface paths {
         head?: never;
         /**
          * Sửa phòng: tên, sức chứa, trạng thái, cho thuê nguyên phòng, giá
-         * @description prices chỉ cần gửi các mức muốn đổi; gửi null để ngừng bán theo mức đó.
+         * @description prices chỉ cần gửi các mức muốn đổi; gửi null để ngừng bán theo mức đó. combines thay toàn bộ danh sách phòng con (gửi [] để bỏ gộp).
          */
         patch: operations["RoomsController_update"];
         trace?: never;
@@ -1215,6 +1215,13 @@ export interface operations {
                         /** @default null */
                         label?: (number)[] | null;
                     } | null;
+                    /** @default null */
+                    planImage?: {
+                        image: string;
+                        width: number;
+                        height: number;
+                    } | null;
+                    combines?: number[];
                     /**
                      * @default ACTIVE
                      * @enum {string}
@@ -1239,7 +1246,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ROOM_PRICE_REQUIRED: cho thuê nguyên phòng mà chưa có mức giá nào */
+            /** @description ROOM_PRICE_REQUIRED: cho thuê nguyên phòng mà chưa có mức giá nào. COMBINE_INVALID / COMBINE_NESTED: phòng gộp không hợp lệ */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1324,6 +1331,12 @@ export interface operations {
                         /** @default null */
                         label?: (number)[] | null;
                     } | null;
+                    planImage?: {
+                        image: string;
+                        width: number;
+                        height: number;
+                    } | null;
+                    combines?: number[];
                     /** @enum {string} */
                     status?: "ACTIVE" | "MAINTENANCE" | "CLOSED";
                     isWholeRentable?: boolean;
@@ -1338,7 +1351,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ROOM_PRICE_REQUIRED */
+            /** @description ROOM_PRICE_REQUIRED, COMBINE_INVALID, COMBINE_NESTED */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1347,6 +1360,13 @@ export interface operations {
             };
             /** @description Không quản lý tòa này */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description COMBINE_HAS_OVERLAP: phòng gộp và phòng con đang có booking trùng giờ */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

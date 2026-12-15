@@ -9,6 +9,7 @@ import { FormAlert } from '@/components/auth/form-alert';
 import { ConfirmDialog } from '@/components/admin/confirm-dialog';
 import { LayoutEditor } from '@/components/admin/layout-editor';
 import { PricesFields } from '@/components/admin/prices-fields';
+import { RoomCombinesCard } from '@/components/admin/room-combines-card';
 import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, Field, Input, PageHeader, Select, Skeleton, StatusBadge, useToast } from '@/components/ui';
 import { adminApi, ApiError, catalogApi, errorMessage, type Prices, type RoomDetail, type RoomStatus, type RoomType } from '@/lib/api';
 import { ROOM_TYPE_LABEL } from '@/lib/plan';
@@ -71,6 +72,7 @@ export function RoomAdminDetail() {
         <LayoutEditor key={r.id} room={r} canManage={canManage} />
         <div className="space-y-6">
           <RoomInfoCard key={r.updatedAt} room={r} canManage={canManage} />
+          <RoomCombinesCard key={`combines-${r.combines.join(',')}`} room={r} canManage={canManage} />
           {canManage && <DeleteRoomCard room={r} />}
         </div>
       </div>
