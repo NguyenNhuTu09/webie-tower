@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { planPointSchema, planShapeSchema } from '../../common/plan.js';
+import { planImageSchema, planPointSchema, planShapeSchema } from '../../common/plan.js';
 import { RoomStatus, RoomType } from './room.entity.js';
 import { SeatKind, SeatStatus } from './seat.entity.js';
 
@@ -33,6 +33,14 @@ export const planKeySchema = z
   .min(1)
   .max(50)
   .regex(/^[A-Za-z0-9._-]+$/, 'Mã sơ đồ chỉ gồm chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới');
+/** Số phòng con tối đa của một phòng gộp. */
+export const MAX_COMBINED_ROOMS = 20;
+/** id các phòng con cùng tầng mà phòng này gộp lại (hội trường); [] = không gộp. */
+const combinesSchema = z
+  .array(z.number().int().positive())
+  .max(MAX_COMBINED_ROOMS)
+  .transform((ids) => [...new Set(ids)].sort((a, b) => a - b));
+
 const gridSchema = z.object({
   rows: z.number().int().min(1).max(MAX_GRID_SIZE),
   cols: z.number().int().min(1).max(MAX_GRID_SIZE),
@@ -45,6 +53,10 @@ export const createRoomSchema = z.object({
   planKey: planKeySchema.nullable().default(null),
   /** Vùng bấm của phòng trên ảnh tầng. */
   planShape: planShapeSchema.nullable().default(null),
+  /** Ảnh tầng riêng khi hiển thị bố trí của phòng này (vd. hội trường gộp). */
+  planImage: planImageSchema.nullable().default(null),
+  /** Phòng con cùng tầng mà phòng này gộp lại; đặt phòng này thì khóa các phòng con và ngược lại. */
+  combines: combinesSchema.default([]),
   status: z.enum(RoomStatus).default(RoomStatus.ACTIVE),
   /** true: cho thuê nguyên phòng, cần ít nhất một mức giá phòng. */
   isWholeRentable: z.boolean().default(false),
@@ -62,6 +74,8 @@ export const updateRoomSchema = z
     type: z.enum(RoomType),
     planKey: planKeySchema.nullable(),
     planShape: planShapeSchema.nullable(),
+    planImage: planImageSchema.nullable(),
+    combines: combinesSchema,
     status: z.enum(RoomStatus),
     isWholeRentable: z.boolean(),
     prices: pricesSchema,

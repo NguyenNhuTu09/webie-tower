@@ -8,7 +8,7 @@ import {
   Unique,
   type Relation,
 } from 'typeorm';
-import type { PlanShape } from '../../common/plan.js';
+import type { PlanImage, PlanShape } from '../../common/plan.js';
 import { TimestampedEntity } from '../../common/timestamped.entity.js';
 import { Floor } from '../buildings/floor.entity.js';
 
@@ -63,6 +63,13 @@ export class Room extends TimestampedEntity {
   /** Vùng bấm của phòng trên ảnh tầng (floors.plan). */
   @Column({ name: 'plan_shape', type: 'simple-json', nullable: true })
   planShape: PlanShape | null;
+
+  /**
+   * Ảnh tầng riêng khi hiển thị bố trí của phòng này thay cho ảnh tầng thường,
+   * vd. hội trường tầng 7 khi các vách di động được mở.
+   */
+  @Column({ name: 'plan_image', type: 'simple-json', nullable: true })
+  planImage: PlanImage | null;
 
   @Column({ type: 'simple-json', nullable: true })
   layout: RoomLayout | null;

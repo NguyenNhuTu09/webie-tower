@@ -2,9 +2,10 @@ import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { AppException } from '../../common/app-exception.js';
-import { parseJsonColumn, type PlanPoint, type PlanShape } from '../../common/plan.js';
+import { parseJsonColumn, type PlanImage, type PlanPoint, type PlanShape } from '../../common/plan.js';
 import { isUniqueViolation } from '../../common/db-errors.js';
 import {
+  roomFreeNowSql,
   seatFreeNowParams,
   seatFreeNowSql,
 } from '../bookings/occupancy.sql.js';
@@ -21,6 +22,7 @@ import {
   type Prices,
 } from './room-pricing.js';
 import { Room, RoomStatus, RoomType, type RoomLayout } from './room.entity.js';
+import { parseIdList, setCombines } from './room-combines.js';
 import type { CreateRoom, UpdateRoom } from './rooms.schemas.js';
 import { Seat, SeatKind, SeatStatus } from './seat.entity.js';
 
@@ -35,6 +37,12 @@ export interface RoomResponse {
   planKey: string | null;
   /** Vùng bấm trên ảnh tầng; null khi chưa có. */
   planShape: PlanShape | null;
+  /** Ảnh tầng riêng khi hiển thị bố trí của phòng này (hội trường gộp); null = dùng ảnh tầng. */
+  planImage: PlanImage | null;
+  /** id phòng con mà phòng này gộp lại (hội trường); [] khi không phải phòng gộp. */
+  combines: number[];
+  /** id các phòng gộp (hội trường) chứa phòng này. */
+  combinedIn: number[];
   status: RoomStatus;
   isWholeRentable: boolean;
   /** Giá thuê nguyên phòng. */
@@ -43,6 +51,8 @@ export interface RoomResponse {
   seatCount: number;
   /** Số ghế còn trống tại thời điểm hiện tại. */
   availableSeatCount: number;
+  /** Phòng đang hoạt động và lúc này không có booking nào chiếm (kể cả ghế lẻ và phòng gộp liên quan). */
+  isFreeNow: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -114,25 +124,31 @@ export class RoomsService {
     const prices = mergePrices(NO_PRICES, input.prices);
     assertWholeRoomPrice(input.isWholeRentable, prices);
 
-    const saved = await this.rooms
-      .save(
-      this.rooms.create({
-        floorId,
-        name: input.name,
-        capacity: input.capacity,
-        type: input.type,
-        planKey: input.planKey,
-        planShape: input.planShape,
-        status: input.status,
-        isWholeRentable: input.isWholeRentable,
-        layout: input.layout,
-        ...prices,
-      }),
-      )
+    const id = await this.dataSource
+      .transaction(async (manager) => {
+        const repo = manager.getRepository(Room);
+        const saved = await repo.save(
+          repo.create({
+            floorId,
+            name: input.name,
+            capacity: input.capacity,
+            type: input.type,
+            planKey: input.planKey,
+            planShape: input.planShape,
+            planImage: input.planImage,
+            status: input.status,
+            isWholeRentable: input.isWholeRentable,
+            layout: input.layout,
+            ...prices,
+          }),
+        );
+        if (input.combines.length > 0) await setCombines(manager, saved, input.combines);
+        return saved.id;
+      })
       .catch((error: unknown) => {
         throw mapPlanKeyConflict(error);
       });
-    return this.getDetail(viewer, saved.id);
+    return this.getDetail(viewer, id);
   }
 
   async update(
@@ -145,17 +161,21 @@ export class RoomsService {
     const isWholeRentable = changes.isWholeRentable ?? room.isWholeRentable;
     assertWholeRoomPrice(isWholeRentable, prices);
 
-    await this.rooms
-      .update(id, {
-        ...(changes.name !== undefined && { name: changes.name }),
-        ...(changes.capacity !== undefined && { capacity: changes.capacity }),
-        ...(changes.type !== undefined && { type: changes.type }),
-        ...(changes.planKey !== undefined && { planKey: changes.planKey }),
-        ...(changes.planShape !== undefined && { planShape: changes.planShape }),
-        ...(changes.status !== undefined && { status: changes.status }),
-        isWholeRentable,
-        ...prices,
-        updatedAt: new Date(),
+    await this.dataSource
+      .transaction(async (manager) => {
+        await manager.getRepository(Room).update(id, {
+          ...(changes.name !== undefined && { name: changes.name }),
+          ...(changes.capacity !== undefined && { capacity: changes.capacity }),
+          ...(changes.type !== undefined && { type: changes.type }),
+          ...(changes.planKey !== undefined && { planKey: changes.planKey }),
+          ...(changes.planShape !== undefined && { planShape: changes.planShape }),
+          ...(changes.planImage !== undefined && { planImage: changes.planImage }),
+          ...(changes.status !== undefined && { status: changes.status }),
+          isWholeRentable,
+          ...prices,
+          updatedAt: new Date(),
+        });
+        if (changes.combines !== undefined) await setCombines(manager, room, changes.combines);
       })
       .catch((error: unknown) => {
         throw mapPlanKeyConflict(error);
@@ -266,7 +286,7 @@ export class RoomsService {
     now = new Date(),
   ): Promise<RoomResponse[]> {
     const where: string[] = [];
-    const params: unknown[] = [...seatFreeNowParams(now)];
+    const params: unknown[] = [...seatFreeNowParams(now), ...seatFreeNowParams(now)];
     if (filter.floorId !== undefined) {
       where.push('r.floor_id = ?');
       params.push(filter.floorId);
@@ -279,13 +299,16 @@ export class RoomsService {
 
     const rows: Array<Record<string, unknown>> = await this.dataSource.query(
       `SELECT r.id, r.floor_id AS floorId, f.building_id AS buildingId, r.name, r.capacity, r.type,
-              r.plan_key AS planKey, r.plan_shape AS planShape, r.status,
+              r.plan_key AS planKey, r.plan_shape AS planShape, r.plan_image AS planImage, r.status,
               r.is_whole_rentable AS isWholeRentable, r.layout,
               r.price_hour AS priceHour, r.price_day AS priceDay, r.price_week AS priceWeek,
               r.price_month AS priceMonth, r.price_year AS priceYear,
               r.created_at AS createdAt, r.updated_at AS updatedAt,
               (SELECT COUNT(*) FROM seats s WHERE s.room_id = r.id) AS seatCount,
-              (SELECT COUNT(*) FROM seats s WHERE s.room_id = r.id AND ${seatFreeNowSql('s', 'r')}) AS availableSeatCount
+              (SELECT COUNT(*) FROM seats s WHERE s.room_id = r.id AND ${seatFreeNowSql('s', 'r')}) AS availableSeatCount,
+              ${roomFreeNowSql('r')} AS isFreeNow,
+              (SELECT GROUP_CONCAT(rc.part_room_id ORDER BY rc.part_room_id) FROM room_combines rc WHERE rc.hall_room_id = r.id) AS combines,
+              (SELECT GROUP_CONCAT(rc.hall_room_id ORDER BY rc.hall_room_id) FROM room_combines rc WHERE rc.part_room_id = r.id) AS combinedIn
          FROM rooms r JOIN floors f ON f.id = r.floor_id
         WHERE ${where.join(' AND ')}
         ORDER BY r.name ASC, r.id ASC`,
@@ -300,12 +323,16 @@ export class RoomsService {
       type: row.type as RoomType,
       planKey: (row.planKey as string | null) ?? null,
       planShape: parseJsonColumn<PlanShape>(row.planShape),
+      planImage: parseJsonColumn<PlanImage>(row.planImage),
+      combines: parseIdList(row.combines),
+      combinedIn: parseIdList(row.combinedIn),
       status: row.status as RoomStatus,
       isWholeRentable: Number(row.isWholeRentable) === 1,
       prices: toPrices(readPriceColumns(row)),
       layout: parseLayout(row.layout),
       seatCount: Number(row.seatCount),
       availableSeatCount: Number(row.availableSeatCount),
+      isFreeNow: Number(row.isFreeNow) === 1,
       createdAt: row.createdAt as Date,
       updatedAt: row.updatedAt as Date,
     }));

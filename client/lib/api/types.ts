@@ -161,6 +161,12 @@ export interface Room {
   /** Mã phòng trong file toạ độ Blender */
   planKey: string | null;
   planShape: PlanShape | null;
+  /** Ảnh tầng riêng khi hiển thị bố trí của phòng này (hội trường gộp); null = dùng ảnh tầng */
+  planImage: PlanImage | null;
+  /** id phòng con mà phòng này gộp lại (hội trường) */
+  combines: number[];
+  /** id các phòng gộp chứa phòng này */
+  combinedIn: number[];
   status: RoomStatus;
   isWholeRentable: boolean;
   /** Giá thuê nguyên phòng */
@@ -168,6 +174,8 @@ export interface Room {
   layout: RoomLayout | null;
   seatCount: number;
   availableSeatCount: number;
+  /** Lúc này không có booking nào chiếm phòng (kể cả ghế lẻ và phòng gộp liên quan) */
+  isFreeNow: boolean;
   createdAt: string;
   updatedAt: string;
 }

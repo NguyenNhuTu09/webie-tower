@@ -1,12 +1,14 @@
 // Tạo tòa "Webie Tower" 9 tầng theo mẫu slot_web: ảnh mặt tiền, ảnh isometric từng tầng,
 // vùng bấm của phòng và điểm của ghế. Giá là giả định của mẫu, sửa lại trong trang quản trị.
-// Chạy: npm run db:seed:webie-tower  (chạy lại an toàn: đã có tòa Webie Tower có ảnh mặt tiền thì bỏ qua)
+// Chạy: npm run db:seed:webie-tower  (chạy lại an toàn: đã có tòa Webie Tower có ảnh mặt tiền thì chỉ bổ sung
+// phần còn thiếu của các bước sau, hiện là hội trường gộp tầng 7)
 import '../load-env.js';
 import { DataSource, Not, IsNull, type EntityManager } from 'typeorm';
 import type { FloorPlan } from '../common/plan.js';
 import { Building } from '../modules/buildings/building.entity.js';
 import { Floor } from '../modules/buildings/floor.entity.js';
 import { Room, RoomType } from '../modules/rooms/room.entity.js';
+import { setCombines } from '../modules/rooms/room-combines.js';
 import { Seat, SeatKind } from '../modules/rooms/seat.entity.js';
 import { buildDataSourceOptions } from './typeorm.options.js';
 import { WEBIE_TOWER_FACADE_BANDS, WEBIE_TOWER_FLOORS } from './webie-tower-plan.data.js';
@@ -33,6 +35,8 @@ interface FloorSeed {
   isBookable: boolean;
   amenities?: string[];
   rooms?: RoomSeed[];
+  /** Phòng gộp: hội trường gồm mọi phòng của tầng, có ảnh tầng riêng (vd. floor_F07H.webp). */
+  hall?: { key: string; name: string; layout: string; priceHour: number };
   /** Tầng hot desk: một phòng chứa các ghế lẻ. */
   hotDesk?: { key: string; name: string; seatPrefix: string };
 }
@@ -59,6 +63,7 @@ const FLOORS: FloorSeed[] = [
       { key: 'F07_MEETING_02', name: 'Phòng họp Nhỏ', type: RoomType.MEETING, priceHour: 150_000 },
       { key: 'F07_MEETING_03', name: 'Phòng họp Vừa', type: RoomType.MEETING, priceHour: 220_000 },
     ],
+    hall: { key: 'F07_HALL_04', name: 'Hội trường tầng 7', layout: 'F07H', priceHour: 1_500_000 },
   },
   {
     code: 'F06',
@@ -219,8 +224,66 @@ async function seedFloor(manager: EntityManager, buildingId: number, seed: Floor
     );
   }
 
-  const roomCount = (seed.rooms?.length ?? 0) + (seed.hotDesk ? 1 : 0);
+  if (seed.hall) await seedHall(manager, floor, seed.hall);
+  const roomCount = (seed.rooms?.length ?? 0) + (seed.hotDesk ? 1 : 0) + (seed.hall ? 1 : 0);
   return `${seed.code}: ${roomCount} phòng${seed.hotDesk ? `, ${data.seats.length} ghế` : ''}`;
+}
+
+/** Hội trường gộp mọi phòng hiện có của tầng; ảnh và vùng bấm lấy từ bố trí `hall.layout`. */
+async function seedHall(manager: EntityManager, floor: Pick<Floor, 'id'>, hall: NonNullable<FloorSeed['hall']>): Promise<Room> {
+  const unit = WEBIE_TOWER_FLOORS[hall.layout].units.find((u) => u.id === hall.key);
+  if (!unit) throw new Error(`Không có toạ độ cho ${hall.key}`);
+  const roomRepo = manager.getRepository(Room);
+  const parts = (await roomRepo.findBy({ floorId: floor.id })).filter((p) => p.planKey !== hall.key);
+  const room = await roomRepo.save(
+    roomRepo.create({
+      floorId: floor.id,
+      name: hall.name,
+      capacity: unit.capacity,
+      type: RoomType.HALL,
+      planKey: hall.key,
+      planShape: { points: unit.poly, label: unit.lab },
+      planImage: { image: `${IMAGE_DIR}/floor_${hall.layout}.webp`, ...FLOOR_SIZE },
+      layout: null,
+      isWholeRentable: true,
+      priceHour: hall.priceHour,
+      priceDay: null,
+      priceWeek: null,
+      priceMonth: null,
+      priceYear: null,
+    }),
+  );
+  await setCombines(manager, room, parts.map((p) => p.id).sort((a, b) => a - b));
+  return room;
+}
+
+/** Tòa đã tạo từ trước bước phòng gộp: thêm hội trường còn thiếu. */
+async function upgradeExisting(manager: EntityManager, buildingId: number): Promise<string[]> {
+  const done: string[] = [];
+  for (const seed of FLOORS) {
+    if (!seed.hall) continue;
+    const floor = await manager.getRepository(Floor).findOneBy({ buildingId, floorNumber: seed.floorNumber });
+    if (!floor) continue;
+    const existing = await manager.getRepository(Room).findOneBy({ floorId: floor.id, planKey: seed.hall.key });
+    if (!existing) {
+      await seedHall(manager, floor, seed.hall);
+      done.push(`${seed.code}: thêm ${seed.hall.name}`);
+      continue;
+    }
+    // Hội trường có sẵn mà chưa gộp phòng nào (vd. sau khi migration bị revert rồi chạy lại): gộp lại.
+    const [{ count }] = await manager.query<Array<{ count: string | number }>>(
+      'SELECT COUNT(*) AS count FROM room_combines WHERE hall_room_id = ?',
+      [existing.id],
+    );
+    if (Number(count) > 0) continue;
+    const parts = (await manager.getRepository(Room).findBy({ floorId: floor.id })).filter((p) => p.id !== existing.id);
+    await setCombines(manager, existing, parts.map((p) => p.id).sort((a, b) => a - b));
+    if (!existing.planImage) {
+      await manager.getRepository(Room).update(existing.id, { planImage: { image: `${IMAGE_DIR}/floor_${seed.hall.layout}.webp`, ...FLOOR_SIZE } });
+    }
+    done.push(`${seed.code}: gộp lại ${seed.hall.name}`);
+  }
+  return done;
 }
 
 const dataSource = new DataSource(buildDataSourceOptions());
@@ -234,7 +297,12 @@ try {
     const buildings = manager.getRepository(Building);
     const existing = await buildings.findOneBy({ name: BUILDING_NAME, facade: Not(IsNull()) });
     if (existing) {
-      console.log(`Đã có tòa ${BUILDING_NAME} có sơ đồ ảnh (id ${existing.id}), bỏ qua.`);
+      const done = await upgradeExisting(manager, existing.id);
+      console.log(
+        done.length > 0
+          ? `Đã có tòa ${BUILDING_NAME} (id ${existing.id}), bổ sung: ${done.join('; ')}.`
+          : `Đã có tòa ${BUILDING_NAME} có sơ đồ ảnh (id ${existing.id}), không có gì để thêm.`,
+      );
       return;
     }
     const sameName = await buildings.countBy({ name: BUILDING_NAME });

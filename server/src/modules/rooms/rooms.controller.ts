@@ -86,7 +86,7 @@ export class RoomsController {
   })
   @ApiBadRequestResponse({
     description:
-      'ROOM_PRICE_REQUIRED: cho thuê nguyên phòng mà chưa có mức giá nào',
+      'ROOM_PRICE_REQUIRED: cho thuê nguyên phòng mà chưa có mức giá nào. COMBINE_INVALID / COMBINE_NESTED: phòng gộp không hợp lệ',
   })
   @ApiForbiddenResponse({ description: 'Không quản lý tòa này' })
   create(
@@ -102,9 +102,10 @@ export class RoomsController {
   @ApiOperation({
     summary: 'Sửa phòng: tên, sức chứa, trạng thái, cho thuê nguyên phòng, giá',
     description:
-      'prices chỉ cần gửi các mức muốn đổi; gửi null để ngừng bán theo mức đó.',
+      'prices chỉ cần gửi các mức muốn đổi; gửi null để ngừng bán theo mức đó. combines thay toàn bộ danh sách phòng con (gửi [] để bỏ gộp).',
   })
-  @ApiBadRequestResponse({ description: 'ROOM_PRICE_REQUIRED' })
+  @ApiBadRequestResponse({ description: 'ROOM_PRICE_REQUIRED, COMBINE_INVALID, COMBINE_NESTED' })
+  @ApiConflictResponse({ description: 'COMBINE_HAS_OVERLAP: phòng gộp và phòng con đang có booking trùng giờ' })
   @ApiForbiddenResponse({ description: 'Không quản lý tòa này' })
   update(
     @CurrentUser() viewer: User,
