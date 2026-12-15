@@ -62,6 +62,9 @@ export class Seat extends TimestampedEntity {
   @Column({ type: 'enum', enum: SeatStatus, default: SeatStatus.AVAILABLE })
   status: SeatStatus;
 
+  @Column({ name: 'price_hour', type: 'int', unsigned: true, nullable: true })
+  priceHour: number | null;
+
   @Column({ name: 'price_day', type: 'int', unsigned: true, nullable: true })
   priceDay: number | null;
 

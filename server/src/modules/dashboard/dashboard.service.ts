@@ -295,7 +295,7 @@ export class DashboardService {
          JOIN floors f ON f.id = r.floor_id
          JOIN buildings bd ON bd.id = f.building_id
          LEFT JOIN seats s ON s.id = b.seat_id
-        WHERE b.status = 'ACTIVE' AND b.end_at > ? AND b.end_at <= ? ${filter.where}
+        WHERE b.status = 'ACTIVE' AND b.period_unit <> 'HOUR' AND b.end_at > ? AND b.end_at <= ? ${filter.where}
         ORDER BY b.end_at ASC, b.id ASC
         LIMIT 200`,
       [now, now, until, ...filter.params],

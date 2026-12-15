@@ -1,6 +1,6 @@
 import type { ListUsersQuery, StaffBookingsQuery, TenantsQuery } from './api/admin';
 import type { BookingRequest, MyBookingsQuery } from './api/bookings';
-import type { ListBuildingsQuery, PeriodQuery } from './api/catalog';
+import type { HoursQuery, ListBuildingsQuery, PeriodQuery } from './api/catalog';
 import type { ExpiringQuery, RevenueQuery, SummaryQuery } from './api/dashboard';
 
 /** Khóa cache TanStack Query dùng chung, để trang quản lý invalidate đúng chỗ sau khi sửa. */
@@ -18,6 +18,7 @@ export const queryKeys = {
   rooms: {
     detail: (id: number) => ['rooms', 'detail', id] as const,
     availability: (id: number, period: PeriodQuery) => ['rooms', 'availability', id, period] as const,
+    hours: (id: number, query: HoursQuery) => ['rooms', 'hours', id, query] as const,
   },
   bookings: {
     all: ['bookings'] as const,

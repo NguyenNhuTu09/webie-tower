@@ -3,8 +3,11 @@ import {
   addPeriods,
   bookingWindow,
   daysBetween,
+  hourlyBlockIssue,
+  hourlyWindow,
   isValidDate,
   parseDate,
+  periodWindow,
   vnToday,
 } from './booking-period.js';
 
@@ -73,5 +76,31 @@ describe('date helpers', () => {
     expect(vnToday(new Date('2026-12-08T16:59:59Z'))).toBe('2026-12-08');
     expect(vnToday(new Date('2026-12-08T17:00:00Z'))).toBe('2026-12-09');
     expect(daysBetween('2026-12-31', '2027-01-02')).toBe(2);
+  });
+});
+
+describe('theo giờ', () => {
+  it('hourlyWindow: 09:00–11:00 giờ Việt Nam là 02:00–04:00 UTC', () => {
+    const w = hourlyWindow('2026-12-16', 9, 2);
+    expect(w.startAt.toISOString()).toBe('2026-12-16T02:00:00.000Z');
+    expect(w.endAt.toISOString()).toBe('2026-12-16T04:00:00.000Z');
+    expect(w.lastDay).toBe('2026-12-16');
+  });
+
+  it('periodWindow chọn đúng cách tính theo đơn vị', () => {
+    expect(periodWindow({ startDate: '2026-12-16', startHour: 13, periodUnit: PeriodUnit.HOUR, periodCount: 1 }).startAt.toISOString()).toBe(
+      '2026-12-16T06:00:00.000Z',
+    );
+    expect(periodWindow({ startDate: '2026-12-16', periodUnit: PeriodUnit.DAY, periodCount: 1 }).startAt.toISOString()).toBe(
+      '2026-12-15T17:00:00.000Z',
+    );
+  });
+
+  it('hourlyBlockIssue: trong giờ mở cửa, không vắt qua nghỉ trưa', () => {
+    expect(hourlyBlockIssue(8, 4)).toBeNull();
+    expect(hourlyBlockIssue(13, 8)).toBeNull();
+    expect(hourlyBlockIssue(11, 2)).toMatch(/nghỉ trưa/);
+    expect(hourlyBlockIssue(7, 1)).toMatch(/giờ mở cửa/);
+    expect(hourlyBlockIssue(20, 2)).toMatch(/giờ mở cửa/);
   });
 });

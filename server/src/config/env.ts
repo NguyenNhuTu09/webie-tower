@@ -30,7 +30,7 @@ const envSchema = z.object({
     .regex(/^\d+(ms|s|m|h|d|w)$/, 'dạng 15m, 1h, 7d...')
     .default('14d'),
 
-  BOOKING_HOLD_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+  BOOKING_HOLD_MINUTES: z.coerce.number().int().min(1).max(120).default(10),
 
   // Cổng thanh toán. Hiện chỉ có MOCK (giả lập); PAYOS / VNPAY sẽ thêm sau, đặt trước thì tạm dùng MOCK.
   PAYMENT_PROVIDER: z

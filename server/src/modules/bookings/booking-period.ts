@@ -9,6 +9,7 @@ export const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 /** Số kỳ tối đa cho một lần đặt, theo từng đơn vị. */
 export const MAX_PERIOD_COUNT: Record<PeriodUnit, number> = {
+  [PeriodUnit.HOUR]: 12,
   [PeriodUnit.DAY]: 90,
   [PeriodUnit.WEEK]: 52,
   [PeriodUnit.MONTH]: 24,
@@ -119,4 +120,45 @@ export function vnToday(now = new Date()): string {
 export function daysBetween(a: string, b: string): number {
   const toUtc = (d: CalendarDate) => Date.UTC(d.year, d.month - 1, d.day);
   return Math.round((toUtc(parseDate(b)) - toUtc(parseDate(a))) / 86_400_000);
+}
+
+/**
+ * Các khung giờ đặt được trong ngày (giờ Việt Nam), mỗi khung 1 tiếng tính từ giờ bắt đầu:
+ * 08:00–12:00 và 13:00–21:00, nghỉ trưa 12:00–13:00.
+ */
+export const HOURLY_SLOTS: readonly number[] = [8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20];
+
+/** Lý do một khoảng giờ không hợp lệ, hoặc null nếu hợp lệ. */
+export function hourlyBlockIssue(startHour: number, count: number): string | null {
+  for (let h = startHour; h < startHour + count; h++) {
+    if (!HOURLY_SLOTS.includes(h)) {
+      return h === 12
+        ? 'Khoảng giờ không được vắt qua giờ nghỉ trưa 12:00–13:00'
+        : 'Chỉ đặt được trong giờ mở cửa 08:00–12:00 và 13:00–21:00';
+    }
+  }
+  return null;
+}
+
+/** Khoảng thuê theo giờ: từ startHour:00 đến (startHour + count):00 giờ Việt Nam của ngày startDate. */
+export function hourlyWindow(startDate: string, startHour: number, count: number): BookingWindow {
+  const day = startOfVnDay(parseDate(startDate)).getTime();
+  return {
+    startAt: new Date(day + startHour * 3_600_000),
+    endAt: new Date(day + (startHour + count) * 3_600_000),
+    lastDay: startDate,
+  };
+}
+
+/** Khoảng thời gian của một kỳ thuê bất kỳ đơn vị; HOUR cần startHour. */
+export function periodWindow(input: {
+  startDate: string;
+  startHour?: number;
+  periodUnit: PeriodUnit;
+  periodCount: number;
+}): BookingWindow {
+  if (input.periodUnit === PeriodUnit.HOUR) {
+    return hourlyWindow(input.startDate, input.startHour ?? 0, input.periodCount);
+  }
+  return bookingWindow(input.startDate, input.periodUnit, input.periodCount);
 }

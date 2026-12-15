@@ -61,10 +61,11 @@ export interface HealthStatus {
 export type BuildingStatus = 'ACTIVE' | 'INACTIVE';
 export type RoomStatus = 'ACTIVE' | 'MAINTENANCE' | 'CLOSED';
 export type SeatStatus = 'AVAILABLE' | 'MAINTENANCE' | 'DISABLED';
-export type PeriodUnit = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
+export type PeriodUnit = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH' | 'YEAR';
 
 /** Giá VND theo kỳ; null = không bán theo kỳ đó */
 export interface Prices {
+  hour: number | null;
   day: number | null;
   week: number | null;
   month: number | null;
@@ -213,6 +214,27 @@ export interface RoomDetail extends Room {
 
 export type SeatOccupancy = 'FREE' | 'HELD' | 'BOOKED';
 
+/** Một khung giờ trong GET /rooms/:id/hours */
+export interface HourSlot {
+  /** Giờ bắt đầu khung (giờ Việt Nam), 0–23 */
+  hour: number;
+  startAt: string;
+  endAt: string;
+  /** PAST khi khung đã bắt đầu */
+  state: SeatOccupancy | 'PAST';
+  available: boolean;
+}
+
+/** GET /rooms/:id/hours: khung giờ còn trống trong một ngày, cả phòng hoặc một ghế */
+export interface RoomHours {
+  roomId: number;
+  seatId: number | null;
+  date: string;
+  /** Giá một giờ; null khi không cho thuê theo giờ */
+  priceHour: number | null;
+  slots: HourSlot[];
+}
+
 export interface SeatAvailability {
   id: number;
   code: string;
@@ -279,6 +301,8 @@ export interface Quote {
   periodUnit: PeriodUnit;
   periodCount: number;
   startDate: string;
+  /** Giờ bắt đầu (giờ Việt Nam) khi periodUnit = HOUR, còn lại null */
+  startHour: number | null;
   /** Ngày cuối (YYYY-MM-DD, giờ Việt Nam), tính cả ngày này */
   lastDay: string;
   startAt: string;

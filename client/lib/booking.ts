@@ -75,4 +75,4 @@ export function renewalRequest(
 }
 
 /** Tên đơn vị kỳ thuê viết hoa đầu, cho ô chọn. */
-export const UNIT_NAMES: Record<PeriodUnit, string> = { DAY: 'Ngày', WEEK: 'Tuần', MONTH: 'Tháng', YEAR: 'Năm' };
+export const UNIT_NAMES: Record<PeriodUnit, string> = { HOUR: 'Giờ', DAY: 'Ngày', WEEK: 'Tuần', MONTH: 'Tháng', YEAR: 'Năm' };

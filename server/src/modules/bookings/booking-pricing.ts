@@ -7,6 +7,8 @@ export function unitPriceFor(
   unit: PeriodUnit,
 ): number | null {
   switch (unit) {
+    case PeriodUnit.HOUR:
+      return prices.priceHour;
     case PeriodUnit.DAY:
       return prices.priceDay;
     case PeriodUnit.WEEK:

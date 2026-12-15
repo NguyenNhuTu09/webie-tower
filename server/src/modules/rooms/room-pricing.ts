@@ -1,7 +1,9 @@
 import type { PricesInput } from './rooms.schemas.js';
 
-/** Bảng giá 4 mức trả về cho client (VND, null = không bán theo kỳ này). */
+/** Bảng giá trả về cho client (VND, null = không bán theo kỳ này). */
 export interface Prices {
+  /** Giá một giờ (phòng họp, box họp, hội trường). */
+  hour: number | null;
   day: number | null;
   week: number | null;
   month: number | null;
@@ -10,6 +12,7 @@ export interface Prices {
 
 /** Các cột giá chung của rooms và seats. */
 export interface PriceColumns {
+  priceHour: number | null;
   priceDay: number | null;
   priceWeek: number | null;
   priceMonth: number | null;
@@ -18,6 +21,7 @@ export interface PriceColumns {
 
 export function toPrices(row: PriceColumns): Prices {
   return {
+    hour: row.priceHour,
     day: row.priceDay,
     week: row.priceWeek,
     month: row.priceMonth,
@@ -31,6 +35,7 @@ export function mergePrices(
   changes: PricesInput | undefined,
 ): PriceColumns {
   return {
+    priceHour: changes?.hour !== undefined ? changes.hour : current.priceHour,
     priceDay: changes?.day !== undefined ? changes.day : current.priceDay,
     priceWeek: changes?.week !== undefined ? changes.week : current.priceWeek,
     priceMonth:
@@ -40,6 +45,7 @@ export function mergePrices(
 }
 
 export const NO_PRICES: PriceColumns = {
+  priceHour: null,
   priceDay: null,
   priceWeek: null,
   priceMonth: null,
@@ -47,7 +53,7 @@ export const NO_PRICES: PriceColumns = {
 };
 
 export function hasAnyPrice(row: PriceColumns): boolean {
-  return [row.priceDay, row.priceWeek, row.priceMonth, row.priceYear].some(
+  return [row.priceHour, row.priceDay, row.priceWeek, row.priceMonth, row.priceYear].some(
     (p) => p !== null,
   );
 }

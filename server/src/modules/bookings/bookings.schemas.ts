@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { pageQuerySchema } from '../../common/pagination.js';
 import { BookingStatus, BookingType, PeriodUnit } from './booking.entity.js';
-import { isValidDate, MAX_PERIOD_COUNT } from './booking-period.js';
+import { hourlyBlockIssue, isValidDate, MAX_PERIOD_COUNT } from './booking-period.js';
 
 const dateSchema = z
   .string()
@@ -14,6 +14,23 @@ const periodShape = {
   periodUnit: z.enum(PeriodUnit),
   periodCount: z.coerce.number().int().min(1),
 };
+
+/** HOUR cần startHour và khoảng giờ nằm trọn trong giờ mở cửa; đơn vị khác không gửi startHour. */
+function checkStartHour(
+  value: { periodUnit?: PeriodUnit; periodCount?: number; startHour?: number },
+  ctx: z.RefinementCtx,
+): void {
+  if (value.periodUnit === PeriodUnit.HOUR) {
+    if (value.startHour === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['startHour'], message: 'Đặt theo giờ cần startHour' });
+      return;
+    }
+    const issue = hourlyBlockIssue(value.startHour, value.periodCount ?? 1);
+    if (issue) ctx.addIssue({ code: 'custom', path: ['startHour'], message: issue });
+  } else if (value.startHour !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['startHour'], message: 'startHour chỉ dùng khi periodUnit là HOUR' });
+  }
+}
 
 function checkPeriodCount(
   value: { periodUnit?: PeriodUnit; periodCount?: number },
@@ -38,6 +55,8 @@ export const bookingRequestSchema = z
     seatId: z.number().int().positive().optional(),
     ...periodShape,
     periodCount: z.number().int().min(1),
+    /** Giờ bắt đầu (0–23, giờ Việt Nam), chỉ khi periodUnit = HOUR. */
+    startHour: z.number().int().min(0).max(23).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.bookingType === BookingType.SEAT && value.seatId === undefined) {
@@ -55,6 +74,7 @@ export const bookingRequestSchema = z
       });
     }
     checkPeriodCount(value, ctx);
+    checkStartHour(value, ctx);
   });
 export type BookingRequest = z.infer<typeof bookingRequestSchema>;
 
@@ -81,6 +101,13 @@ export const availabilityQuerySchema = z
         code: 'custom',
         path: [],
         message: 'Gửi startDate + periodUnit + periodCount, hoặc from + to',
+      });
+    }
+    if (value.periodUnit === PeriodUnit.HOUR) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['periodUnit'],
+        message: 'Lịch theo giờ xem ở GET /rooms/:id/hours',
       });
     }
     if (byRange && value.from! > value.to!) {
@@ -124,6 +151,15 @@ export const renewBookingSchema = z
   })
   .superRefine(checkPeriodCount);
 export type RenewBooking = z.infer<typeof renewBookingSchema>;
+
+/** Lịch theo giờ của một ngày: GET /rooms/:id/hours. */
+export const hoursQuerySchema = z.object({
+  /** Ngày cần xem, giờ Việt Nam, YYYY-MM-DD. */
+  date: dateSchema,
+  /** Xem lịch của một ghế; bỏ trống: lịch thuê nguyên phòng. */
+  seatId: z.coerce.number().int().positive().optional(),
+});
+export type HoursQuery = z.infer<typeof hoursQuerySchema>;
 
 export const staffBookingsQuerySchema = pageQuerySchema.extend({
   buildingId: z.coerce.number().int().positive().optional(),

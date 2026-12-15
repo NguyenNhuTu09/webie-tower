@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { QueryParams } from './schema-helpers';
-import type { Building, BuildingDetail, Floor, FloorPlanDetail, Paginated, PeriodUnit, Room, RoomAvailability, RoomDetail } from './types';
+import type { Building, BuildingDetail, Floor, FloorPlanDetail, Paginated, PeriodUnit, Room, RoomAvailability, RoomDetail, RoomHours } from './types';
 
 export type ListBuildingsQuery = QueryParams<'/buildings', 'get'>;
 
@@ -44,4 +44,15 @@ export interface PeriodQuery {
 /** GET /rooms/:id/availability: chỗ trống của từng ghế và cả phòng trong kỳ thuê */
 export function getRoomAvailability(roomId: number, period: PeriodQuery, signal?: AbortSignal): Promise<RoomAvailability> {
   return api<RoomAvailability>(`/rooms/${roomId}/availability`, { query: { ...period }, signal });
+}
+
+export interface HoursQuery {
+  /** YYYY-MM-DD, giờ Việt Nam */
+  date: string;
+  seatId?: number;
+}
+
+/** GET /rooms/:id/hours: trạng thái từng khung giờ trong ngày (thuê theo giờ) */
+export function getRoomHours(roomId: number, query: HoursQuery, signal?: AbortSignal): Promise<RoomHours> {
+  return api<RoomHours>(`/rooms/${roomId}/hours`, { query: { ...query }, signal });
 }

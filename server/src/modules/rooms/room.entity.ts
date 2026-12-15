@@ -74,6 +74,9 @@ export class Room extends TimestampedEntity {
   isWholeRentable: boolean;
 
   /** Giá thuê nguyên phòng, số nguyên VND. NULL = không bán theo thời hạn này. */
+  @Column({ name: 'price_hour', type: 'int', unsigned: true, nullable: true })
+  priceHour: number | null;
+
   @Column({ name: 'price_day', type: 'int', unsigned: true, nullable: true })
   priceDay: number | null;
 

@@ -25,6 +25,7 @@ export function formatDateTime(value: string | Date): string {
 export type { PeriodUnit };
 
 export const PERIOD_LABELS: Record<PeriodUnit, string> = {
+  HOUR: 'giờ',
   DAY: 'ngày',
   WEEK: 'tuần',
   MONTH: 'tháng',

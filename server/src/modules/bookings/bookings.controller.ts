@@ -25,6 +25,7 @@ import {
   availabilityQuerySchema,
   bookingRequestSchema,
   cancelBookingSchema,
+  hoursQuerySchema,
   myBookingsQuerySchema,
   renewBookingSchema,
   staffBookingsQuerySchema,
@@ -35,12 +36,13 @@ import {
   type AvailabilityQuery,
   type BookingRequest,
   type CancelBooking,
+  type HoursQuery,
   type MyBookingsQuery,
 } from './bookings.schemas.js';
 import { BookingsService } from './bookings.service.js';
 
 const PRICE_ERRORS =
-  'START_DATE_IN_PAST, START_DATE_TOO_FAR, SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, ' +
+  'START_DATE_IN_PAST, START_DATE_TOO_FAR, START_TIME_IN_PAST (theo giờ), SEAT_NOT_IN_ROOM, ROOM_NOT_WHOLE_RENTABLE, ' +
   'PRICE_NOT_AVAILABLE: chỗ này không bán theo đơn vị thời gian đã chọn';
 
 @ApiTags('Bookings')
@@ -65,6 +67,23 @@ export class BookingsController {
     @Query({ schema: availabilityQuerySchema }) query: AvailabilityQuery,
   ) {
     return this.bookings.availability(viewer, id, query);
+  }
+
+  @Get('rooms/:id/hours')
+  @Authenticate({ optional: true })
+  @Can.Anyone()
+  @ApiOperation({
+    summary: 'Lịch theo giờ của một ngày: từng khung 1 tiếng còn trống hay không (không cần đăng nhập)',
+    description:
+      'Khung giờ mở cửa 08:00–12:00 và 13:00–21:00 giờ Việt Nam. Không gửi seatId: lịch thuê nguyên phòng. ' +
+      'Đặt bằng POST /bookings với periodUnit HOUR, startDate, startHour và periodCount = số giờ liền nhau.',
+  })
+  hours(
+    @CurrentUser() viewer: User | null,
+    @Param('id', { schema: idParamSchema }) id: number,
+    @Query({ schema: hoursQuerySchema }) query: HoursQuery,
+  ) {
+    return this.bookings.hours(viewer, id, query);
   }
 
   @Post('bookings/quote')

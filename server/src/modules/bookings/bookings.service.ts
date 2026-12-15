@@ -24,7 +24,10 @@ import {
   bookingWindow,
   daysBetween,
   formatDate,
+  HOURLY_SLOTS,
+  hourlyWindow,
   MAX_PERIOD_COUNT,
+  periodWindow,
   vnDateOf,
   MAX_DAYS_AHEAD,
   vnToday,
@@ -38,6 +41,7 @@ import {
   type TenantsQuery,
   type AvailabilityQuery,
   type BookingRequest,
+  type HoursQuery,
   type MyBookingsQuery,
 } from './bookings.schemas.js';
 import { occupyingBookingSql } from './occupancy.sql.js';
@@ -52,6 +56,8 @@ export interface QuoteResponse {
   periodUnit: PeriodUnit;
   periodCount: number;
   startDate: string;
+  /** Giờ bắt đầu khi thuê theo giờ, còn lại null. */
+  startHour: number | null;
   /** Ngày cuối cùng được dùng (giờ Việt Nam). */
   lastDay: string;
   startAt: Date;
@@ -89,6 +95,24 @@ export interface AvailabilityResponse {
 }
 
 export type SeatOccupancy = 'FREE' | 'HELD' | 'BOOKED';
+
+export interface HoursResponse {
+  roomId: number;
+  seatId: number | null;
+  date: string;
+  /** Giá một giờ; null khi chỗ này không cho thuê theo giờ. */
+  priceHour: number | null;
+  slots: Array<{
+    /** Giờ bắt đầu khung, 0–23. */
+    hour: number;
+    startAt: Date;
+    endAt: Date;
+    /** FREE / HELD / BOOKED như sơ đồ ghế; PAST khi khung đã bắt đầu. */
+    state: SeatOccupancy | 'PAST';
+    /** Đặt được khung này: chỗ mở bán, có giá theo giờ, chưa qua và đang trống. */
+    available: boolean;
+  }>;
+}
 
 export interface TenantResponse {
   userId: number;
@@ -243,6 +267,69 @@ export class BookingsService {
   }
 
   /**
+   * Lịch theo giờ của một ngày cho nguyên phòng (hoặc một ghế): từng khung 1 tiếng trong giờ mở cửa,
+   * với trạng thái FREE / HELD / BOOKED / PAST.
+   */
+  async hours(
+    viewer: User | null,
+    roomId: number,
+    query: HoursQuery,
+    now = new Date(),
+  ): Promise<HoursResponse> {
+    const { room, building } = await this.rooms.findVisible(viewer, roomId);
+    const seatId = query.seatId ?? null;
+    let priceHour: number | null = null;
+    let open = room.status === RoomStatus.ACTIVE && building.status === BuildingStatus.ACTIVE;
+    if (seatId === null) {
+      open = open && room.isWholeRentable;
+      priceHour = room.priceHour ?? null;
+    } else {
+      const [seat] = await this.dataSource.query<Array<{ roomId: number; status: SeatStatus; priceHour: number | null }>>(
+        'SELECT room_id AS roomId, status, price_hour AS priceHour FROM seats WHERE id = ?',
+        [seatId],
+      );
+      if (!seat || Number(seat.roomId) !== roomId) {
+        throw new AppException(HttpStatus.BAD_REQUEST, 'SEAT_NOT_IN_ROOM', 'Ghế không thuộc phòng này');
+      }
+      open = open && seat.status === SeatStatus.AVAILABLE;
+      priceHour = seat.priceHour === null ? null : Number(seat.priceHour);
+    }
+
+    const day = hourlyWindow(query.date, 0, 24);
+    // Booking chiếm chỗ trong ngày: thuê nguyên phòng chiếm mọi ghế; xem nguyên phòng thì mọi booking của phòng đều chiếm.
+    const seatClause = seatId === null ? '' : 'AND (ob.seat_id = ? OR ob.seat_id IS NULL)';
+    const rows = await this.dataSource.query<Array<{ startAt: Date; endAt: Date; status: BookingStatus }>>(
+      `SELECT ob.start_at AS startAt, ob.end_at AS endAt, ob.status
+         FROM bookings ob
+        WHERE ob.room_id = ? ${seatClause}
+          AND ob.start_at < ? AND ob.end_at > ?
+          AND ${occupyingBookingSql('ob')}`,
+      [roomId, ...(seatId === null ? [] : [seatId]), day.endAt, day.startAt, now],
+    );
+
+    const slots = HOURLY_SLOTS.map((hour) => {
+      const slot = hourlyWindow(query.date, hour, 1);
+      const overlapping = rows.filter((b) => b.startAt < slot.endAt && b.endAt > slot.startAt);
+      const state: HoursResponse['slots'][number]['state'] =
+        slot.startAt <= now
+          ? 'PAST'
+          : overlapping.some((b) => b.status === BookingStatus.ACTIVE)
+            ? 'BOOKED'
+            : overlapping.length > 0
+              ? 'HELD'
+              : 'FREE';
+      return {
+        hour,
+        startAt: slot.startAt,
+        endAt: slot.endAt,
+        state,
+        available: open && priceHour !== null && state === 'FREE',
+      };
+    });
+    return { roomId, seatId, date: query.date, priceHour, slots };
+  }
+
+  /**
    * Tạo booking HOLD trong một transaction: khóa dòng phòng (FOR UPDATE) để hai người
    * không cùng lấy một chỗ, kiểm tra lại trạng thái và trùng lịch, tính giá phía server rồi mới ghi.
    * READ COMMITTED để lần đọc sau khi chờ khóa thấy booking người trước vừa ghi.
@@ -343,6 +430,13 @@ export class BookingsService {
     const old = await this.dataSource.getRepository(Booking).findOneBy({ id });
     if (!old || old.userId !== viewer.id) {
       throw new NotFoundException('Không tìm thấy booking');
+    }
+    if (old.periodUnit === PeriodUnit.HOUR || input.periodUnit === PeriodUnit.HOUR) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'HOURLY_NOT_RENEWABLE',
+        'Booking theo giờ không gia hạn; hãy đặt khung giờ mới',
+      );
     }
     const periodUnit = input.periodUnit ?? old.periodUnit;
     const periodCount =
@@ -544,7 +638,8 @@ export class BookingsService {
         params.push(now);
         break;
       case MyBookingsFilter.EXPIRING:
-        where.push(`b.status = 'ACTIVE' AND b.end_at > ? AND b.end_at <= ?`);
+        // Thuê theo giờ không cần gia hạn nên không tính là "sắp hết hạn".
+        where.push(`b.status = 'ACTIVE' AND b.period_unit <> 'HOUR' AND b.end_at > ? AND b.end_at <= ?`);
         params.push(now, soon);
         break;
       case MyBookingsFilter.HISTORY:
@@ -641,7 +736,15 @@ export class BookingsService {
         `Chỉ đặt trước tối đa ${MAX_DAYS_AHEAD} ngày`,
       );
     }
-    return bookingWindow(input.startDate, input.periodUnit, input.periodCount);
+    const window = periodWindow(input);
+    if (input.periodUnit === PeriodUnit.HOUR && window.startAt <= now) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'START_TIME_IN_PAST',
+        'Khung giờ này đã bắt đầu, hãy chọn giờ sau',
+      );
+    }
+    return window;
   }
 
   /** Kiểm tra phòng / ghế còn mở bán và lấy giá một kỳ từ database (giá client gửi không được dùng). */
@@ -651,7 +754,7 @@ export class BookingsService {
   ): Promise<ResolvedTarget> {
     const [room] = await manager.query<Array<Record<string, unknown>>>(
       `SELECT r.id, r.status, r.is_whole_rentable AS isWholeRentable, b.status AS buildingStatus,
-              r.price_day AS priceDay, r.price_week AS priceWeek, r.price_month AS priceMonth, r.price_year AS priceYear
+              r.price_hour AS priceHour, r.price_day AS priceDay, r.price_week AS priceWeek, r.price_month AS priceMonth, r.price_year AS priceYear
          FROM rooms r JOIN floors f ON f.id = r.floor_id JOIN buildings b ON b.id = f.building_id
         WHERE r.id = ?`,
       [input.roomId],
@@ -681,7 +784,7 @@ export class BookingsService {
     } else {
       const [seat] = await manager.query<Array<Record<string, unknown>>>(
         `SELECT s.id, s.room_id AS roomId, s.status,
-                s.price_day AS priceDay, s.price_week AS priceWeek, s.price_month AS priceMonth, s.price_year AS priceYear
+                s.price_hour AS priceHour, s.price_day AS priceDay, s.price_week AS priceWeek, s.price_month AS priceMonth, s.price_year AS priceYear
            FROM seats s WHERE s.id = ?`,
         [input.seatId],
       );
@@ -827,6 +930,7 @@ export function canSeeBooking(viewer: User, access: BookingAccess): boolean {
 }
 
 const PERIOD_LABEL: Record<PeriodUnit, string> = {
+  [PeriodUnit.HOUR]: 'giờ',
   [PeriodUnit.DAY]: 'ngày',
   [PeriodUnit.WEEK]: 'tuần',
   [PeriodUnit.MONTH]: 'tháng',
@@ -842,6 +946,7 @@ function readPrices(row: Record<string, unknown>) {
   const read = (value: unknown) =>
     value === null || value === undefined ? null : Number(value);
   return {
+    priceHour: read(row.priceHour),
     priceDay: read(row.priceDay),
     priceWeek: read(row.priceWeek),
     priceMonth: read(row.priceMonth),
@@ -862,6 +967,7 @@ function toQuote(
     periodUnit: input.periodUnit,
     periodCount: input.periodCount,
     startDate: input.startDate,
+    startHour: input.periodUnit === PeriodUnit.HOUR ? (input.startHour ?? null) : null,
     lastDay: window.lastDay,
     startAt: window.startAt,
     endAt: window.endAt,
