@@ -9,7 +9,7 @@ import { PHOTOS, type Photo as PhotoAsset } from '@/lib/media';
 import { HOLD_MINUTES, JOURNEY, MAX_HOLDS, TOP_FAQ as FAQ } from '@/lib/site-content';
 import { WEBIE, WEBIE_MAP_EMBED, WEBIE_MAP_LINK } from '@/lib/webie';
 import { FeaturedBuildings } from './featured-buildings';
-import { BuildingExplorer } from './building-explorer';
+import { HomeBuilding } from './home-building';
 import { CallBar } from './call-bar';
 import { StatsTicker } from './stats-ticker';
 import { SpaceFinder } from './space-finder';
@@ -54,14 +54,14 @@ export default function Home() {
         <Reveal className="mb-8 max-w-3xl space-y-3">
           <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Nhìn vào tòa nhà, thấy ngay tầng nào còn chỗ</h2>
           <p className="text-muted">
-            Mỗi ô cửa là ghế thật của tầng đó. Bấm một tầng để xem sơ đồ ghế hôm nay: ô xanh đang trống, ô vàng có người đang giữ chỗ trong {HOLD_MINUTES} phút
-            thanh toán, ô xanh đậm đã có người thuê.
+            Bấm một tầng trên mặt tiền để mở sơ đồ tầng đó. Ghế và phòng được tô màu theo lịch thật: xanh là còn trống, vàng là có người đang giữ chỗ{' '}
+            {HOLD_MINUTES} phút để thanh toán, xanh đậm là đã có người thuê. Phòng họp đặt theo giờ, chỗ ngồi và văn phòng đặt theo ngày hoặc tháng.
           </p>
         </Reveal>
         <Reveal delay={120}>
           {/* Suspense: sơ đồ đọc ngày hôm nay lúc render */}
           <Suspense fallback={<Skeleton className="h-[28rem] w-full rounded-card" />}>
-            <BuildingExplorer />
+            <HomeBuilding />
           </Suspense>
         </Reveal>
       </section>

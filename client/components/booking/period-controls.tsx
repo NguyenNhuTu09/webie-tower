@@ -47,31 +47,39 @@ export function PeriodControls({
             </Select>
           )}
         </Field>
-        <Field label={`Số ${PERIOD_LABELS[selection.periodUnit]}`}>
-          {(props) => (
-            <Input
-              {...props}
-              type="number"
-              min={1}
-              max={MAX_PERIOD_COUNT[selection.periodUnit]}
-              value={selection.periodCount}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                if (Number.isInteger(value) && value >= 1) onChange({ periodCount: Math.min(value, MAX_PERIOD_COUNT[selection.periodUnit]) });
-              }}
-            />
-          )}
-        </Field>
-        <p className="text-sm text-muted sm:col-span-3 lg:col-span-1 lg:pb-2.5">
-          {range ? (
-            <>
-              Từ <strong className="text-ink">{formatDate(range.startAt)}</strong> đến hết{' '}
-              <strong className="text-ink">{formatLastDay(range.lastDay)}</strong>
-            </>
-          ) : (
-            ' '
-          )}
-        </p>
+        {selection.periodUnit === 'HOUR' ? (
+          <p className="text-sm text-muted sm:col-span-1 lg:col-span-2 lg:pb-2.5">
+            Mở cửa 08:00–12:00 và 13:00–21:00. Chọn phòng trên sơ đồ rồi chọn khung giờ.
+          </p>
+        ) : (
+          <>
+            <Field label={`Số ${PERIOD_LABELS[selection.periodUnit]}`}>
+              {(props) => (
+                <Input
+                  {...props}
+                  type="number"
+                  min={1}
+                  max={MAX_PERIOD_COUNT[selection.periodUnit]}
+                  value={selection.periodCount}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (Number.isInteger(value) && value >= 1) onChange({ periodCount: Math.min(value, MAX_PERIOD_COUNT[selection.periodUnit]) });
+                  }}
+                />
+              )}
+            </Field>
+            <p className="text-sm text-muted sm:col-span-3 lg:col-span-1 lg:pb-2.5">
+              {range ? (
+                <>
+                  Từ <strong className="text-ink">{formatDate(range.startAt)}</strong> đến hết{' '}
+                  <strong className="text-ink">{formatLastDay(range.lastDay)}</strong>
+                </>
+              ) : (
+                ' '
+              )}
+            </p>
+          </>
+        )}
       </CardBody>
     </Card>
   );

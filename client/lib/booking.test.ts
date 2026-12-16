@@ -7,7 +7,13 @@ describe('booking helpers', () => {
     expect(bookingRange({ startAt: '2026-12-09T17:00:00.000Z', endAt: '2027-01-09T17:00:00.000Z' })).toEqual({
       first: '10/12/2026',
       last: '09/01/2027',
+      text: '10/12/2026 – 09/01/2027',
     });
+  });
+
+  it('thuê theo giờ hiện ngày và khung giờ', () => {
+    // 08:00–10:00 VN ngày 17/12
+    expect(bookingRange({ startAt: '2026-12-17T01:00:00.000Z', endAt: '2026-12-17T03:00:00.000Z', periodUnit: 'HOUR' }).text).toBe('17/12/2026, 08:00–10:00');
   });
 
   it('giữ chỗ quá hạn hiện hết hạn và không hủy được', () => {

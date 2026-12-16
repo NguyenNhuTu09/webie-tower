@@ -13,6 +13,7 @@ import {
   CardHeader,
   EmptyState,
   ErrorState,
+  PriceTag,
   Skeleton,
   StatusBadge,
 } from '@/components/ui';
@@ -154,6 +155,20 @@ function RoomBooking({ room }: { room: RoomDetail }) {
       {!roomOpen && (
         <div className="mb-6 rounded-card border border-line bg-subtle px-4 py-3 text-sm text-muted">
           Phòng đang {statusView(ROOM_STATUS, room.status).label.toLowerCase()}, tạm thời không nhận đặt chỗ.
+        </div>
+      )}
+
+      {roomOpen && room.isWholeRentable && room.prices.hour !== null && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-teal/30 bg-teal-50 px-4 py-3 text-sm">
+          <span className="text-ink">
+            Phòng này cho thuê theo giờ, <PriceTag amount={room.prices.hour} /> một giờ. Chọn khung giờ trên sơ đồ tầng.
+          </span>
+          <Link
+            href={`/buildings/${room.building.id}/floors/${room.floor.id}?unit=HOUR&room=${room.id}${room.combines.length > 0 ? '&layout=hall' : ''}`}
+            className="font-semibold text-teal hover:underline"
+          >
+            Chọn giờ
+          </Link>
         </div>
       )}
 

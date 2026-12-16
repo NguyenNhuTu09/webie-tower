@@ -84,7 +84,7 @@ export function InvoiceView() {
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted">Booking</p>
             <p className="font-medium text-ink">#{b.id}</p>
             <p className="text-muted">
-              {range.first} – {range.last}
+              {range.text}
             </p>
           </div>
         </section>

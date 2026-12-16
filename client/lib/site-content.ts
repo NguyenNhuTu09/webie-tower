@@ -6,7 +6,7 @@ import { MAX_PERIOD_COUNT } from './period';
  */
 
 /** Thời gian giữ chỗ mặc định của backend (BOOKING_HOLD_MINUTES). */
-export const HOLD_MINUTES = 15;
+export const HOLD_MINUTES = 10;
 
 /** Số booking chưa thanh toán tối đa của một tài khoản cùng lúc (TOO_MANY_HOLDS). */
 export const MAX_HOLDS = 3;

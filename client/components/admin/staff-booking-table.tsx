@@ -52,7 +52,7 @@ export function StaffBookingTable({ bookings, showTenant = true }: { bookings: B
                   </TD>
                   <TD className="whitespace-nowrap">
                     <span className="block tabular-nums">
-                      {range.first} – {range.last}
+                      {range.text}
                     </span>
                     <span className="block text-xs text-muted">{formatPeriod(b.periodUnit, b.periodCount)}</span>
                   </TD>
@@ -82,7 +82,7 @@ export function StaffBookingTable({ bookings, showTenant = true }: { bookings: B
                 </div>
                 {showTenant && <p className="text-sm text-ink">{b.user.fullName}</p>}
                 <p className="text-sm text-muted">
-                  {b.building.name} · {range.first} – {range.last}
+                  {b.building.name} · {range.text}
                 </p>
                 <PriceTag amount={b.totalAmount} className="text-sm font-medium" />
               </Link>
