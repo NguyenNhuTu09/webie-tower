@@ -1,0 +1,183 @@
+/* eslint-disable @next/next/no-img-element -- ảnh sơ đồ có thể là file tĩnh /webie-tower/..., không đi qua loader Cloudinary của next/image */
+'use client';
+
+import type { FloorPlan, PlanImage, Room, Seat } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { centroid, planImageUrl, svgPoints } from '@/lib/plan';
+import type { SlotState } from '@/lib/status';
+
+/**
+ * Trạng thái một chỗ trên sơ đồ: như ô ghế (Trống / Giữ chỗ / Đã đặt / Không khả dụng),
+ * thêm VIEW cho phòng bấm vào để xem thông tin nhưng không đặt được trong kỳ đang chọn (vd. chỉ bán theo giờ),
+ * và AREA cho vùng chỉ để khoanh khu (phòng hot desk: đặt từng ghế bên trong).
+ */
+export type MapState = SlotState | 'VIEW' | 'AREA';
+
+const ROOM_TONE: Record<MapState, string> = {
+  AVAILABLE: 'fill-teal/25 stroke-teal hover:fill-teal/40 cursor-pointer',
+  HELD: 'fill-amber/30 stroke-amber',
+  BOOKED: 'fill-navy/70 stroke-sky-200/70',
+  UNAVAILABLE: 'fill-white/5 stroke-white/30',
+  VIEW: 'fill-white/10 stroke-white/50 hover:fill-white/20 cursor-pointer',
+  AREA: 'fill-transparent stroke-white/25',
+};
+
+const SEAT_TONE: Record<MapState, string> = {
+  AVAILABLE: 'fill-teal stroke-teal-100 hover:fill-teal-600 cursor-pointer',
+  HELD: 'fill-amber stroke-amber-100',
+  BOOKED: 'fill-navy stroke-sky-200/70',
+  UNAVAILABLE: 'fill-slate-500/60 stroke-white/30',
+  VIEW: 'fill-white/40 stroke-white/60',
+  AREA: 'fill-white/40 stroke-white/60',
+};
+
+/**
+ * Sơ đồ ảnh isometric của một tầng, nền tối: vùng phòng và điểm ghế tô theo trạng thái trong kỳ đang chọn.
+ * Bấm phòng / ghế đặt được để chọn. Toạ độ là pixel trên ảnh gốc nên viewBox = kích thước ảnh.
+ */
+export function FloorMap({
+  plan,
+  image,
+  rooms,
+  seats,
+  roomState,
+  seatState,
+  selectedRoomId,
+  selectedSeatId,
+  onSelectRoom,
+  onSelectSeat,
+  alt,
+  className,
+}: {
+  plan: FloorPlan;
+  /** Ảnh thay cho ảnh tầng (vd. bố trí hội trường); toạ độ cùng hệ với plan */
+  image?: PlanImage | null;
+  rooms: Room[];
+  seats: Seat[];
+  roomState: (room: Room) => MapState;
+  seatState: (seat: Seat) => MapState;
+  selectedRoomId: number | null;
+  selectedSeatId: number | null;
+  onSelectRoom: (room: Room) => void;
+  onSelectSeat: (seat: Seat) => void;
+  alt: string;
+  className?: string;
+}) {
+  const shown = image ?? plan;
+  const r = Math.round(plan.width / 70);
+  const clickable = (state: MapState) => state === 'AVAILABLE' || state === 'VIEW';
+
+  return (
+    <div className={cn('relative overflow-hidden rounded-card bg-ink', className)}>
+      <img src={planImageUrl(shown.image, 1600)} alt={alt} width={shown.width} height={shown.height} className="block h-auto w-full" />
+      <svg viewBox={`0 0 ${plan.width} ${plan.height}`} className="absolute inset-0 size-full">
+        {rooms.map((room) => {
+          if (!room.planShape) return null;
+          const state = roomState(room);
+          const selected = room.id === selectedRoomId;
+          const canClick = clickable(state);
+          return (
+            <g
+              key={room.id}
+              role={canClick ? 'button' : undefined}
+              tabIndex={canClick ? 0 : undefined}
+              aria-label={canClick ? room.name : undefined}
+              aria-pressed={canClick ? selected : undefined}
+              className="outline-none"
+              onClick={canClick ? () => onSelectRoom(room) : undefined}
+              onKeyDown={canClick ? (event) => activate(event, () => onSelectRoom(room)) : undefined}
+            >
+              <polygon
+                points={svgPoints(room.planShape.points)}
+                className={cn('transition-colors', selected ? 'fill-amber/35 stroke-amber' : ROOM_TONE[state])}
+                strokeWidth={selected ? 8 : 4}
+                strokeDasharray={state === 'AREA' ? '14 10' : undefined}
+              />
+              {state !== 'AREA' && <PlanTag point={room.planShape.label ?? centroid(room.planShape.points)} title={room.name} size={r} />}
+            </g>
+          );
+        })}
+        {plan.labels.map((label, index) => (
+          <PlanTag key={index} point={label.point} title={label.title} subtitle={label.subtitle} size={r * 0.9} muted />
+        ))}
+        {seats.map((seat) => {
+          if (!seat.planPoint) return null;
+          const state = seatState(seat);
+          const selected = seat.id === selectedSeatId;
+          const canClick = state === 'AVAILABLE';
+          return (
+            <g
+              key={seat.id}
+              role={canClick ? 'button' : undefined}
+              tabIndex={canClick ? 0 : undefined}
+              aria-label={canClick ? `Ghế ${seat.code}` : undefined}
+              aria-pressed={canClick ? selected : undefined}
+              className="outline-none"
+              onClick={canClick ? () => onSelectSeat(seat) : undefined}
+              onKeyDown={canClick ? (event) => activate(event, () => onSelectSeat(seat)) : undefined}
+            >
+              <circle
+                cx={seat.planPoint[0]}
+                cy={seat.planPoint[1]}
+                r={selected ? r * 1.25 : r}
+                className={cn('transition-all', selected ? 'fill-white stroke-amber' : SEAT_TONE[state])}
+                strokeWidth={selected ? 9 : 4}
+              />
+              <text
+                x={seat.planPoint[0]}
+                y={seat.planPoint[1]}
+                dy="0.35em"
+                textAnchor="middle"
+                fontSize={r * 0.8}
+                fontWeight={700}
+                pointerEvents="none"
+                className={selected || state === 'HELD' ? 'fill-ink' : 'fill-white'}
+              >
+                {seat.code.split('-').pop()}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function activate(event: React.KeyboardEvent, run: () => void) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    run();
+  }
+}
+
+/** Nhãn tên trên sơ đồ (dùng chung với bản xem trước trong trang quản trị). */
+export function PlanTag({
+  point,
+  title,
+  subtitle,
+  size,
+  muted,
+}: {
+  point: [number, number];
+  title: string;
+  subtitle?: string | null;
+  size: number;
+  muted?: boolean;
+}) {
+  const font = size * 0.8;
+  const width = Math.max(title.length, subtitle?.length ?? 0) * font * 0.55 + font * 2;
+  const height = subtitle ? font * 3.2 : font * 2;
+  return (
+    <g pointerEvents="none">
+      <rect x={point[0] - width / 2} y={point[1] - height / 2} width={width} height={height} rx={font * 0.6} className={muted ? 'fill-ink/70' : 'fill-ink/85'} />
+      <text x={point[0]} y={point[1] - (subtitle ? font * 0.45 : 0)} dy="0.35em" textAnchor="middle" fontSize={font} fontWeight={600} className="fill-white">
+        {title}
+      </text>
+      {subtitle && (
+        <text x={point[0]} y={point[1] + font * 0.85} dy="0.35em" textAnchor="middle" fontSize={font * 0.8} className="fill-white/70">
+          {subtitle}
+        </text>
+      )}
+    </g>
+  );
+}

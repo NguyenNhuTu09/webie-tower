@@ -176,3 +176,32 @@
     box-shadow: none;
   }
 }
+
+/* Sơ đồ tầng (app/(public)/buildings/[id]/floors): đổi tầng như thang máy, vào từ mặt tiền thì phóng to */
+@keyframes floor-up {
+  from {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+}
+@keyframes floor-down {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floor-enter-up {
+    animation: floor-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .floor-enter-down {
+    animation: floor-down 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .facade-zoom {
+    transition: scale 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease-in;
+  }
+  .facade-zoom[data-zooming='true'] {
+    scale: 2.2;
+    opacity: 0.2;
+  }
+}
