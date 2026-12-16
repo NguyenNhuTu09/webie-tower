@@ -1,6 +1,6 @@
 import { cacheLife } from 'next/cache';
 import { API_URL } from './api/config';
-import type { Building, Paginated, RoomDetail } from './api/types';
+import type { Building, BuildingDetail, Paginated, RoomDetail } from './api/types';
 import { cloudinaryUrl, PHOTOS } from './media';
 
 /** Địa chỉ công khai của frontend, dùng cho canonical, sitemap và ảnh chia sẻ. */
@@ -25,7 +25,7 @@ export async function publicGet<T>(path: string): Promise<T | null> {
 }
 
 export function getPublicBuilding(id: number) {
-  return publicGet<Building>(`/buildings/${id}`);
+  return publicGet<BuildingDetail>(`/buildings/${id}`);
 }
 
 export function getPublicRoom(id: number) {
