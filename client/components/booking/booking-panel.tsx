@@ -8,6 +8,7 @@ import { Button, buttonClass, Card, CardBody, CardHeader, PriceTag, useToast } f
 import { ApiError, bookingsApi, type PeriodUnit, type Prices, type RoomDetail } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatVnd, PERIOD_LABELS } from '@/lib/format';
+import { blockLabel } from '@/lib/hours';
 import { estimateTotal, PERIOD_UNITS, priceFor } from '@/lib/period';
 import { queryKeys } from '@/lib/query-keys';
 
@@ -20,6 +21,8 @@ export interface BookingSelection {
   periodCount: number;
   mode: BookingMode;
   seatId: number | null;
+  /** Giờ bắt đầu khi thuê theo giờ (periodCount = số giờ liền nhau) */
+  startHour?: number | null;
 }
 
 /**
@@ -34,6 +37,7 @@ export function BookingPanel({
   wholeRoomAvailable,
   checking,
   title,
+  children,
 }: {
   room: Pick<RoomDetail, 'id' | 'isWholeRentable'>;
   selection: BookingSelection;
@@ -43,6 +47,8 @@ export function BookingPanel({
   checking: boolean;
   /** Tiêu đề thẻ; mặc định theo ghế / nguyên phòng đang chọn */
   title?: string;
+  /** Chèn trên bảng giá, vd. lưới chọn giờ */
+  children?: React.ReactNode;
 }) {
   const { status, user } = useAuth();
   const pathname = usePathname();
@@ -52,7 +58,10 @@ export function BookingPanel({
   const queryClient = useQueryClient();
   const isRoom = selection.mode === 'room';
   const total = prices ? estimateTotal(prices, selection.periodUnit, selection.periodCount) : null;
-  const ready = !checking && prices !== null && total !== null && (isRoom ? wholeRoomAvailable : seatCode !== null);
+  const isHour = selection.periodUnit === 'HOUR';
+  const startHour = isHour ? (selection.startHour ?? null) : null;
+  const ready =
+    !checking && prices !== null && total !== null && (!isHour || startHour !== null) && (isRoom ? wholeRoomAvailable : seatCode !== null);
   const isTenant = status === 'authenticated' && user?.role === 'USER';
 
   const request: bookingsApi.BookingRequest | null = ready
@@ -63,14 +72,15 @@ export function BookingPanel({
         startDate: selection.startDate,
         periodUnit: selection.periodUnit,
         periodCount: selection.periodCount,
+        ...(startHour !== null && { startHour }),
       }
     : null;
 
-  // Giá chính thức do backend tính (khách đã đăng nhập mới cần, để nút Đặt chỗ hiện đúng số tiền sẽ trả).
+  // Giá chính thức do backend tính, kèm tiền cọc (khách chưa đăng nhập cũng xem được để biết cọc bao nhiêu).
   const quote = useQuery({
     queryKey: queryKeys.bookings.quote(request ?? ({} as bookingsApi.BookingRequest)),
     queryFn: ({ signal }) => bookingsApi.quote(request!, signal),
-    enabled: isTenant && request !== null,
+    enabled: (isTenant || status === 'anonymous') && request !== null,
     staleTime: 0,
   });
 
@@ -125,14 +135,17 @@ export function BookingPanel({
     <Card className="h-fit lg:sticky lg:top-24">
       <CardHeader title={title ?? (isRoom ? 'Thuê nguyên phòng' : seatCode ? `Ghế ${seatCode}` : 'Chọn một ghế trống')} />
       <CardBody className="space-y-5">
+        {children}
         {isRoom && !checking && !wholeRoomAvailable && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-deep">Phòng đã có người đặt trong kỳ này. Thử đổi ngày hoặc thuê từng ghế.</p>
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-deep">
+            {isHour ? 'Khoảng giờ này đã có người đặt. Chọn giờ khác.' : 'Phòng đã có người đặt trong kỳ này. Thử đổi ngày hoặc thuê từng ghế.'}
+          </p>
         )}
         {!isRoom && !seatCode && <p className="text-sm text-muted">Bấm vào một ô màu xanh trên sơ đồ để xem giá.</p>}
 
         {prices && (
           <dl className="divide-y divide-line rounded-lg border border-line text-sm">
-            {PERIOD_UNITS.map((unit) => (
+            {(isHour ? (['HOUR', ...PERIOD_UNITS.filter((u) => priceFor(prices, u) !== null)] as PeriodUnit[]) : prices.hour !== null ? (['HOUR', ...PERIOD_UNITS] as PeriodUnit[]) : PERIOD_UNITS).map((unit) => (
               <div key={unit} className={cn('flex items-center justify-between px-3 py-2', unit === selection.periodUnit && 'bg-amber-50')}>
                 <dt className="text-muted">Theo {PERIOD_LABELS[unit]}</dt>
                 <dd>
@@ -146,7 +159,8 @@ export function BookingPanel({
         {prices && (
           <div className="flex items-end justify-between gap-3 border-t border-line pt-4">
             <span className="text-sm text-muted">
-              Tạm tính ({selection.periodCount} {PERIOD_LABELS[selection.periodUnit]})
+              Tạm tính ({selection.periodCount} {PERIOD_LABELS[selection.periodUnit]}
+              {startHour !== null && `, ${blockLabel({ start: startHour, count: selection.periodCount })}`})
             </span>
             {total === null ? (
               <span className="text-sm text-muted">Không bán theo {PERIOD_LABELS[selection.periodUnit]}</span>

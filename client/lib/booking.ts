@@ -29,12 +29,20 @@ export function bookingPlace(booking: Pick<Booking, 'building' | 'floor' | 'room
   return `${booking.building.name} · ${booking.floor.name} · ${booking.room.name} · ${seat}`;
 }
 
-/** Ngày đầu và ngày cuối (tính cả ngày cuối) theo giờ Việt Nam. endAt là 00:00 của ngày sau ngày cuối. */
-export function bookingRange(booking: Pick<Booking, 'startAt' | 'endAt'>): { first: string; last: string } {
-  return {
-    first: formatDate(booking.startAt),
-    last: formatDate(new Date(new Date(booking.endAt).getTime() - 1)),
-  };
+/**
+ * Ngày đầu và ngày cuối (tính cả ngày cuối) theo giờ Việt Nam. endAt là 00:00 của ngày sau ngày cuối.
+ * `text` để hiển thị: "17/12/2026 – 16/01/2027", thuê theo giờ thì "17/12/2026, 08:00–10:00".
+ */
+export function bookingRange(booking: Pick<Booking, 'startAt' | 'endAt'> & { periodUnit?: PeriodUnit }): { first: string; last: string; text: string } {
+  const first = formatDate(booking.startAt);
+  const last = formatDate(new Date(new Date(booking.endAt).getTime() - 1));
+  const text = booking.periodUnit === 'HOUR' ? `${first}, ${formatTime(booking.startAt)}–${formatTime(booking.endAt)}` : `${first} – ${last}`;
+  return { first, last, text };
+}
+
+/** "08:00" theo giờ Việt Nam */
+function formatTime(value: string): string {
+  return format(new TZDate(new Date(value).getTime(), VN_TZ), 'HH:mm');
 }
 
 /** Số giây còn lại đến hạn giữ chỗ (0 nếu đã hết hoặc không có). */

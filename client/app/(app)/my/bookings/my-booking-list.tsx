@@ -105,7 +105,7 @@ export function MyBookingList() {
                       </TD>
                       <TD className="max-w-xs text-muted">{bookingPlace(booking)}</TD>
                       <TD className="whitespace-nowrap">
-                        {range.first} – {range.last}
+                        {range.text}
                         <span className="block text-xs text-muted">{formatPeriod(booking.periodUnit, booking.periodCount)}</span>
                       </TD>
                       <TD>
@@ -133,7 +133,7 @@ export function MyBookingList() {
                     <p className="text-sm text-muted">{bookingPlace(booking)}</p>
                     <div className="flex items-end justify-between gap-2 text-sm">
                       <span>
-                        {range.first} – {range.last}
+                        {range.text}
                       </span>
                       <PriceTag amount={booking.totalAmount} />
                     </div>

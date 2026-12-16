@@ -20,7 +20,7 @@ export function BookingSummary({
     ['Tòa nhà', booking.building.name],
     ['Tầng · Phòng', `${booking.floor.name} · ${booking.room.name}`],
     ['Chỗ', booking.seat ? `Ghế ${booking.seat.code}` : 'Nguyên phòng'],
-    ['Thời gian', `${range.first} – ${range.last}`],
+    ['Thời gian', range.text],
     ['Kỳ thuê', formatPeriod(booking.periodUnit, booking.periodCount)],
     [
       'Đơn giá',

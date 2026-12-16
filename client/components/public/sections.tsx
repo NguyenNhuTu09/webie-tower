@@ -106,7 +106,7 @@ export function ClosingCta({
   secondary = { href: '/buildings', label: 'Xem chỗ trống' },
   links = [
     { href: '/pricing', title: 'Xem giá trước khi đặt', text: 'Giá từng ghế, từng phòng theo ngày, tuần, tháng, năm.', cta: 'Bảng giá' },
-    { href: '/how-it-works', title: 'Đặt chỗ trong vài phút', text: 'Chọn ghế, giữ chỗ 15 phút, thanh toán và nhận hóa đơn.', cta: 'Cách đặt chỗ' },
+    { href: '/how-it-works', title: 'Đặt chỗ trong vài phút', text: 'Chọn ghế, giữ chỗ 10 phút, thanh toán và nhận hóa đơn.', cta: 'Cách đặt chỗ' },
   ],
 }: {
   title?: string;
