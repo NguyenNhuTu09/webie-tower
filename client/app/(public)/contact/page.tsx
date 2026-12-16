@@ -44,7 +44,7 @@ export default function ContactPage() {
                 href={c.href}
                 target={c.href.startsWith('http') ? '_blank' : undefined}
                 rel={c.href.startsWith('http') ? 'noreferrer' : undefined}
-                className="flex h-full flex-col rounded-card border border-line bg-white p-5 transition-colors hover:border-navy-200"
+                className="flex h-full flex-col rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-5 transition-colors hover:ring-navy-200"
               >
                 <span className="text-sm text-muted">{c.title}</span>
                 <span className="mt-1 font-display text-lg font-semibold break-words text-navy">{c.value}</span>

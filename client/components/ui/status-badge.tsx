@@ -16,7 +16,7 @@ export function StatusBadge({ status, className }: { status: StatusView; classNa
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold leading-none ring-1 ring-inset',
         tone.className,
         className,
       )}
@@ -32,7 +32,7 @@ export function StatusBadge({ status, className }: { status: StatusView; classNa
 /** Badge trung tính (vai trò, loại booking...) */
 export function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded-md bg-navy-50 px-2 py-0.5 text-xs font-medium text-navy', className)}>
+    <span className={cn('inline-flex items-center rounded-md bg-navy-50 px-2 py-1 text-xs font-medium leading-none text-navy', className)}>
       {children}
     </span>
   );

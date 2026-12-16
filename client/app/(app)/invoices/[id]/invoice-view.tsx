@@ -60,7 +60,7 @@ export function InvoiceView() {
         </Button>
       </div>
 
-      <article className="rounded-card border border-line bg-white p-6 sm:p-10 print:border-0 print:p-0">
+      <article className="rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-6 sm:p-10 print:p-0 print:shadow-none print:ring-0">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
           <div className="space-y-1">
             <Logo />

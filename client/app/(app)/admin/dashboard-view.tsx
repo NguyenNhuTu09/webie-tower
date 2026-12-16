@@ -14,6 +14,7 @@ import {
   PriceTag,
   Select,
   Skeleton,
+  Segmented,
   StatCard,
   StatusBadge,
   Tabs,
@@ -161,6 +162,7 @@ function SummaryTiles({ query }: { query: { data?: DashboardSummary; isPending: 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
+        tone="highlight"
         label="Tiền thuê đã thu trong kỳ"
         value={formatVnd(s.revenue.collected)}
         hint={[
@@ -182,19 +184,20 @@ function SummaryTiles({ query }: { query: { data?: DashboardSummary; isPending: 
         hint={`Lấp đầy ${formatPercent(s.seats.occupancyRateNow)} lúc này · ${formatPercent(s.seats.occupancyRateInRange)} trong kỳ`}
       />
       <StatCard label="Khách đang thuê" value={s.tenantsNow} hint={`${s.activeBookingsNow} booking đang có hiệu lực`} />
-      <Card className={s.pendingRefunds > 0 ? 'border-amber bg-amber-50 px-5 py-4' : 'px-5 py-4'}>
-        <p className="text-sm text-muted">Cần hoàn tiền</p>
-        <p className={`mt-1 font-display text-2xl font-semibold ${s.pendingRefunds > 0 ? 'text-amber-deep' : 'text-navy'}`}>{s.pendingRefunds}</p>
-        <p className="mt-1 text-xs text-muted">
-          {s.pendingRefunds > 0 ? (
+      <StatCard
+        label="Cần hoàn tiền"
+        value={s.pendingRefunds}
+        tone={s.pendingRefunds > 0 ? 'warning' : 'default'}
+        hint={
+          s.pendingRefunds > 0 ? (
             <Link href="/admin/bookings?status=CANCELLED" className="font-medium text-amber-deep hover:underline">
               Xem booking đã hủy
             </Link>
           ) : (
             'Không có khoản nào đang chờ hoàn'
-          )}
-        </p>
-      </Card>
+          )
+        }
+      />
     </div>
   );
 }
@@ -252,19 +255,7 @@ function ExpiringCard({
         title="Sắp hết hạn"
         description="Booking đang thuê kết thúc trong những ngày tới"
         actions={
-          <div className="flex gap-1 rounded-lg bg-subtle p-1 text-sm">
-            {EXPIRING_DAYS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={d === days}
-                onClick={() => onDaysChange(d)}
-                className={d === days ? 'rounded-md bg-white px-3 py-1 font-medium text-navy shadow-card' : 'rounded-md px-3 py-1 text-muted hover:text-ink'}
-              >
-                {d} ngày
-              </button>
-            ))}
-          </div>
+          <Segmented label="Khoảng ngày" size="sm" value={days} onChange={onDaysChange} options={EXPIRING_DAYS.map((d) => ({ value: d, label: `${d} ngày` }))} />
         }
       />
       <CardBody className="p-0">

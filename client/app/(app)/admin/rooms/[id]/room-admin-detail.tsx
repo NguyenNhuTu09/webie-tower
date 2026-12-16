@@ -175,7 +175,7 @@ function RoomInfoCard({ room, canManage }: { room: RoomDetail; canManage: boolea
                 {(props) => <Input {...props} value={planKey} maxLength={50} placeholder="F04_OFFICE_01" onChange={(e) => setPlanKey(e.target.value)} />}
               </Field>
             </div>
-            <label className="flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-sm">
+            <label className="flex items-start gap-3 rounded-control border border-line px-3 py-2.5 text-sm">
               <input type="checkbox" className="mt-0.5 size-4 accent-navy" checked={whole} onChange={(e) => setWhole(e.target.checked)} />
               <span>
                 <span className="font-medium text-ink">Cho thuê nguyên phòng</span>
@@ -221,7 +221,7 @@ function DeleteRoomCard({ room }: { room: RoomDetail }) {
     },
   });
   return (
-    <Card className="border-danger/20">
+    <Card className="ring-danger/25">
       <CardHeader title="Xóa phòng" />
       <CardBody className="space-y-3 text-sm text-muted">
         <p>Chỉ xóa được phòng chưa từng có booking; các ghế bị xóa theo. Phòng đã có booking thì chuyển sang Đóng cửa.</p>

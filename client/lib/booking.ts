@@ -29,6 +29,16 @@ export function bookingPlace(booking: Pick<Booking, 'building' | 'floor' | 'room
   return `${booking.building.name} · ${booking.floor.name} · ${booking.room.name} · ${seat}`;
 }
 
+/** Mã ngắn cho ô mã đầu dòng: mã ghế, hoặc chữ cái đầu của tên phòng khi thuê nguyên phòng ("Phòng họp Lớn" -> "PL"). */
+export function placeCode(booking: Pick<Booking, 'room' | 'seat'>): string {
+  if (booking.seat) return booking.seat.code;
+  const words = booking.room.name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : (words[0][1] ?? '');
+  return `${first}${last}`.toUpperCase();
+}
+
 /**
  * Ngày đầu và ngày cuối (tính cả ngày cuối) theo giờ Việt Nam. endAt là 00:00 của ngày sau ngày cuối.
  * `text` để hiển thị: "17/12/2026 – 16/01/2027", thuê theo giờ thì "17/12/2026, 08:00–10:00".

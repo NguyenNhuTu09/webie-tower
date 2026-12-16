@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 function Bento({ title, text, children, className }: { title: string; text: string; children: ReactNode; className?: string }) {
   return (
-    <Reveal className={cn('flex flex-col overflow-hidden rounded-card border border-line bg-white', className)}>
+    <Reveal className={cn('flex flex-col overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04]', className)}>
       <div className="p-6 pb-0">
         <h3 className="font-display text-xl font-semibold text-navy">{title}</h3>
         <p className="mt-2 max-w-md text-sm text-muted">{text}</p>
@@ -138,7 +138,7 @@ export default function ForManagersPage() {
         <SectionHeading title="Ba vai trò, mỗi người thấy đúng phần việc của mình" text="Quản lý chỉ thấy tòa được giao. Khách thuê chỉ thấy booking của mình." />
         <div className="grid gap-4 md:grid-cols-3">
           {ROLES.map((r, i) => (
-            <Reveal key={r.role} delay={i * 80} className="rounded-card border border-line bg-white p-6">
+            <Reveal key={r.role} delay={i * 80} className="rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-6">
               <h3 className="font-display text-xl font-semibold text-navy">{r.role}</h3>
               <p className="text-sm text-muted">{r.who}</p>
               <ul className="mt-5 space-y-2 border-t border-line pt-5 text-sm">
@@ -166,7 +166,7 @@ export default function ForManagersPage() {
               ['Mở cho khách đặt', 'Tòa hiện trên Webie Tower, khách tự chọn chỗ và thanh toán.'],
             ].map(([t, d], i) => (
               <Reveal as="li" key={t} delay={i * 80} className="flex gap-4">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-amber font-display text-sm font-semibold text-ink">{i + 1}</span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-tile bg-amber tabular-nums text-sm font-semibold text-ink">{i + 1}</span>
                 <div>
                   <p className="font-display text-lg font-semibold text-navy">{t}</p>
                   <p className="mt-1 text-sm text-muted">{d}</p>

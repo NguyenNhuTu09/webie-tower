@@ -14,7 +14,7 @@ export function BuildingCard({ building }: { building: Building }) {
   return (
     <Link
       href={`/buildings/${building.id}`}
-      className="group flex flex-col overflow-hidden rounded-card border border-line bg-white transition-colors hover:border-navy-200"
+      className="group flex flex-col overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] transition-colors hover:ring-navy-200"
     >
       <div className="overflow-hidden bg-navy-50">
         <Photo

@@ -80,7 +80,7 @@ export function MockHold({ className }: { className?: string }) {
   return (
     <Frame label="Minh họa thẻ giữ chỗ: còn 14 phút 32 giây để thanh toán 1.800.000 đồng" className={className}>
       <div className="flex items-center justify-between">
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-deep">Giữ chỗ</span>
+        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-deep">Giữ chỗ</span>
         <span className="text-[11px] text-muted">Booking #128</span>
       </div>
       <p className="mt-3 text-xs text-muted">Còn lại để thanh toán</p>
@@ -116,7 +116,7 @@ export function MockInvoice({ className }: { className?: string }) {
           <p className="font-display text-sm font-semibold text-navy">Hóa đơn</p>
           <p className="text-[11px] text-muted">Số WT-000128 · 15/01</p>
         </div>
-        <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal">Đã thanh toán</span>
+        <span className="rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal">Đã thanh toán</span>
       </div>
       <div className="space-y-1.5 py-3 text-xs">
         <Row k="Ghế B-02, Open Space A" v="1.800.000 ₫" />
@@ -200,7 +200,7 @@ export function MockTenants({ className }: { className?: string }) {
             <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
             <span className="w-16 text-muted">{r.seat}</span>
             <span className="w-10 text-muted tabular-nums">{r.until}</span>
-            <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-semibold', r.tone)}>{r.status}</span>
+            <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-semibold', r.tone)}>{r.status}</span>
           </div>
         ))}
       </div>
@@ -245,7 +245,7 @@ export function MockPriceEditor({ className }: { className?: string }) {
       <p className="mb-2 text-xs font-semibold text-navy">Giá ghế · Open Space A</p>
       <div className="grid grid-cols-2 gap-2">
         {prices.map(([k, v]) => (
-          <div key={k} className="rounded-lg border border-line px-2.5 py-1.5">
+          <div key={k} className="rounded-control border border-line px-2.5 py-1.5">
             <p className="text-[10px] text-muted">{k}</p>
             <p className="text-sm font-semibold tabular-nums">{v} ₫</p>
           </div>

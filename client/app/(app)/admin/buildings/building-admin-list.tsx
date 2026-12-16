@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -69,6 +69,12 @@ export function BuildingAdminList() {
   }, [search]);
 
   const query = { managedOnly: 'true', q: q || undefined, status: status === 'all' ? undefined : status, page, limit: LIMIT };
+  const counts = useQueries({
+    queries: STATUS_TABS.map((t) => {
+      const c = { ...query, status: t.value === 'all' ? undefined : t.value, page: 1, limit: 1 };
+      return { queryKey: queryKeys.buildings.list(c), queryFn: ({ signal }: { signal: AbortSignal }) => catalogApi.listBuildings(c, signal), staleTime: 30_000 };
+    }),
+  });
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.buildings.list(query),
     queryFn: ({ signal }) => catalogApi.listBuildings(query, signal),
@@ -85,7 +91,7 @@ export function BuildingAdminList() {
         actions={isAdmin && <Button onClick={() => setCreateOpen(true)}>Thêm tòa nhà</Button>}
       />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <Tabs value={status} onChange={(value) => go({ status: value })} items={STATUS_TABS} />
+        <Tabs value={status} onChange={(value) => go({ status: value })} items={STATUS_TABS.map((t, i) => ({ ...t, count: counts[i].data?.total }))} />
         <Input
           type="search"
           aria-label="Tìm tòa nhà"
@@ -151,7 +157,7 @@ export function BuildingAdminList() {
           <ul className="space-y-3 md:hidden">
             {data.items.map((b) => (
               <li key={b.id}>
-                <Link href={`/admin/buildings/${b.id}`} className="block space-y-1 rounded-card border border-line bg-white p-4 shadow-card">
+                <Link href={`/admin/buildings/${b.id}`} className="block space-y-1 rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-4">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-semibold text-navy">{b.name}</span>
                     <StatusBadge status={statusView(BUILDING_STATUS, b.status)} />

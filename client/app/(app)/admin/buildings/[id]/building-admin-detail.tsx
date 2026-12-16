@@ -396,7 +396,7 @@ function DeleteCard({ building }: { building: BuildingDetail }) {
   });
 
   return (
-    <Card className="border-danger/20">
+    <Card className="ring-danger/25">
       <CardHeader title="Xóa tòa nhà" />
       <CardBody className="space-y-3 text-sm text-muted">
         <p>

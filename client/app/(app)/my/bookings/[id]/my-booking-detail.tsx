@@ -70,7 +70,7 @@ export function MyBookingDetail() {
         {/* Trên điện thoại khối hành động (đồng hồ giữ chỗ, thanh toán) lên trước bảng chi tiết */}
         <div className="space-y-4 lg:order-2">
           {open && booking.holdExpiresAt && (
-            <Card className="border-amber bg-amber-50">
+            <Card className="bg-amber-50 ring-amber/50">
               <CardBody className="space-y-3">
                 <p className="text-sm font-semibold text-amber-deep">Đang giữ chỗ cho bạn</p>
                 <HoldCountdown holdExpiresAt={booking.holdExpiresAt} onExpire={() => refetch()} className="block text-4xl font-semibold text-ink" />
@@ -97,7 +97,7 @@ export function MyBookingDetail() {
             </Card>
           )}
           {booking.status === 'ACTIVE' && (
-            <Card className="border-teal/40 bg-teal-50">
+            <Card className="bg-teal-50 ring-teal/30">
               <CardBody className="space-y-3">
                 <p className="text-sm font-semibold text-teal">Đã thanh toán, booking đang có hiệu lực.</p>
                 <p className="text-sm text-muted">Muốn dùng tiếp? Gia hạn để giữ đúng chỗ này cho kỳ sau.</p>

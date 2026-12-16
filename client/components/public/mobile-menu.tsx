@@ -29,7 +29,7 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
       </summary>
       <nav
         aria-label="Menu chính"
-        className="absolute right-0 mt-2 w-52 rounded-card border border-line bg-white p-2 shadow-card"
+        className="absolute right-0 mt-2 w-52 rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-2"
         onClick={(event) => {
           if ((event.target as HTMLElement).closest('a') && ref.current) ref.current.open = false;
         }}

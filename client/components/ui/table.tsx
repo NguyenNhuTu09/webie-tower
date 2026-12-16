@@ -3,14 +3,14 @@ import { cn } from '@/lib/cn';
 
 export function Table({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <div className={cn('overflow-x-auto rounded-card border border-line bg-white', className)}>
+    <div className={cn('overflow-x-auto rounded-card bg-white shadow-card ring-1 ring-ink/[0.04]', className)}>
       <table className="w-full border-collapse text-left text-sm">{children}</table>
     </div>
   );
 }
 
 export function THead({ children }: { children: ReactNode }) {
-  return <thead className="border-b border-line bg-subtle text-sm font-medium text-muted">{children}</thead>;
+  return <thead className="border-b border-line text-xs font-medium text-muted">{children}</thead>;
 }
 
 export function TBody({ children }: { children: ReactNode }) {
@@ -22,11 +22,11 @@ export function TR({ className, ...props }: HTMLAttributes<HTMLTableRowElement>)
 }
 
 export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="col" className={cn('whitespace-nowrap px-4 py-3 font-semibold', className)} {...props} />;
+  return <th scope="col" className={cn('whitespace-nowrap px-4 pt-4 pb-3 font-medium first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6', className)} {...props} />;
 }
 
 export function TD({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-4 py-3 align-middle', className)} {...props} />;
+  return <td className={cn('px-4 py-3.5 align-middle first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6', className)} {...props} />;
 }
 
 /** Phân trang theo dạng { page, limit, total } mà backend trả về. */
@@ -45,7 +45,7 @@ export function Pagination({
   const from = total === 0 ? 0 : (page - 1) * limit + 1;
   const to = Math.min(page * limit, total);
   const navButton =
-    'h-8 rounded-md border border-line bg-white px-3 text-sm font-medium text-navy hover:bg-navy-50 disabled:pointer-events-none disabled:opacity-40';
+    'h-9 rounded-lg bg-white px-3.5 text-sm font-medium text-navy shadow-card ring-1 ring-line hover:bg-navy-50 disabled:pointer-events-none disabled:opacity-40';
 
   return (
     <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-3 px-1 py-3 text-sm text-muted">

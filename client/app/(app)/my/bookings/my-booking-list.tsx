@@ -1,9 +1,10 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { HoldCountdown } from '@/components/bookings/hold-countdown';
+import { PlaceCell } from '@/components/bookings/place-cell';
 import {
   buttonClass,
   EmptyState,
@@ -21,7 +22,7 @@ import {
   TR,
 } from '@/components/ui';
 import { bookingsApi, type Booking } from '@/lib/api';
-import { bookingPlace, bookingRange, bookingStatusView, isOpenHold } from '@/lib/booking';
+import { bookingRange, bookingStatusView, isOpenHold } from '@/lib/booking';
 import { formatPeriod } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 
@@ -61,11 +62,19 @@ export function MyBookingList() {
     router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
   }
 
+  // Số booking mỗi tab: một truy vấn nhỏ (limit 1) cho mỗi bộ lọc, chỉ lấy total.
+  const counts = useQueries({
+    queries: FILTERS.map((f) => {
+      const q = { filter: f.value === 'all' ? undefined : f.value, page: 1, limit: 1 };
+      return { queryKey: queryKeys.bookings.mine(q), queryFn: ({ signal }: { signal: AbortSignal }) => bookingsApi.listMyBookings(q, signal), staleTime: 30_000 };
+    }),
+  });
+
   const emptyText = FILTERS.find((f) => f.value === filter)!.empty;
 
   return (
     <div className="space-y-4">
-      <Tabs value={filter} onChange={(value) => go({ filter: value })} items={FILTERS.map(({ value, label }) => ({ value, label }))} />
+      <Tabs value={filter} onChange={(value) => go({ filter: value })} items={FILTERS.map(({ value, label }, i) => ({ value, label, count: counts[i].data?.total }))} />
       {isPending ? (
         <Skeleton className="h-64 w-full rounded-card" />
       ) : isError ? (
@@ -86,7 +95,6 @@ export function MyBookingList() {
             <Table>
               <THead>
                 <tr>
-                  <TH>Mã</TH>
                   <TH>Chỗ</TH>
                   <TH>Thời gian</TH>
                   <TH>Trạng thái</TH>
@@ -98,12 +106,9 @@ export function MyBookingList() {
                   const range = bookingRange(booking);
                   return (
                     <TR key={booking.id} className="cursor-pointer" onClick={() => router.push(`/my/bookings/${booking.id}`)}>
-                      <TD>
-                        <Link href={`/my/bookings/${booking.id}`} className="font-semibold text-navy hover:underline" onClick={(e) => e.stopPropagation()}>
-                          #{booking.id}
-                        </Link>
+                      <TD className="max-w-sm">
+                        <PlaceCell booking={booking} />
                       </TD>
-                      <TD className="max-w-xs text-muted">{bookingPlace(booking)}</TD>
                       <TD className="whitespace-nowrap">
                         {range.text}
                         <span className="block text-xs text-muted">{formatPeriod(booking.periodUnit, booking.periodCount)}</span>
@@ -125,17 +130,14 @@ export function MyBookingList() {
               const range = bookingRange(booking);
               return (
                 <li key={booking.id}>
-                  <Link href={`/my/bookings/${booking.id}`} className="block space-y-2 rounded-card border border-line bg-white p-4 shadow-card">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-navy">#{booking.id}</span>
+                  <Link href={`/my/bookings/${booking.id}`} className="block rounded-card bg-white p-4 shadow-card ring-1 ring-ink/[0.04]">
+                    <div className="flex items-start justify-between gap-3">
+                      <PlaceCell booking={booking} />
                       <StatusCell booking={booking} onExpire={() => refetch()} />
                     </div>
-                    <p className="text-sm text-muted">{bookingPlace(booking)}</p>
-                    <div className="flex items-end justify-between gap-2 text-sm">
-                      <span>
-                        {range.text}
-                      </span>
-                      <PriceTag amount={booking.totalAmount} />
+                    <div className="mt-3 flex items-end justify-between gap-2 border-t border-line pt-3 text-sm">
+                      <span>{range.text}</span>
+                      <PriceTag amount={booking.totalAmount} className="font-semibold" />
                     </div>
                   </Link>
                 </li>

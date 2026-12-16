@@ -1,6 +1,6 @@
 'use client';
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
@@ -78,6 +78,13 @@ export function BookingAdminList() {
     queryFn: ({ signal }) => adminApi.listBookings(query, signal),
     placeholderData: keepPreviousData,
   });
+  // Số booking mỗi trạng thái với cùng bộ lọc (limit 1, chỉ lấy total) để hiện ô đếm trên tab.
+  const counts = useQueries({
+    queries: STATUS_TABS.map((t) => {
+      const q = { ...query, status: t.value === 'all' ? undefined : t.value, page: 1, limit: 1 };
+      return { queryKey: queryKeys.bookings.staff(q), queryFn: ({ signal }: { signal: AbortSignal }) => adminApi.listBookings(q, signal), staleTime: 30_000 };
+    }),
+  });
   const buildings = useQuery({
     queryKey: queryKeys.buildings.list(BUILDINGS_QUERY),
     queryFn: ({ signal }) => catalogApi.listBuildings(BUILDINGS_QUERY, signal),
@@ -95,9 +102,10 @@ export function BookingAdminList() {
     <>
       <PageHeader
         title="Booking"
+        count={data?.total}
         description={isAdmin ? 'Mọi booking trong hệ thống, mới nhất trước.' : 'Booking trong các tòa bạn quản lý, mới nhất trước.'}
       />
-      <Tabs value={status} onChange={(value) => go({ status: value })} items={STATUS_TABS} className="mb-4" />
+      <Tabs value={status} onChange={(value) => go({ status: value })} items={STATUS_TABS.map((t, i) => ({ ...t, count: counts[i].data?.total }))} className="mb-4" />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_10rem_10rem_auto] lg:items-end">
         <Field label="Tìm khách" className="col-span-2 lg:col-span-1">
           {(props) => (

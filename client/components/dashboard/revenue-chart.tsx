@@ -81,7 +81,7 @@ function RevenueTooltip({ active, payload }: TooltipContentProps<ValueType, Name
   if (!active || !payload?.length) return null;
   const point = payload[0].payload as Point;
   return (
-    <div className="rounded-lg border border-line bg-white px-3 py-2 text-sm shadow-card">
+    <div className="rounded-control border border-line bg-white px-3 py-2 text-sm shadow-card">
       <p className="text-muted">{periodLongLabel(point.period)}</p>
       <p className="font-semibold text-ink tabular-nums">{formatVnd(point.collected)}</p>
       <p className="text-xs text-muted">{point.paymentCount} lần thanh toán</p>

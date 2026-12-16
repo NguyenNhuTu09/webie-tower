@@ -162,7 +162,7 @@ export function UserAdminList() {
           <ul className="space-y-3 md:hidden">
             {data.items.map((u) => (
               <li key={u.id}>
-                <Link href={href(u.id)} className="block space-y-1 rounded-card border border-line bg-white p-4 shadow-card">
+                <Link href={href(u.id)} className="block space-y-1 rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-4">
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-semibold text-navy">{u.fullName}</span>
                     <StatusBadge status={statusView(USER_STATUS, u.status)} />

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Floor, PlanImage } from '@/lib/api';
+import { CodeTile } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { FacadeMap } from './facade-map';
 
@@ -52,7 +53,7 @@ export function FacadeExplorer({
       <div>
         <h2 className="mb-1 text-xl font-semibold text-navy">{title}</h2>
         <p className="mb-4 text-sm text-muted">Bấm vào một tầng trên ảnh hoặc trong danh sách để xem sơ đồ và chọn chỗ.</p>
-        <ol className="divide-y divide-line rounded-card border border-line bg-white">
+        <ol className="space-y-2">
           {top.map((floor) => (
             <li key={floor.id}>
               <Link
@@ -66,16 +67,24 @@ export function FacadeExplorer({
                 onMouseLeave={() => setHovered(null)}
                 onFocus={() => setHovered(floor.id)}
                 onBlur={() => setHovered(null)}
-                className={cn('flex items-center gap-4 px-4 py-3 transition-colors', hovered === floor.id ? 'bg-amber-50' : 'hover:bg-subtle')}
+                className={cn(
+                  'flex items-center gap-4 rounded-card p-3 pr-5 shadow-card ring-1 transition-[box-shadow,background-color]',
+                  hovered === floor.id ? 'bg-amber-50 ring-amber/50' : 'bg-white ring-ink/[0.04] hover:shadow-raised',
+                )}
               >
-                <span className="w-10 shrink-0 font-display text-lg font-semibold text-navy tabular-nums">
+                <CodeTile size="lg" tone={hovered === floor.id ? 'solid' : floor.isBookable ? 'navy' : 'muted'}>
                   {floor.floorNumber < 0 ? `B${-floor.floorNumber}` : floor.floorNumber}
-                </span>
+                </CodeTile>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-ink">{floor.name}</span>
                   {floor.description && <span className="block truncate text-sm text-muted">{floor.description}</span>}
                 </span>
-                <span className={cn('shrink-0 text-right text-sm', floor.isBookable && floor.availableSeatCount > 0 ? 'font-semibold text-teal' : 'text-muted')}>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-md px-2 py-1 text-xs font-semibold leading-none',
+                    !floor.isBookable ? 'bg-subtle text-muted' : floor.seatCount > 0 && floor.availableSeatCount > 0 ? 'bg-teal-50 text-teal' : 'bg-navy-50 text-navy',
+                  )}
+                >
                   {!floor.isBookable ? 'Chỉ xem' : floor.seatCount > 0 ? `${floor.availableSeatCount}/${floor.seatCount} ghế trống` : `${floor.roomCount} phòng`}
                 </span>
               </Link>

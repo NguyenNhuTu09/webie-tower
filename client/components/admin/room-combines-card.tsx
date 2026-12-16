@@ -84,7 +84,7 @@ export function RoomCombinesCard({ room, canManage }: { room: RoomDetail; canMan
               {others.map((r) => {
                 const isHall = r.combines.length > 0;
                 return (
-                  <label key={r.id} className="flex items-center gap-3 rounded-lg border border-line px-3 py-2">
+                  <label key={r.id} className="flex items-center gap-3 rounded-control border border-line px-3 py-2">
                     <input
                       type="checkbox"
                       className="size-4 accent-navy"
