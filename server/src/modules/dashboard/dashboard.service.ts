@@ -37,10 +37,12 @@ export interface DashboardSummary {
     occupancyRateInRange: number;
   };
   revenue: {
-    /** Tiền đã thu (thanh toán SUCCESS) trong khoảng, VND. */
+    /** Tiền thuê đã thu (thanh toán SUCCESS, không tính cọc) trong khoảng, VND. */
     collected: number;
-    /** Tiền đã hoàn trong khoảng (thanh toán REFUNDED), VND. */
+    /** Tiền thuê đã hoàn trong khoảng (thanh toán REFUNDED, không tính cọc), VND. */
     refunded: number;
+    /** Tiền cọc thu kèm các thanh toán SUCCESS trong khoảng (không phải doanh thu), VND. */
+    deposits: number;
     paymentCount: number;
   };
   /** Booking tạo trong khoảng, theo trạng thái hiện tại. */
@@ -142,8 +144,9 @@ export class DashboardService {
     const [moneyRow] = await this.dataSource.query<
       Array<Record<string, unknown>>
     >(
-      `SELECT COALESCE(SUM(IF(p.status = 'SUCCESS', p.amount, 0)), 0) AS collected,
-              COALESCE(SUM(IF(p.status = 'REFUNDED', p.amount, 0)), 0) AS refunded,
+      `SELECT COALESCE(SUM(IF(p.status = 'SUCCESS', p.amount - b.deposit_amount, 0)), 0) AS collected,
+              COALESCE(SUM(IF(p.status = 'REFUNDED', p.amount - b.deposit_amount, 0)), 0) AS refunded,
+              COALESCE(SUM(IF(p.status = 'SUCCESS', b.deposit_amount, 0)), 0) AS deposits,
               SUM(p.status = 'SUCCESS') AS paymentCount
          ${paymentScope}`,
       [range.startAt, range.endAt, ...filter.params],
@@ -203,6 +206,7 @@ export class DashboardService {
       revenue: {
         collected: Number(moneyRow.collected),
         refunded: Number(moneyRow.refunded),
+        deposits: Number(moneyRow.deposits ?? 0),
         paymentCount: Number(moneyRow.paymentCount ?? 0),
       },
       bookingsByStatus,
@@ -241,7 +245,7 @@ export class DashboardService {
       const filter = scope.sql('bd');
       rows = await this.dataSource.query(
         `SELECT DATE_FORMAT(DATE_ADD(p.paid_at, INTERVAL 7 HOUR), '${format}') AS period,
-                SUM(p.amount) AS collected, COUNT(*) AS paymentCount
+                SUM(p.amount - b.deposit_amount) AS collected, COUNT(*) AS paymentCount
            FROM payments p
            JOIN bookings b ON b.id = p.booking_id
            JOIN rooms r ON r.id = b.room_id
@@ -369,7 +373,7 @@ const EMPTY_SUMMARY = {
     occupancyRateNow: 0,
     occupancyRateInRange: 0,
   },
-  revenue: { collected: 0, refunded: 0, paymentCount: 0 },
+  revenue: { collected: 0, refunded: 0, deposits: 0, paymentCount: 0 },
   bookingsByStatus: {
     HOLD: 0,
     PENDING_PAYMENT: 0,

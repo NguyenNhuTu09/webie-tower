@@ -46,7 +46,12 @@ export interface InvoiceResponse {
   id: number;
   invoiceNo: string;
   bookingId: number;
+  /** Tổng đã thu: tiền thuê + cọc. */
   amount: number;
+  /** Tiền thuê (amount - depositAmount). */
+  rentAmount: number;
+  /** Tiền cọc, hoàn lại khi kết thúc hợp đồng; 0 khi không cọc. */
+  depositAmount: number;
   issuedAt: Date;
 }
 
@@ -155,7 +160,8 @@ export class PaymentsService {
               provider: this.provider.name,
               orderCode: newOrderCode(),
               providerTxnId: null,
-              amount: Number(booking.totalAmount),
+              // Tiền thuê + cọc (nếu có) trả trong một lần.
+              amount: Number(booking.totalAmount) + Number(booking.depositAmount),
               status: PaymentStatus.PENDING,
               checkoutUrl: null,
               paidAt: null,
@@ -286,6 +292,14 @@ export class PaymentsService {
           },
           updatedAt: new Date(),
         });
+        // Hoàn cả lần thanh toán của booking đã hủy là hoàn luôn tiền cọc nằm trong đó.
+        if (booking.status === BookingStatus.CANCELLED && Number(booking.depositAmount) > 0 && !booking.depositRefundedAt) {
+          await manager.getRepository(Booking).update(booking.id, {
+            depositRefundedAt: new Date(),
+            depositRefundNote: 'Hoàn cùng tiền thuê khi hủy booking',
+            updatedAt: new Date(),
+          });
+        }
         return payment.bookingId;
       },
     );
@@ -309,6 +323,8 @@ export class PaymentsService {
       invoiceNo: invoice.invoiceNo,
       bookingId: invoice.bookingId,
       amount: Number(invoice.amount),
+      rentAmount: Number(invoice.amount) - Number(invoice.depositAmount),
+      depositAmount: Number(invoice.depositAmount),
       issuedAt: invoice.issuedAt,
     };
   }
@@ -420,7 +436,8 @@ export class PaymentsService {
       manager.getRepository(Invoice).create({
         bookingId: booking.id,
         invoiceNo: invoiceNumber(booking.id, now),
-        amount: Number(booking.totalAmount),
+        amount: Number(booking.totalAmount) + Number(booking.depositAmount),
+        depositAmount: Number(booking.depositAmount),
         issuedAt: now,
       }),
     );

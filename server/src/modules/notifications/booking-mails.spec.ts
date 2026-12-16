@@ -16,6 +16,7 @@ const data = {
   startAt: new Date('2026-11-30T17:00:00Z'),
   endAt: new Date('2026-12-31T17:00:00Z'),
   totalAmount: 1_800_000,
+  depositAmount: 0,
   invoiceNo: 'INV-2026-000007',
 };
 
@@ -37,6 +38,12 @@ describe('booking mails', () => {
     expect(html).toContain('INV-2026-000007');
     expect(html).toContain('ghế A-01');
     expect(html).not.toContain('<script>');
+  });
+
+  it('lists the deposit only when there is one', () => {
+    expect(String(confirmationMail(data).html)).not.toContain('Tiền cọc');
+    const html = String(confirmationMail({ ...data, depositAmount: 1_800_000 }).html);
+    expect(html).toMatch(/Tiền cọc: 1\.800\.000 ₫/);
   });
 
   it('names the end date in the reminder subject', () => {

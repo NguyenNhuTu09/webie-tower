@@ -142,6 +142,12 @@ export const cancelBookingSchema = z.object({
 });
 export type CancelBooking = z.infer<typeof cancelBookingSchema>;
 
+export const refundDepositSchema = z.object({
+  /** vd. "Khấu trừ 500.000đ sửa bàn", "Chuyển khoản VCB 16/12". */
+  note: z.string().trim().min(1).max(255).optional(),
+});
+export type RefundDeposit = z.infer<typeof refundDepositSchema>;
+
 export const renewBookingSchema = z
   .object({
     /** Bỏ trống: giữ đơn vị của booking cũ. */

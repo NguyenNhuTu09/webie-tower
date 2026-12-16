@@ -11,6 +11,8 @@ export interface BookingMailData {
   startAt: Date;
   endAt: Date;
   totalAmount: number;
+  /** Tiền cọc trả cùng booking; 0 khi không cọc. */
+  depositAmount: number;
   invoiceNo: string | null;
 }
 
@@ -59,7 +61,10 @@ export function confirmationMail(data: BookingMailData) {
       <ul>
         <li>Chỗ: ${placeText(data)}</li>
         <li>Thời gian: ${periodText(data.startAt, data.endAt)}</li>
-        <li>Số tiền: ${moneyFormat.format(data.totalAmount)} ₫</li>
+        <li>Tiền thuê: ${moneyFormat.format(data.totalAmount)} ₫</li>
+        ${data.depositAmount > 0
+          ? html`<li>Tiền cọc: ${moneyFormat.format(data.depositAmount)} ₫ (hoàn lại khi kết thúc hợp đồng)</li>`
+          : ''}
         ${data.invoiceNo ? html`<li>Hóa đơn: ${data.invoiceNo}</li>` : ''}
       </ul>
       <p>Cảm ơn bạn đã sử dụng Webie Tower.</p>`,

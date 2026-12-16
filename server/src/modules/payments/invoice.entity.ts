@@ -24,8 +24,13 @@ export class Invoice {
   @Column({ name: 'invoice_no', length: 32, unique: true })
   invoiceNo: string;
 
+  /** Tổng đã thu: tiền thuê + tiền cọc. */
   @Column({ type: 'bigint', unsigned: true })
   amount: number;
+
+  /** Phần tiền cọc trong amount (hoàn lại khi kết thúc hợp đồng, không phải doanh thu). */
+  @Column({ name: 'deposit_amount', type: 'bigint', unsigned: true, default: 0 })
+  depositAmount: number;
 
   @Column({ name: 'issued_at', type: 'datetime', precision: 3 })
   issuedAt: Date;

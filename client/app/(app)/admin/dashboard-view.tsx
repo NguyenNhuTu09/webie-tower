@@ -161,13 +161,15 @@ function SummaryTiles({ query }: { query: { data?: DashboardSummary; isPending: 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
-        label="Đã thu trong kỳ"
+        label="Tiền thuê đã thu trong kỳ"
         value={formatVnd(s.revenue.collected)}
-        hint={
-          s.revenue.refunded > 0
-            ? `${s.revenue.paymentCount} lần thanh toán · đã hoàn ${formatVnd(s.revenue.refunded)}`
-            : `${s.revenue.paymentCount} lần thanh toán`
-        }
+        hint={[
+          `${s.revenue.paymentCount} lần thanh toán`,
+          s.revenue.refunded > 0 && `đã hoàn ${formatVnd(s.revenue.refunded)}`,
+          s.revenue.deposits > 0 && `cọc giữ thêm ${formatVnd(s.revenue.deposits)}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       />
       <StatCard
         label="Ghế đang có người"

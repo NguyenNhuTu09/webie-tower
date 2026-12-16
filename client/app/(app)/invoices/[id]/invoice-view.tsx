@@ -109,8 +109,19 @@ export function InvoiceView() {
                 <span className="text-muted">{perPeriod(b.periodUnit)}</span>
               </td>
               <td className="whitespace-nowrap py-4 text-right">{formatPeriod(b.periodUnit, b.periodCount)}</td>
-              <td className="whitespace-nowrap py-4 text-right">{formatVnd(b.totalAmount)}</td>
+              <td className="whitespace-nowrap py-4 text-right">{formatVnd(inv.rentAmount)}</td>
             </tr>
+            {inv.depositAmount > 0 && (
+              <tr className="border-b border-line align-top">
+                <td className="py-4 pr-4">
+                  <p className="font-medium text-ink">Tiền cọc</p>
+                  <p className="text-muted">Hoàn lại khi kết thúc hợp đồng, không phải doanh thu</p>
+                </td>
+                <td className="py-4" />
+                <td className="py-4" />
+                <td className="whitespace-nowrap py-4 text-right">{formatVnd(inv.depositAmount)}</td>
+              </tr>
+            )}
           </tbody>
         </table>
 

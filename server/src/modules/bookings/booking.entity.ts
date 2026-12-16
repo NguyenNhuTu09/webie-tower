@@ -99,6 +99,21 @@ export class Booking extends TimestampedEntity {
   @Column({ name: 'total_amount', type: 'bigint', unsigned: true })
   totalAmount: number;
 
+  /**
+   * Tiền cọc chốt lúc đặt (VND), trả cùng tiền thuê; 0 = không cọc (thuê ngắn hạn, gia hạn).
+   * Số tiền phải trả = totalAmount + depositAmount.
+   */
+  @Column({ name: 'deposit_amount', type: 'bigint', unsigned: true, default: 0 })
+  depositAmount: number;
+
+  /** Staff đã hoàn cọc cho khách (sau khi hợp đồng kết thúc). */
+  @Column({ name: 'deposit_refunded_at', type: 'datetime', precision: 3, nullable: true })
+  depositRefundedAt: Date | null;
+
+  /** Ghi chú khi hoàn cọc, vd. khấu trừ hư hỏng. */
+  @Column({ name: 'deposit_refund_note', type: 'varchar', length: 255, nullable: true })
+  depositRefundNote: string | null;
+
   @Column({ type: 'enum', enum: BookingStatus, default: BookingStatus.HOLD })
   status: BookingStatus;
 

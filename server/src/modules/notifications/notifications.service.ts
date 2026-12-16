@@ -110,7 +110,7 @@ export class NotificationsService {
     const [row] = await this.dataSource.query<Array<Record<string, unknown>>>(
       `SELECT b.id, u.email, u.full_name AS fullName, bd.name AS buildingName, r.name AS roomName,
               s.code AS seatCode, b.start_at AS startAt, b.end_at AS endAt, b.total_amount AS totalAmount,
-              i.invoice_no AS invoiceNo
+              b.deposit_amount AS depositAmount, i.invoice_no AS invoiceNo
          FROM bookings b
          JOIN users u ON u.id = b.user_id
          JOIN rooms r ON r.id = b.room_id
@@ -131,6 +131,7 @@ export class NotificationsService {
       startAt: row.startAt as Date,
       endAt: row.endAt as Date,
       totalAmount: Number(row.totalAmount),
+      depositAmount: Number(row.depositAmount ?? 0),
       invoiceNo: (row.invoiceNo as string | null) ?? null,
     };
   }

@@ -33,7 +33,7 @@ import {
   vnToday,
   type BookingWindow,
 } from './booking-period.js';
-import { unitPriceFor } from './booking-pricing.js';
+import { depositFor, unitPriceFor } from './booking-pricing.js';
 import {
   MyBookingsFilter,
   type RenewBooking,
@@ -64,6 +64,10 @@ export interface QuoteResponse {
   endAt: Date;
   unitPrice: number;
   totalAmount: number;
+  /** Tiền cọc (thuê theo tháng / năm), hoàn lại khi kết thúc hợp đồng; 0 khi không cọc. */
+  depositAmount: number;
+  /** Số tiền phải trả khi thanh toán: tiền thuê + cọc. */
+  payableAmount: number;
   /** Chỗ còn trống trong cả khoảng thời gian tại lúc báo giá (chưa giữ chỗ). */
   available: boolean;
 }
@@ -144,6 +148,13 @@ export interface BookingResponse {
   endAt: Date;
   unitPrice: number;
   totalAmount: number;
+  /** Tiền cọc chốt lúc đặt; 0 khi không cọc. */
+  depositAmount: number;
+  /** Số tiền thanh toán: tiền thuê + cọc. */
+  payableAmount: number;
+  /** Staff đã hoàn cọc lúc nào; null khi chưa hoàn hoặc không có cọc. */
+  depositRefundedAt: Date | null;
+  depositRefundNote: string | null;
   status: BookingStatus;
   /** HOLD / PENDING_PAYMENT đã quá hạn giữ chỗ: coi như đã nhả chỗ, kể cả khi job dọn dẹp chưa chạy. */
   holdExpired: boolean;
@@ -160,11 +171,12 @@ interface RenewalOptions {
   verify: (manager: EntityManager) => Promise<void>;
 }
 
-/** Chỗ cần đặt sau khi đã kiểm tra: phòng, ghế, giá một kỳ. */
+/** Chỗ cần đặt sau khi đã kiểm tra: phòng, ghế, giá một kỳ, tiền cọc. */
 interface ResolvedTarget {
   roomId: number;
   seatId: number | null;
   unitPrice: number;
+  depositAmount: number;
 }
 
 const OPEN_STATUSES = [BookingStatus.HOLD, BookingStatus.PENDING_PAYMENT];
@@ -405,6 +417,10 @@ export class BookingsService {
             periodCount: input.periodCount,
             unitPrice: target.unitPrice,
             totalAmount: target.unitPrice * input.periodCount,
+            // Gia hạn dùng tiếp tiền cọc của hợp đồng cũ.
+            depositAmount: renewal ? 0 : target.depositAmount,
+            depositRefundedAt: null,
+            depositRefundNote: null,
             status: BookingStatus.HOLD,
             holdExpiresAt,
             renewedFromId: renewal?.renewedFromId ?? null,
@@ -721,6 +737,52 @@ export class BookingsService {
     return this.getRow(id, now);
   }
 
+  /**
+   * Staff (Admin, Manager của tòa) ghi nhận đã hoàn cọc: chỉ khi booking có cọc đã thu,
+   * hợp đồng đã kết thúc (EXPIRED) hoặc bị hủy, và chưa hoàn.
+   */
+  async refundDeposit(
+    viewer: User,
+    id: number,
+    note: string | undefined,
+    now = new Date(),
+  ): Promise<BookingResponse> {
+    await this.dataSource.transaction('READ COMMITTED', async (manager) => {
+      const access = await this.loadAccess(manager, id, true);
+      if (
+        !access ||
+        !canManageBuilding(viewer, { managerId: access.managerId, status: BuildingStatus.ACTIVE })
+      ) {
+        throw new NotFoundException('Không tìm thấy booking');
+      }
+      const booking = await manager.getRepository(Booking).findOneByOrFail({ id });
+      if (booking.depositRefundedAt) {
+        throw new AppException(HttpStatus.CONFLICT, 'DEPOSIT_ALREADY_REFUNDED', 'Đã ghi nhận hoàn cọc cho booking này');
+      }
+      const [{ paid }] = await manager.query<Array<{ paid: string | number }>>(
+        `SELECT COUNT(*) AS paid FROM payments WHERE booking_id = ? AND status = 'SUCCESS'`,
+        [id],
+      );
+      if (
+        Number(booking.depositAmount) === 0 ||
+        Number(paid) === 0 ||
+        (booking.status !== BookingStatus.EXPIRED && booking.status !== BookingStatus.CANCELLED)
+      ) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'DEPOSIT_NOT_REFUNDABLE',
+          'Chỉ hoàn cọc được cho booking có cọc đã thanh toán, khi hợp đồng đã kết thúc hoặc bị hủy',
+        );
+      }
+      await manager.getRepository(Booking).update(id, {
+        depositRefundedAt: now,
+        depositRefundNote: note ?? null,
+        updatedAt: now,
+      });
+    });
+    return this.getRow(id, now);
+  }
+
   private windowFor(input: BookingRequest, now: Date): BookingWindow {
     const today = vnToday(now);
     if (input.startDate < today) {
@@ -807,7 +869,8 @@ export class BookingsService {
       seatId = Number(seat.id);
     }
 
-    const unitPrice = unitPriceFor(readPrices(prices), input.periodUnit);
+    const priceColumns = readPrices(prices);
+    const unitPrice = unitPriceFor(priceColumns, input.periodUnit);
     if (unitPrice === null) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -815,7 +878,12 @@ export class BookingsService {
         `Chỗ này không cho thuê theo ${PERIOD_LABEL[input.periodUnit]}`,
       );
     }
-    return { roomId: input.roomId, seatId, unitPrice };
+    return {
+      roomId: input.roomId,
+      seatId,
+      unitPrice,
+      depositAmount: depositFor(priceColumns, input.periodUnit, unitPrice, env().DEPOSIT_MONTHS),
+    };
   }
 
   /**
@@ -900,6 +968,7 @@ export class BookingsService {
               r.id AS roomId, r.name AS roomName, s.id AS seatId, s.code AS seatCode,
               b.period_unit AS periodUnit, b.period_count AS periodCount,
               b.start_at AS startAt, b.end_at AS endAt, b.unit_price AS unitPrice, b.total_amount AS totalAmount,
+              b.deposit_amount AS depositAmount, b.deposit_refunded_at AS depositRefundedAt, b.deposit_refund_note AS depositRefundNote,
               b.status, b.hold_expires_at AS holdExpiresAt, b.renewed_from_id AS renewedFromId,
               b.cancelled_at AS cancelledAt, b.cancel_reason AS cancelReason, b.created_at AS createdAt
          FROM bookings b
@@ -973,6 +1042,8 @@ function toQuote(
     endAt: window.endAt,
     unitPrice: target.unitPrice,
     totalAmount: target.unitPrice * input.periodCount,
+    depositAmount: target.depositAmount,
+    payableAmount: target.unitPrice * input.periodCount + target.depositAmount,
     available,
   };
 }
@@ -1005,6 +1076,10 @@ function toBookingResponse(
     endAt: row.endAt as Date,
     unitPrice: Number(row.unitPrice),
     totalAmount: Number(row.totalAmount),
+    depositAmount: Number(row.depositAmount ?? 0),
+    payableAmount: Number(row.totalAmount) + Number(row.depositAmount ?? 0),
+    depositRefundedAt: (row.depositRefundedAt as Date | null) ?? null,
+    depositRefundNote: (row.depositRefundNote as string | null) ?? null,
     status,
     holdExpired:
       OPEN_STATUSES.includes(status) &&

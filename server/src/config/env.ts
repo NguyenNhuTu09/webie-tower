@@ -31,6 +31,8 @@ const envSchema = z.object({
     .default('14d'),
 
   BOOKING_HOLD_MINUTES: z.coerce.number().int().min(1).max(120).default(10),
+  /** Số tháng tiền thuê thu làm cọc cho booking theo tháng / năm; 0 = không thu cọc. */
+  DEPOSIT_MONTHS: z.coerce.number().int().min(0).max(12).default(1),
 
   // Cổng thanh toán. Hiện chỉ có MOCK (giả lập); PAYOS / VNPAY sẽ thêm sau, đặt trước thì tạm dùng MOCK.
   PAYMENT_PROVIDER: z

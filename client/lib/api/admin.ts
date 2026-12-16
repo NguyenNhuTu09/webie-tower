@@ -103,6 +103,11 @@ export function markRefunded(paymentId: number, note?: string): Promise<Payment>
   return api<Payment>(`/payments/${paymentId}/mark-refunded`, { method: 'POST', body: note ? { note } : {} });
 }
 
+/** POST /bookings/:id/deposit-refund: ghi nhận đã hoàn cọc (booking đã kết thúc hoặc bị hủy) */
+export function refundDeposit(bookingId: number, note?: string): Promise<Booking> {
+  return api<Booking>(`/bookings/${bookingId}/deposit-refund`, { method: 'POST', body: note ? { note } : {} });
+}
+
 /** GET /users/:id (Admin) */
 export function getUser(id: number, signal?: AbortSignal): Promise<UserDetail> {
   return api<UserDetail>(`/users/${id}`, { signal });

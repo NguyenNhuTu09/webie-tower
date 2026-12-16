@@ -238,6 +238,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookings/{id}/deposit-refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi nhận đã hoàn tiền cọc (Admin; Manager trong tòa của mình)
+         * @description Booking phải có cọc đã thanh toán và đã kết thúc (EXPIRED) hoặc bị hủy. Hoàn cả lần thanh toán của booking đã hủy (POST /payments/:id/mark-refunded) thì cọc được ghi nhận hoàn luôn.
+         */
+        post: operations["BookingsController_refundDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/floors/{floorId}/rooms": {
         parameters: {
             query?: never;
@@ -1160,6 +1180,39 @@ export interface operations {
                 content?: never;
             };
             /** @description BOOKING_NOT_CANCELLABLE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BookingsController_refundDeposit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Không có, hoặc không có quyền */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description DEPOSIT_NOT_REFUNDABLE, DEPOSIT_ALREADY_REFUNDED */
             409: {
                 headers: {
                     [name: string]: unknown;
