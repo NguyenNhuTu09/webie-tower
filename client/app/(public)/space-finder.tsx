@@ -138,11 +138,11 @@ export function SpaceFinder() {
   const endDate = availability.find((q) => q.data)?.data?.to;
 
   return (
-    <div className="rounded-card border border-line bg-white shadow-card">
+    <div className="rounded-card bg-white shadow-card ring-1 ring-ink/[0.04]">
       <form className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5" onSubmit={(e) => e.preventDefault()}>
         <fieldset className="sm:col-span-2">
           <legend className="mb-1.5 text-sm font-medium text-ink">Bạn cần</legend>
-          <div className="inline-flex rounded-lg border border-line p-1">
+          <div className="inline-flex rounded-control border border-line p-1">
             {(
               [
                 ['seat', 'Một ghế'],

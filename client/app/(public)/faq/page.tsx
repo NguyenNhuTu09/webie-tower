@@ -28,14 +28,14 @@ export default function FaqPage() {
           <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-1 [scrollbar-width:none]">
             {FAQ_GROUPS.map((g) => (
               <li key={g.id} className="shrink-0">
-                <a href={`#${g.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-navy hover:border-navy-200 lg:border-transparent lg:bg-transparent lg:hover:bg-navy-50">
+                <a href={`#${g.id}`} className="flex items-center justify-between gap-3 rounded-control border border-line bg-white px-3 py-2 text-sm font-medium text-navy hover:border-navy-200 lg:border-transparent lg:bg-transparent lg:hover:bg-navy-50">
                   {g.title}
                   <span className="text-xs text-muted tabular-nums">{g.items.length}</span>
                 </a>
               </li>
             ))}
           </ul>
-          <div className="mt-6 hidden rounded-card border border-line bg-white p-4 lg:block">
+          <div className="mt-6 hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-4 lg:block">
             <p className="font-display font-semibold text-navy">Cần hỏi trực tiếp?</p>
             <a href={`tel:${WEBIE.hotline.tel}`} className="mt-1 block font-display text-lg font-semibold text-ink hover:underline">
               {WEBIE.hotline.display}

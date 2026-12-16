@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorState,
   PriceTag,
+  Segmented,
   Skeleton,
   StatusBadge,
 } from '@/components/ui';
@@ -228,23 +229,16 @@ function RoomBooking({ room }: { room: RoomDetail }) {
 }
 
 function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (mode: Mode) => void }) {
-  const option = (value: Mode, label: string) => (
-    <button
-      type="button"
-      aria-pressed={mode === value}
-      onClick={() => onChange(value)}
-      className={cn(
-        'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-        mode === value ? 'bg-navy text-white' : 'text-navy hover:bg-navy-50',
-      )}
-    >
-      {label}
-    </button>
-  );
   return (
-    <div className="flex rounded-lg border border-line bg-white p-0.5">
-      {option('seat', 'Một ghế')}
-      {option('room', 'Nguyên phòng')}
-    </div>
+    <Segmented
+      label="Cách thuê"
+      size="sm"
+      value={mode}
+      onChange={onChange}
+      options={[
+        { value: 'seat', label: 'Một ghế' },
+        { value: 'room', label: 'Nguyên phòng' },
+      ]}
+    />
   );
 }

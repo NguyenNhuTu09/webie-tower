@@ -39,8 +39,15 @@
   --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-noto-serif), ui-serif, Georgia, serif;
 
-  --radius-card: 0.875rem;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  /*
+   * Khối giao diện (theo mẫu tham khảo 2026-12-16): thẻ trắng không viền đậm, bo 16px, bóng mềm và rộng
+   * trên nền xám ấm; ô/nút bo 12px; ô mã nhỏ (số tầng, mã booking) bo 10px.
+   */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --radius-tile: 0.625rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.03), 0 6px 20px -8px rgb(15 23 42 / 0.1);
+  --shadow-raised: 0 2px 4px rgb(15 23 42 / 0.04), 0 16px 32px -12px rgb(15 23 42 / 0.16);
 }
 
 @layer base {

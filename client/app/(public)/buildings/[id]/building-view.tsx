@@ -150,7 +150,7 @@ function RoomCard({ room }: { room: Room }) {
   return (
     <Link
       href={`/rooms/${room.id}`}
-      className="group flex flex-col gap-4 rounded-card border border-line bg-white p-5 shadow-card transition-shadow hover:shadow-lg"
+      className="group flex flex-col gap-4 rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-5 transition-shadow hover:shadow-raised"
     >
       <div className="flex items-start justify-between gap-3">
         <div>

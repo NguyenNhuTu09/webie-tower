@@ -133,7 +133,7 @@ export function ClosingCta({
         <div className="grid gap-4 sm:grid-cols-2">
           {links.map((link, i) => (
             <Reveal key={link.href} delay={i * 100}>
-              <Link href={link.href} className="group flex h-full flex-col rounded-card border border-line bg-white p-6 transition-colors hover:border-navy-200">
+              <Link href={link.href} className="group flex h-full flex-col rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-6 transition-colors hover:ring-navy-200">
                 <span className="font-display text-lg font-semibold text-navy">{link.title}</span>
                 <span className="mt-2 flex-1 text-sm text-muted">{link.text}</span>
                 <span className="mt-5 text-sm font-semibold text-teal group-hover:underline">{link.cta} →</span>

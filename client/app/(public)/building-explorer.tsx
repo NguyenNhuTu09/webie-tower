@@ -203,7 +203,7 @@ function FloorPanel({ floor, buildingName }: { floor: Floor; buildingName: strin
   const freeCount = cells.filter((c) => c.state === 'AVAILABLE').length;
 
   return (
-    <div className="min-w-0 rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
+    <div className="min-w-0 rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted">{buildingName}, hôm nay</p>

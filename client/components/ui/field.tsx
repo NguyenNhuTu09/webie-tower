@@ -2,7 +2,7 @@ import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttribu
 import { cn } from '@/lib/cn';
 
 export const CONTROL =
-  'w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 ' +
+  'w-full rounded-control border border-line bg-white px-3.5 text-sm text-ink placeholder:text-muted/70 ' +
   'transition-colors hover:border-navy-200 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/15 ' +
   'disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted ' +
   'aria-invalid:border-danger aria-invalid:focus:ring-danger/15';

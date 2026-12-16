@@ -18,7 +18,7 @@ export function FloorStack({
 }) {
   const ordered = [...floors].sort((a, b) => b.floorNumber - a.floorNumber);
   return (
-    <div className={cn('rounded-card border border-line bg-white p-4', className)}>
+    <div className={cn('rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-4', className)}>
       <p className="mb-3 text-sm font-medium text-ink">Ghế trống theo tầng</p>
       <ol className="space-y-1.5">
         {ordered.map((floor) => {

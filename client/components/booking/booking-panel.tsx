@@ -144,7 +144,7 @@ export function BookingPanel({
         {!isRoom && !seatCode && <p className="text-sm text-muted">Bấm vào một ô màu xanh trên sơ đồ để xem giá.</p>}
 
         {prices && (
-          <dl className="divide-y divide-line rounded-lg border border-line text-sm">
+          <dl className="divide-y divide-line rounded-control border border-line text-sm">
             {(isHour ? (['HOUR', ...PERIOD_UNITS.filter((u) => priceFor(prices, u) !== null)] as PeriodUnit[]) : prices.hour !== null ? (['HOUR', ...PERIOD_UNITS] as PeriodUnit[]) : PERIOD_UNITS).map((unit) => (
               <div key={unit} className={cn('flex items-center justify-between px-3 py-2', unit === selection.periodUnit && 'bg-amber-50')}>
                 <dt className="text-muted">Theo {PERIOD_LABELS[unit]}</dt>

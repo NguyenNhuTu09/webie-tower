@@ -96,7 +96,7 @@ export default function PricingPage() {
               ['Thanh toán, nhận hóa đơn', 'Hóa đơn ghi 5.400.000 ₫, in hoặc lưu PDF trong tài khoản.'],
             ].map(([title, text], i) => (
               <li key={title} className="flex gap-4">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-navy-200 font-display text-sm font-semibold text-navy">{i + 1}</span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-tile bg-navy-50 text-sm font-semibold text-navy tabular-nums">{i + 1}</span>
                 <div>
                   <p className="font-medium text-ink">{title}</p>
                   <p className="text-sm text-muted">{text}</p>
@@ -107,7 +107,7 @@ export default function PricingPage() {
         </Reveal>
         <Reveal delay={120} className="space-y-4">
           <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Thuê ghế hay nguyên phòng</h2>
-          <div className="overflow-hidden rounded-card border border-line bg-white">
+          <div className="overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04]">
             <table className="w-full text-left text-sm">
               <thead className="bg-subtle text-muted">
                 <tr>
@@ -182,7 +182,7 @@ function PeriodCards({ rows }: { rows: PriceRow[] | null }) {
           <Reveal key={p.key} delay={i * 80} className={cn('flex flex-col rounded-card border bg-white p-5', p.key === 'month' ? 'border-amber' : 'border-line')}>
             <div className="flex items-center justify-between">
               <h3 className="font-display text-xl font-semibold text-navy">Theo {p.label.toLowerCase()}</h3>
-              {p.key === 'month' && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-deep">Hay chọn nhất</span>}
+              {p.key === 'month' && <span className="rounded-md bg-amber-100 px-2 py-1 leading-none text-xs font-semibold text-amber-deep">Hay chọn nhất</span>}
             </div>
             <p className="mt-4 text-sm text-muted">Ghế từ</p>
             <p className="font-display text-2xl font-semibold text-ink tabular-nums">{seat !== null ? formatVnd(seat) : '—'}</p>

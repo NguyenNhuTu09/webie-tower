@@ -177,7 +177,7 @@ export default function Home() {
               <li key={step.title} className="relative flex gap-4 md:flex-col">
                 <span
                   className={
-                    'relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold ' +
+                    'relative z-10 flex size-9 shrink-0 items-center justify-center rounded-tile tabular-nums text-sm font-semibold ' +
                     (i === 1 ? 'bg-amber text-ink' : 'border border-navy-200 bg-warm-white text-navy')
                   }
                 >
@@ -264,7 +264,7 @@ const AUDIENCES: { title: string; text: string; href: string; cta: string; photo
 
 function HomeBento({ title, text, children, className }: { title: string; text: string; children: ReactNode; className?: string }) {
   return (
-    <Reveal className={'flex flex-col overflow-hidden rounded-card border border-line bg-white ' + (className ?? '')}>
+    <Reveal className={'flex flex-col overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] ' + (className ?? '')}>
       <div className="p-6 pb-0">
         <h3 className="font-display text-xl font-semibold text-navy">{title}</h3>
         <p className="mt-2 max-w-md text-sm text-muted">{text}</p>

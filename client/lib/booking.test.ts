@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingPlace, bookingRange, bookingStatusView, canRenew, canSelfCancel, formatCountdown, holdSecondsLeft, renewalRequest } from './booking';
+import { bookingPlace, bookingRange, placeCode, bookingStatusView, canRenew, canSelfCancel, formatCountdown, holdSecondsLeft, renewalRequest } from './booking';
 
 describe('booking helpers', () => {
   it('khoảng ngày theo giờ VN, ngày cuối tính cả', () => {
@@ -9,6 +9,12 @@ describe('booking helpers', () => {
       last: '09/01/2027',
       text: '10/12/2026 – 09/01/2027',
     });
+  });
+
+  it('mã ngắn: mã ghế hoặc chữ đầu tên phòng', () => {
+    expect(placeCode({ room: { id: 1, name: 'Hot desk A' }, seat: { id: 2, code: '2-10' } })).toBe('2-10');
+    expect(placeCode({ room: { id: 1, name: 'Phòng họp Lớn' }, seat: null })).toBe('PL');
+    expect(placeCode({ room: { id: 1, name: 'Hội trường tầng 7' }, seat: null })).toBe('H7');
   });
 
   it('thuê theo giờ hiện ngày và khung giờ', () => {

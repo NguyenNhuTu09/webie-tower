@@ -8,7 +8,7 @@ import { BookingPanel, type BookingSelection } from '@/components/booking/bookin
 import { HourPicker } from '@/components/booking/hour-picker';
 import { PeriodControls } from '@/components/booking/period-controls';
 import { FloorMap, type MapState } from '@/components/plan/floor-map';
-import { Button, Card, CardBody, CardHeader, EmptyState, ErrorState, PriceTag, Skeleton } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, CodeTile, EmptyState, ErrorState, PriceTag, Segmented, Skeleton } from '@/components/ui';
 import { ApiError, catalogApi, type Floor, type FloorPlanDetail, type PeriodUnit, type Room, type RoomAvailability, type RoomHours, type Seat } from '@/lib/api';
 import { UNIT_NAMES } from '@/lib/booking';
 import { cn } from '@/lib/cn';
@@ -384,29 +384,16 @@ function LayoutToggle({
   hallCapacity: number;
   onChange: (layout: Layout) => void;
 }) {
-  const options: Array<{ value: Layout; label: string; hint: string }> = [
-    { value: 'rooms', label: `${partCount} phòng họp`, hint: 'Thuê từng phòng riêng' },
-    { value: 'hall', label: 'Hội nghị toàn sàn', hint: `Gộp cả sàn, ${hallCapacity} chỗ` },
-  ];
   return (
-    <div role="radiogroup" aria-label="Bố trí tầng" className="inline-flex rounded-lg border border-line bg-white p-1">
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => !active && onChange(option.value)}
-            className={cn('rounded-md px-3 py-1.5 text-left text-sm transition-colors', active ? 'bg-navy text-white' : 'text-ink hover:bg-navy-50')}
-          >
-            <span className="block font-semibold">{option.label}</span>
-            <span className={cn('block text-xs', active ? 'text-white/75' : 'text-muted')}>{option.hint}</span>
-          </button>
-        );
-      })}
-    </div>
+    <Segmented
+      label="Bố trí tầng"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: 'rooms', label: `${partCount} phòng họp`, hint: 'Thuê từng phòng riêng' },
+        { value: 'hall', label: 'Hội nghị toàn sàn', hint: `Gộp cả sàn, ${hallCapacity} chỗ` },
+      ]}
+    />
   );
 }
 
@@ -430,12 +417,14 @@ function FloorSwitcher({ floors, current, buildingId, query }: { floors: Floor[]
                 aria-current={active ? 'page' : undefined}
                 scroll={false}
                 className={cn(
-                  'flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm transition-colors lg:w-full',
-                  active ? 'border-navy bg-navy text-white' : 'border-line bg-white text-ink hover:border-navy/40',
+                  'flex items-center gap-2.5 rounded-control p-1.5 pr-3 text-sm transition-colors lg:w-full',
+                  active ? 'bg-navy text-white shadow-card' : 'bg-white text-ink shadow-card ring-1 ring-ink/[0.04] hover:ring-navy-200',
                 )}
               >
-                <span className="font-semibold tabular-nums">{floorCode(f.floorNumber)}</span>
-                <span className={cn('text-xs', active ? 'text-white/80' : f.isBookable && f.availableSeatCount > 0 ? 'text-teal' : 'text-muted')}>
+                <CodeTile size="sm" tone={active ? 'amber' : 'navy'}>
+                  {floorCode(f.floorNumber)}
+                </CodeTile>
+                <span className={cn('ml-auto text-xs', active ? 'text-white/80' : f.isBookable && f.availableSeatCount > 0 ? 'font-medium text-teal' : 'text-muted')}>
                   {f.isBookable ? (f.seatCount > 0 ? `${f.availableSeatCount} trống` : `${f.roomCount} phòng`) : 'Chỉ xem'}
                 </span>
               </Link>
@@ -581,7 +570,7 @@ function RoomInfo({ room, unit, onUseUnit }: { room: Room; unit: PeriodUnit; onU
     <Card>
       <CardHeader title={room.name} description={`${ROOM_TYPE_LABEL[room.type]} · ${room.capacity} chỗ`} />
       <CardBody className="space-y-4 text-sm">
-        <dl className="divide-y divide-line rounded-lg border border-line">
+        <dl className="divide-y divide-line rounded-control border border-line">
           {hourly !== null && (
             <div className="flex items-center justify-between px-3 py-2">
               <dt className="text-muted">Theo giờ</dt>
@@ -624,7 +613,7 @@ function NoPlan({ rooms }: { rooms: Room[] }) {
         <ul className="grid gap-2 sm:grid-cols-2">
           {rooms.map((room) => (
             <li key={room.id}>
-              <Link href={`/rooms/${room.id}`} className="block rounded-lg border border-line px-3 py-2.5 text-sm hover:border-navy/40">
+              <Link href={`/rooms/${room.id}`} className="block rounded-control border border-line px-3 py-2.5 text-sm hover:border-navy/40">
                 <span className="font-semibold text-navy">{room.name}</span>
                 <span className="block text-xs text-muted">
                   {room.availableSeatCount}/{room.seatCount} ghế trống lúc này

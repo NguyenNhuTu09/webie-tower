@@ -105,8 +105,8 @@ export default function HowItWorksPage() {
         <SectionHeading title="Trạng thái của một booking" text="Bạn thấy các nhãn này trong mục Booking của tôi. Mỗi booking chỉ đi một chiều, không quay lại trạng thái trước." />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STATUSES.map((s, i) => (
-            <Reveal key={s.label} delay={i * 80} className="rounded-card border border-line bg-white p-5">
-              <span className={cn('rounded-full px-2.5 py-1 text-sm font-semibold', s.tone)}>{s.label}</span>
+            <Reveal key={s.label} delay={i * 80} className="rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] p-5">
+              <span className={cn('rounded-md px-2.5 py-1 text-sm font-semibold', s.tone)}>{s.label}</span>
               <p className="mt-4 text-sm text-muted">{s.text}</p>
             </Reveal>
           ))}

@@ -131,7 +131,7 @@ export function FloorFormDialog({
         <Field label="Tiện ích" error={errors.amenities?.message} hint="Mỗi dòng một tiện ích.">
           {(props) => <Textarea {...props} rows={3} {...register('amenities')} />}
         </Field>
-        <label className="flex items-start gap-3 rounded-lg border border-line px-3 py-2.5 text-sm">
+        <label className="flex items-start gap-3 rounded-control border border-line px-3 py-2.5 text-sm">
           <input type="checkbox" className="mt-0.5 size-4 accent-navy" {...register('isBookable')} />
           <span>
             <span className="font-medium text-ink">Có chỗ đặt</span>
