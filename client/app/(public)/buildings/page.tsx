@@ -24,7 +24,7 @@ const TIPS = [
 export default function BuildingsPage() {
   return (
     <>
-      <section className="border-b border-line">
+      <section className="theme-night dusk-glow border-b border-line bg-warm-white">
         <div className={cn(CONTAINER, 'grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:py-12')}>
           <div className="max-w-2xl space-y-4">
             <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Tòa nhà</h1>
