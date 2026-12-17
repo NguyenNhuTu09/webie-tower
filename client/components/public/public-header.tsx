@@ -13,7 +13,7 @@ export function PublicHeader() {
     <header className="theme-night sticky top-0 z-30 border-b border-line bg-warm-white/90 backdrop-blur hero-dark:border-white/10 hero-dark:bg-ink/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 sm:px-8 lg:px-12">
         <Link href="/" aria-label="Trang chủ Webie Tower">
-          <Logo className="hero-dark:text-white" />
+          <Logo tone="light" size="lg" />
         </Link>
         <nav aria-label="Menu chính" className="hidden items-center gap-0.5 lg:flex">
           <Suspense fallback={<NavLinks items={NAV} pathname={null} />}>
@@ -57,7 +57,7 @@ export function PublicFooter() {
 
       <div className="mx-auto grid max-w-7xl gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))] px-5 sm:px-8 lg:px-12">
         <div className="space-y-4 sm:col-span-2 lg:col-span-1">
-          <Logo tone="light" />
+          <Logo tone="light" size="lg" />
           <p className="max-w-sm">Thuê ghế hoặc nguyên phòng theo ngày, tuần, tháng, năm. Chỗ được giữ trong lúc bạn thanh toán.</p>
           <a href={WEBIE.sites[0].href} className="inline-flex items-center gap-3 rounded-lg hover:text-white">
             <Image src={WEBIE.logo.id} alt="" width={40} height={30} className="h-[30px] w-10 object-contain" />
