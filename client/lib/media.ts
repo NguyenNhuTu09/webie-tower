@@ -95,6 +95,62 @@ export const PHOTOS = {
     height: 1348,
     credit: { name: 'Aalo Lens', source: 'https://unsplash.com/photos/QVVHV24DA_o' },
   },
+  lobbyReception: {
+    id: 'webie-tower/lobby-reception',
+    alt: 'Sảnh tòa nhà có quầy lễ tân và thang máy',
+    width: 2400,
+    height: 1350,
+    credit: { name: 'Aalo Lens', source: 'https://unsplash.com/photos/b08Pe9MV_eU' },
+  },
+  meetingPod: {
+    id: 'webie-tower/meeting-pod',
+    alt: 'Box họp nhỏ cách âm có ghế ngồi và bàn',
+    width: 2400,
+    height: 1600,
+    credit: { name: 'Essentielle', source: 'https://unsplash.com/photos/xT8xDvchkFk' },
+  },
+  pantryCoffee: {
+    id: 'webie-tower/pantry-coffee',
+    alt: 'Tách cà phê nóng trên quầy pantry',
+    width: 2400,
+    height: 1600,
+    credit: { name: 'Clay Banks', source: 'https://unsplash.com/photos/Sv_3PDNZyQ0' },
+  },
+  saigonDusk: {
+    id: 'webie-tower/city-saigon-dusk',
+    alt: 'Bờ sông Sài Gòn và các cao ốc lúc hoàng hôn',
+    width: 2400,
+    height: 1601,
+    credit: { name: 'Tron Le', source: 'https://unsplash.com/photos/wUk2U5Wirxg' },
+  },
+  hotDeskRows: {
+    id: 'webie-tower/hot-desk-rows',
+    alt: 'Khu làm việc mở với các dãy bàn và máy tính',
+    width: 2400,
+    height: 1600,
+    credit: { name: 'Petr', source: 'https://unsplash.com/photos/Ugnm0F4e00U' },
+  },
+  meetingRoom: {
+    id: 'webie-tower/meeting-room-oval',
+    alt: 'Phòng họp kính với bàn dài và ghế xoay',
+    width: 2400,
+    height: 1600,
+    credit: { name: 'Benjamin Child', source: 'https://unsplash.com/photos/GWe0dlVD9e0' },
+  },
+  eventAudience: {
+    id: 'webie-tower/event-audience',
+    alt: 'Khán giả ngồi nghe thuyết trình trong hội trường',
+    width: 2400,
+    height: 1600,
+    credit: { name: 'Product School', source: 'https://unsplash.com/photos/-GajrOEN6m4' },
+  },
+  windowDesk: {
+    id: 'webie-tower/window-desk-city',
+    alt: 'Người làm việc bên bàn cạnh cửa kính nhìn ra thành phố',
+    width: 2400,
+    height: 1800,
+    credit: { name: 'Gorilla ROI', source: 'https://unsplash.com/photos/nwQbGL5-Yd0' },
+  },
 } satisfies Record<string, Photo>;
 
 /**

@@ -1,14 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { FooterAuthLinks } from '@/components/auth/auth-nav';
 import { IconMenu } from '@/components/icons';
+import { cn } from '@/lib/cn';
+import { isActiveNav } from './public-nav';
 
 const ITEM = 'block rounded-md px-3 py-2 text-sm font-medium text-navy hover:bg-navy-50';
 
 /** Menu trên điện thoại: đóng khi bấm một mục hoặc bấm ra ngoài. */
-export function MobileMenu({ items }: { items: { href: string; label: string }[] }) {
+export function MobileMenuWithPath({ items }: { items: { href: string; label: string }[] }) {
+  return <MobileMenu items={items} pathname={usePathname()} />;
+}
+
+export function MobileMenu({ items, pathname }: { items: { href: string; label: string }[]; pathname: string | null }) {
   const ref = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -35,7 +42,12 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
         }}
       >
         {items.map((item) => (
-          <Link key={item.href} href={item.href} className={ITEM}>
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={pathname && isActiveNav(pathname, item.href) ? 'page' : undefined}
+            className={cn(ITEM, pathname && isActiveNav(pathname, item.href) && 'bg-navy-50 shadow-[inset_3px_0_0_var(--color-amber)]')}
+          >
             {item.label}
           </Link>
         ))}

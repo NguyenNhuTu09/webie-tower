@@ -64,6 +64,39 @@ export function PhotoPanel({ photo, className, priority = true }: { photo: Photo
   );
 }
 
+export interface PhotoBandItem {
+  photo: PhotoAsset;
+  title: string;
+  text: string;
+}
+
+/** Dải ảnh có chú thích (3–4 ảnh), dùng để minh họa không gian thật ở các trang con. */
+export function PhotoBand({ items, className }: { items: PhotoBandItem[]; className?: string }) {
+  return (
+    <div className={cn('grid gap-5 sm:grid-cols-2', items.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3', className)}>
+      {items.map((item, i) => (
+        <Reveal key={item.photo.id} delay={i * 80} as="figure" className="group overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04]">
+          <div className="relative aspect-[4/3] overflow-hidden bg-navy-50">
+            <Photo
+              photo={item.photo}
+              fill
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+            />
+            <span className="absolute right-0 bottom-0 rounded-tl-lg bg-ink/60 px-2 py-0.5 text-[10px] text-white/75 backdrop-blur-sm">
+              Ảnh: {item.photo.credit.name}, Unsplash
+            </span>
+          </div>
+          <figcaption className="p-5">
+            <p className="font-semibold text-navy">{item.title}</p>
+            <p className="mt-1 text-sm text-muted">{item.text}</p>
+          </figcaption>
+        </Reveal>
+      ))}
+    </div>
+  );
+}
+
 /** Tiêu đề khối: một câu nói thẳng nội dung, mô tả ngắn bên dưới. */
 export function SectionHeading({ title, text, className, id }: { title: string; text?: ReactNode; className?: string; id?: string }) {
   return (

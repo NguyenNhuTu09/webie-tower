@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { MockHold, MockInvoice, MockRenew, MockSeatMap } from '@/components/public/mockups';
-import { CONTAINER, ClosingCta, PageIntro, SectionHeading } from '@/components/public/sections';
+import { CONTAINER, ClosingCta, PageIntro, PhotoBand, SectionHeading } from '@/components/public/sections';
+import { PHOTOS } from '@/lib/media';
 import { Reveal } from '@/components/reveal';
 import { buttonClass } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -100,6 +101,17 @@ export default function HowItWorksPage() {
           </div>
         </section>
       ))}
+
+      <section className={cn(CONTAINER, 'pt-14 lg:pt-20')}>
+        <SectionHeading title="Ngày đầu tiên ở Webie Tower" text="Đặt xong trên web, bạn chỉ cần đến tòa nhà: lễ tân chỉ chỗ, chỗ ngồi đã sẵn, pantry ở ngay tầng." />
+        <PhotoBand
+          items={[
+            { photo: PHOTOS.lobbyReception, title: 'Đến sảnh, báo tên ở lễ tân', text: 'Lễ tân mở 8:00–18:00, nhận thư và bưu phẩm giúp bạn.' },
+            { photo: PHOTOS.windowDesk, title: 'Ngồi đúng chỗ đã chọn', text: 'Ghế bạn chọn trên sơ đồ được giữ cho bạn suốt kỳ thuê.' },
+            { photo: PHOTOS.pantryCoffee, title: 'Nghỉ tay ở pantry', text: 'Quầy nước, cà phê và lò vi sóng dùng chung trên các tầng làm việc.' },
+          ]}
+        />
+      </section>
 
       <section className={cn(CONTAINER, 'py-14 lg:py-20')}>
         <SectionHeading title="Trạng thái của một booking" text="Bạn thấy các nhãn này trong mục Booking của tôi. Mỗi booking chỉ đi một chiều, không quay lại trạng thái trước." />
