@@ -124,6 +124,15 @@ export interface Building extends BuildingCounts {
   updatedAt: string;
 }
 
+/** Ảnh phối cảnh của tầng */
+export interface FloorPhoto {
+  /** Đường dẫn tĩnh, URL https hoặc public_id Cloudinary */
+  image: string;
+  caption: string | null;
+  /** Ảnh của bố trí hội trường gộp: hiện trước khi đang xem hội trường */
+  forHall: boolean;
+}
+
 export interface Floor {
   id: number;
   buildingId: number;
@@ -137,6 +146,8 @@ export interface Floor {
   plan: FloorPlan | null;
   /** Vùng của tầng trên ảnh mặt tiền */
   facadeShape: PlanPoint[] | null;
+  /** Ảnh phối cảnh của tầng, theo thứ tự hiển thị */
+  photos: FloorPhoto[];
   roomCount: number;
   seatCount: number;
   availableSeatCount: number;

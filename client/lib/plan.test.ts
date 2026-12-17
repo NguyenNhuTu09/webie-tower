@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centroid, linesToList, planImageUrl, svgPoints } from './plan';
+import { centroid, linesToList, orderPhotos, planImageUrl, svgPoints } from './plan';
 
 describe('plan helpers', () => {
   it('giữ nguyên đường dẫn tĩnh và URL https', () => {
@@ -19,5 +19,19 @@ describe('plan helpers', () => {
 
   it('linesToList bỏ dòng trống', () => {
     expect(linesToList(' Wifi \n\n Locker ')).toEqual(['Wifi', 'Locker']);
+  });
+});
+
+describe('orderPhotos', () => {
+  const photos = [
+    { image: 'a', forHall: false },
+    { image: 'hall', forHall: true },
+    { image: 'b', forHall: false },
+  ];
+  it('puts hall photos last for the rooms layout', () => {
+    expect(orderPhotos(photos, false).map((p) => p.image)).toEqual(['a', 'b', 'hall']);
+  });
+  it('puts hall photos first for the hall layout', () => {
+    expect(orderPhotos(photos, true).map((p) => p.image)).toEqual(['hall', 'a', 'b']);
   });
 });

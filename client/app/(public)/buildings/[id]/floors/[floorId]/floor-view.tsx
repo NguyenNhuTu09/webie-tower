@@ -8,6 +8,7 @@ import { BookingPanel, type BookingSelection } from '@/components/booking/bookin
 import { HourPicker } from '@/components/booking/hour-picker';
 import { PeriodControls } from '@/components/booking/period-controls';
 import { FloorMap, type MapState } from '@/components/plan/floor-map';
+import { PhotoGallery } from '@/components/plan/photo-gallery';
 import { Button, Card, CardBody, CardHeader, CodeTile, EmptyState, ErrorState, PriceTag, Segmented, Skeleton } from '@/components/ui';
 import { ApiError, catalogApi, type Floor, type FloorPlanDetail, type PeriodUnit, type Room, type RoomAvailability, type RoomHours, type Seat } from '@/lib/api';
 import { UNIT_NAMES } from '@/lib/booking';
@@ -15,7 +16,7 @@ import { cn } from '@/lib/cn';
 import { PERIOD_LABELS } from '@/lib/format';
 import { blockFree, HOURLY_SLOTS } from '@/lib/hours';
 import { MAX_PERIOD_COUNT, PERIOD_UNITS, priceFor, sellableUnits, todayVn } from '@/lib/period';
-import { ROOM_TYPE_LABEL, SEAT_KIND_LABEL } from '@/lib/plan';
+import { orderPhotos, ROOM_TYPE_LABEL, SEAT_KIND_LABEL } from '@/lib/plan';
 import { queryKeys } from '@/lib/query-keys';
 import { seatSlotState } from '@/lib/status';
 
@@ -364,6 +365,7 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
               onSelectSeat={(seat) => update({ seatId: seat.id, roomId: null })}
             />
           )}
+          <PhotoGallery className="pt-2" title="Ảnh phối cảnh" photos={orderPhotos(floor.photos ?? [], layout === 'hall')} />
         </div>
 
         <div className="lg:sticky lg:top-24 lg:h-fit">{panel}</div>

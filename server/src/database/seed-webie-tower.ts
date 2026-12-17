@@ -1,10 +1,10 @@
 // Tạo tòa "Webie Tower" 9 tầng theo mẫu slot_web: ảnh mặt tiền, ảnh isometric từng tầng,
 // vùng bấm của phòng và điểm của ghế. Giá là giả định của mẫu, sửa lại trong trang quản trị.
-// Chạy: npm run db:seed:webie-tower  (chạy lại an toàn: đã có tòa Webie Tower có ảnh mặt tiền thì chỉ bổ sung
-// phần còn thiếu của các bước sau, hiện là hội trường gộp tầng 7)
+// Chạy: npm run db:seed:webie-tower  (chạy lại an toàn: đã có tòa Webie Tower có ảnh mặt tiền thì bổ sung
+// phần còn thiếu (hội trường gộp tầng 7) và đồng bộ sơ đồ theo bản mẫu mới nhất: ảnh, toạ độ, mô tả, ảnh phối cảnh)
 import '../load-env.js';
 import { DataSource, Not, IsNull, type EntityManager } from 'typeorm';
-import type { FloorPlan } from '../common/plan.js';
+import type { FloorPhoto, FloorPlan } from '../common/plan.js';
 import { Building } from '../modules/buildings/building.entity.js';
 import { Floor } from '../modules/buildings/floor.entity.js';
 import { Room, RoomType } from '../modules/rooms/room.entity.js';
@@ -39,6 +39,13 @@ interface FloorSeed {
   hall?: { key: string; name: string; layout: string; priceHour: number };
   /** Tầng hot desk: một phòng chứa các ghế lẻ. */
   hotDesk?: { key: string; name: string; seatPrefix: string };
+  /** Ảnh phối cảnh: [tên file trong /webie-tower/photos (không đuôi), chú thích, ảnh của bố trí hội trường?] */
+  photos?: Array<[string, string, boolean?]>;
+}
+
+function floorPhotos(seed: FloorSeed): FloorPhoto[] | null {
+  if (!seed.photos?.length) return null;
+  return seed.photos.map(([file, caption, forHall]) => ({ image: `${IMAGE_DIR}/photos/${file}.webp`, caption, forHall: forHall ?? false }));
 }
 
 const HOT_DESK_PRICES = { priceDay: 150_000, priceWeek: null, priceMonth: 2_500_000, priceYear: null };
@@ -51,6 +58,11 @@ const FLOORS: FloorSeed[] = [
     description: 'Cafe & bar sân thượng · tối đa 15 khách',
     isBookable: false,
     amenities: ['Quầy bar dưới pergola gỗ', 'Hốc ngồi vòm + lounge sofa', 'Lan can kính cao 1,1 m', 'Mở cửa 7:00–23:00'],
+    photos: [
+      ['rf_01', 'Toàn cảnh rooftop'],
+      ['rf_02', 'Quầy bar dưới pergola'],
+      ['rf_03', 'Lounge sofa nhìn ra phố'],
+    ],
   },
   {
     code: 'F07',
@@ -64,6 +76,10 @@ const FLOORS: FloorSeed[] = [
       { key: 'F07_MEETING_03', name: 'Phòng họp Vừa', type: RoomType.MEETING, priceHour: 220_000 },
     ],
     hall: { key: 'F07_HALL_04', name: 'Hội trường tầng 7', layout: 'F07H', priceHour: 1_500_000 },
+    photos: [
+      ['07_phong_hop', 'Phòng họp lớn 10 chỗ'],
+      ['08_hoi_nghi_toan_san', 'Hội nghị toàn sàn 40 chỗ', true],
+    ],
   },
   {
     code: 'F06',
@@ -72,6 +88,7 @@ const FLOORS: FloorSeed[] = [
     description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng',
     isBookable: true,
     rooms: [{ key: 'F06_OFFICE_01', name: 'Văn phòng F06', type: RoomType.OFFICE, priceMonth: 42_000_000 }],
+    photos: [['06_van_phong_tron_tang', 'Văn phòng trọn tầng']],
   },
   {
     code: 'F05',
@@ -80,6 +97,7 @@ const FLOORS: FloorSeed[] = [
     description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng',
     isBookable: true,
     rooms: [{ key: 'F05_OFFICE_01', name: 'Văn phòng F05', type: RoomType.OFFICE, priceMonth: 42_000_000 }],
+    photos: [['06_van_phong_tron_tang', 'Văn phòng trọn tầng']],
   },
   {
     code: 'F04',
@@ -92,6 +110,7 @@ const FLOORS: FloorSeed[] = [
       { key: 'F04_OFFICE_02', name: 'Văn phòng 4.02', type: RoomType.OFFICE, priceMonth: 12_000_000 },
       { key: 'F04_OFFICE_03', name: 'Văn phòng 4.03', type: RoomType.OFFICE, priceMonth: 12_500_000 },
     ],
+    photos: [['05_van_phong_nho', 'Văn phòng 4.01 · 8 chỗ']],
   },
   {
     code: 'F03',
@@ -100,6 +119,10 @@ const FLOORS: FloorSeed[] = [
     description: '21 chỗ: 16 bàn + 5 quầy cửa sổ · locker, quầy nước',
     isBookable: true,
     hotDesk: { key: 'F03_FLEX_01', name: 'Hot desk B', seatPrefix: '3' },
+    photos: [
+      ['03_hot_desk_cua_so', 'Hot desk nhìn ra cửa sổ'],
+      ['04_hot_desk_quay_nuoc', 'Quầy nước & bàn đứng'],
+    ],
   },
   {
     code: 'F02',
@@ -108,15 +131,20 @@ const FLOORS: FloorSeed[] = [
     description: '21 chỗ: 16 bàn + 5 quầy cửa sổ · locker, quầy nước',
     isBookable: true,
     hotDesk: { key: 'F02_FLEX_01', name: 'Hot desk A', seatPrefix: '2' },
+    photos: [
+      ['04_hot_desk_quay_nuoc', 'Quầy nước & bàn đứng'],
+      ['03_hot_desk_cua_so', 'Hot desk nhìn ra cửa sổ'],
+    ],
   },
   {
     code: 'F01',
     floorNumber: 1,
     name: 'Sảnh & box họp',
-    description: 'Lễ tân · 2 box họp 2 người · pantry nhỏ',
+    description: 'Lễ tân · 2 box họp 2 người · góc máy in · pantry nhỏ',
     isBookable: true,
     amenities: [
       'Lễ tân 8:00–18:00, nhận thư & bưu phẩm',
+      'Góc máy in đa năng: in, scan, photocopy',
       'Dịch vụ văn phòng ảo: địa chỉ đăng ký kinh doanh',
       'Pantry nhỏ: bếp, lò hâm, tủ lạnh (không ngồi)',
       'WC ở nhà phụ sân sau',
@@ -125,27 +153,35 @@ const FLOORS: FloorSeed[] = [
       { key: 'F01_POD_01', name: 'Box họp 1', type: RoomType.POD, priceHour: 80_000 },
       { key: 'F01_POD_02', name: 'Box họp 2', type: RoomType.POD, priceHour: 80_000 },
     ],
+    photos: [
+      ['01_sanh_le_tan', 'Sảnh & quầy lễ tân'],
+      ['02_sanh_box_hop_may_in', 'Box họp & góc máy in'],
+    ],
   },
   {
     code: 'B1',
     floorNumber: -1,
     name: 'Hầm xe máy',
-    description: '23 chỗ xe máy · thang nâng xe từ mặt tiền',
+    description: 'Hầm lửng −1,5 m · 25 chỗ xe máy · dốc 1 làn',
     isBookable: false,
-    amenities: ['Thang nâng xe máy 2,0 × 3,0 m', 'Bể nước + bơm chữa cháy', 'Thang bộ lên sảnh', 'Thang máy không xuống hầm (PCCC)'],
+    amenities: ['Dốc 1 làn 1,5 m, độ dốc 20%, có đèn tín hiệu', 'Bể nước + bơm chữa cháy', 'Thang bộ lên sảnh', 'Thang máy không xuống hầm (PCCC)'],
   },
 ];
 
 /** Số cột của lưới dự phòng cho ghế hot desk (khi xem dạng lưới thay cho ảnh). */
 const HOT_DESK_GRID_COLS = 7;
 
+function floorPlan(code: string): FloorPlan {
+  return {
+    image: `${IMAGE_DIR}/floor_${code}.webp`,
+    ...FLOOR_SIZE,
+    labels: WEBIE_TOWER_FLOORS[code].labels.map((l) => ({ title: l.t, subtitle: l.s || null, point: l.pt })),
+  };
+}
+
 async function seedFloor(manager: EntityManager, buildingId: number, seed: FloorSeed): Promise<string> {
   const data = WEBIE_TOWER_FLOORS[seed.code];
-  const plan: FloorPlan = {
-    image: `${IMAGE_DIR}/floor_${seed.code}.webp`,
-    ...FLOOR_SIZE,
-    labels: data.labels.map((l) => ({ title: l.t, subtitle: l.s || null, point: l.pt })),
-  };
+  const plan = floorPlan(seed.code);
   const floor = await manager.getRepository(Floor).save(
     manager.getRepository(Floor).create({
       buildingId,
@@ -156,6 +192,7 @@ async function seedFloor(manager: EntityManager, buildingId: number, seed: Floor
       amenities: seed.amenities ?? null,
       plan,
       facadeShape: WEBIE_TOWER_FACADE_BANDS[seed.code] ?? null,
+      photos: floorPhotos(seed),
     }),
   );
 
@@ -286,6 +323,45 @@ async function upgradeExisting(manager: EntityManager, buildingId: number): Prom
   return done;
 }
 
+/**
+ * Đồng bộ sơ đồ của tòa đã có theo bản mẫu mới nhất: ảnh mặt tiền, mô tả / tiện ích / nhãn / vùng mặt tiền /
+ * ảnh phối cảnh của từng tầng, vùng bấm và sức chứa của phòng (theo planKey). Không đụng giá, trạng thái, booking.
+ */
+async function syncLayout(manager: EntityManager, buildingId: number): Promise<string[]> {
+  const changed: string[] = [];
+  const floorRepo = manager.getRepository(Floor);
+  const roomRepo = manager.getRepository(Room);
+  for (const seed of FLOORS) {
+    const floor = await floorRepo.findOneBy({ buildingId, floorNumber: seed.floorNumber });
+    if (!floor) continue;
+    const next = {
+      description: seed.description,
+      amenities: seed.amenities ?? null,
+      plan: floorPlan(seed.code),
+      facadeShape: WEBIE_TOWER_FACADE_BANDS[seed.code] ?? null,
+      photos: floorPhotos(seed),
+    };
+    const fields = (Object.keys(next) as Array<keyof typeof next>).filter((k) => JSON.stringify(floor[k]) !== JSON.stringify(next[k]));
+    if (fields.length > 0) await floorRepo.update(floor.id, Object.fromEntries(fields.map((k) => [k, next[k]])));
+
+    let rooms = 0;
+    const units = [...WEBIE_TOWER_FLOORS[seed.code].units, ...(seed.hall ? WEBIE_TOWER_FLOORS[seed.hall.layout].units : [])];
+    for (const room of await roomRepo.findBy({ floorId: floor.id })) {
+      const unit = units.find((u) => u.id === room.planKey);
+      if (!unit) continue;
+      const shape = { points: unit.poly, label: unit.lab };
+      const capacity = room.type === RoomType.HOT_DESK ? room.capacity : unit.capacity;
+      if (JSON.stringify(room.planShape) === JSON.stringify(shape) && room.capacity === capacity) continue;
+      await roomRepo.update(room.id, { planShape: shape, capacity });
+      rooms++;
+    }
+    if (fields.length > 0 || rooms > 0) {
+      changed.push(`${seed.code}: ${[...fields, ...(rooms > 0 ? [`${rooms} phòng`] : [])].join(', ')}`);
+    }
+  }
+  return changed;
+}
+
 const dataSource = new DataSource(buildDataSourceOptions());
 await dataSource.initialize();
 
@@ -298,6 +374,11 @@ try {
     const existing = await buildings.findOneBy({ name: BUILDING_NAME, facade: Not(IsNull()) });
     if (existing) {
       const done = await upgradeExisting(manager, existing.id);
+      const synced = await syncLayout(manager, existing.id);
+      if (synced.length > 0) done.push(`cập nhật sơ đồ ${synced.join('; ')}`);
+      if (existing.facade?.image !== `${IMAGE_DIR}/facade.webp`) {
+        await buildings.update(existing.id, { facade: { image: `${IMAGE_DIR}/facade.webp`, width: 1100, height: 1500 } });
+      }
       console.log(
         done.length > 0
           ? `Đã có tòa ${BUILDING_NAME} (id ${existing.id}), bổ sung: ${done.join('; ')}.`

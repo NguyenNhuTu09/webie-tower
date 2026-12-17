@@ -16,6 +16,7 @@ import { FloorPlans1765300000000 } from './migrations/1765300000000-floor-plans.
 import { HourlyBooking1765400000000 } from './migrations/1765400000000-hourly-booking.js';
 import { RoomCombines1765500000000 } from './migrations/1765500000000-room-combines.js';
 import { BookingDeposit1765600000000 } from './migrations/1765600000000-booking-deposit.js';
+import { FloorPhotos1765700000000 } from './migrations/1765700000000-floor-photos.js';
 
 export const ENTITIES = [
   User,
@@ -38,4 +39,5 @@ export const MIGRATIONS = [
   HourlyBooking1765400000000,
   RoomCombines1765500000000,
   BookingDeposit1765600000000,
+  FloorPhotos1765700000000,
 ];

@@ -30,6 +30,15 @@ export interface FloorPlan extends PlanImage {
   labels: PlanLabel[];
 }
 
+/** Ảnh phối cảnh của tầng (render 3D hoặc ảnh chụp), xem trong thư viện ảnh ở trang sơ đồ tầng. */
+export interface FloorPhoto {
+  /** Đường dẫn tĩnh, URL https hoặc public_id Cloudinary, như ảnh sơ đồ */
+  image: string;
+  caption: string | null;
+  /** Ảnh của bố trí hội trường gộp (vd. hội nghị toàn sàn tầng 7): hiện trước khi xem hội trường */
+  forHall: boolean;
+}
+
 /** Vùng bấm của một phòng trên ảnh tầng, kèm chỗ đặt nhãn tên phòng. */
 export interface PlanShape {
   points: PlanPoint[];
@@ -70,6 +79,12 @@ export const floorPlanSchema = planImageSchema.extend({
 export const planShapeSchema = z.object({
   points: planPolygonSchema,
   label: planPointSchema.nullable().default(null),
+});
+
+export const floorPhotoSchema = z.object({
+  image: planImageRefSchema,
+  caption: z.string().trim().max(120).nullable().default(null),
+  forHall: z.boolean().default(false),
 });
 
 /** Kích thước ảnh tầng do script Blender render ra. */
