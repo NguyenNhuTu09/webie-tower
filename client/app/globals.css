@@ -45,7 +45,7 @@
   --color-danger-50: #fdf0ef;
 
   /* Chữ: Noto Serif cho tiêu đề, Be Vietnam Pro cho nội dung và giao diện (giống webie.com.vn, ems.webie.com.vn) */
-  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-noto-serif), ui-serif, Georgia, serif;
   --font-display: var(--font-noto-serif), ui-serif, Georgia, serif;
 
   /*

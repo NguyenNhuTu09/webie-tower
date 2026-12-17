@@ -1,21 +1,15 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Noto_Serif } from "next/font/google";
+import { Noto_Serif } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ApiStatusBanner } from "@/components/api-status-banner";
 import { SHARE_IMAGE, SITE_URL } from "@/lib/seo";
 
-const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam-pro",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
-});
-
-// Cùng bộ chữ với webie.com.vn và ems.webie.com.vn: Be Vietnam Pro cho nội dung, Noto Serif cho tiêu đề
+// Cùng bộ chữ với ems.webie.com.vn: Noto Serif cho toàn bộ trang, cả tiêu đề lẫn nội dung (EMS dùng lớp font-noto ở mọi khung).
 const notoSerif = Noto_Serif({
   variable: "--font-noto-serif",
   subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -38,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${notoSerif.variable} h-full antialiased`}
+      className={`${notoSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Providers>
