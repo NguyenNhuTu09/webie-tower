@@ -1,8 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { AuthNav, FooterAuthLinks } from '@/components/auth/auth-nav';
 import { Logo } from '@/components/logo';
-import { MobileMenu } from './mobile-menu';
+import { MobileMenu, MobileMenuWithPath } from './mobile-menu';
+import { DesktopNav, NavLinks } from './public-nav';
 import { FOOTER_NAV, SITE_NAV as NAV } from '@/lib/site-content';
 import { WEBIE } from '@/lib/webie';
 
@@ -14,17 +16,17 @@ export function PublicHeader() {
           <Logo className="hero-dark:text-white" />
         </Link>
         <nav aria-label="Menu chính" className="hidden items-center gap-0.5 lg:flex">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-md px-2.5 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-navy hover:bg-navy-50 hero-dark:text-white/80 hero-dark:hover:bg-white/10 hero-dark:hover:text-white">
-              {item.label}
-            </Link>
-          ))}
+          <Suspense fallback={<NavLinks items={NAV} pathname={null} />}>
+            <DesktopNav items={NAV} />
+          </Suspense>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden sm:block">
             <AuthNav />
           </div>
-          <MobileMenu items={NAV} />
+          <Suspense fallback={<MobileMenu items={NAV} pathname={null} />}>
+            <MobileMenuWithPath items={NAV} />
+          </Suspense>
         </div>
       </div>
     </header>

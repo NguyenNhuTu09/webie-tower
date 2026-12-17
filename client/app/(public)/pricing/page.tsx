@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { MockPriceEditor } from '@/components/public/mockups';
-import { CONTAINER, ClosingCta, FaqList, PageIntro, SectionHeading } from '@/components/public/sections';
+import { CONTAINER, ClosingCta, FaqList, PageIntro, PhotoBand, SectionHeading } from '@/components/public/sections';
+import { PHOTOS } from '@/lib/media';
 import { Reveal } from '@/components/reveal';
 import { buttonClass, Skeleton } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -70,6 +71,18 @@ export default function PricingPage() {
         <Suspense fallback={<PeriodCards rows={null} />}>
           <LivePeriodCards />
         </Suspense>
+      </section>
+
+      <section className={cn(CONTAINER, 'pb-14 lg:pb-20')}>
+        <SectionHeading title="Mỗi loại chỗ, một cách tính giá" text="Hot desk tính theo ngày hoặc tháng, phòng họp và box họp tính theo giờ, văn phòng riêng thuê theo tháng." />
+        <PhotoBand
+          items={[
+            { photo: PHOTOS.hotDeskRows, title: 'Hot desk', text: 'Một ghế trong khu làm việc chung, thuê theo ngày hoặc tháng.' },
+            { photo: PHOTOS.meetingRoom, title: 'Phòng họp', text: 'Phòng 6–10 chỗ có màn hình, đặt theo khung giờ liền nhau.' },
+            { photo: PHOTOS.meetingPod, title: 'Box họp 2 người', text: 'Gọi video hoặc phỏng vấn riêng tư ngay ở sảnh, tính theo giờ.' },
+            { photo: PHOTOS.eventAudience, title: 'Hội trường 40 chỗ', text: 'Gộp ba phòng họp tầng 7 thành một sàn cho workshop, sự kiện.' },
+          ]}
+        />
       </section>
 
       <section className="border-y border-line bg-white">

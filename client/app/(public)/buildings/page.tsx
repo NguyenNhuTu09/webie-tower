@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { CONTAINER, ClosingCta, SectionHeading } from '@/components/public/sections';
+import { CONTAINER, ClosingCta, PhotoPanel, SectionHeading } from '@/components/public/sections';
+import { PHOTOS } from '@/lib/media';
 import { Reveal } from '@/components/reveal';
 import { cn } from '@/lib/cn';
 import { HOLD_MINUTES } from '@/lib/site-content';
@@ -24,21 +25,22 @@ export default function BuildingsPage() {
   return (
     <>
       <section className="border-b border-line">
-        <div className={cn(CONTAINER, 'flex flex-col gap-4 py-10 lg:flex-row lg:items-end lg:justify-between lg:py-12')}>
-          <div className="max-w-2xl space-y-3">
+        <div className={cn(CONTAINER, 'grid grid-cols-1 gap-8 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:py-12')}>
+          <div className="max-w-2xl space-y-4">
             <h1 className="text-3xl font-semibold text-navy sm:text-4xl">Tòa nhà</h1>
             <p className="text-lg text-muted">
               Số ghế trống trên mỗi thẻ là số thật lúc này. Chọn tòa để xem tầng, phòng và sơ đồ ghế; xem thì không cần đăng nhập.
             </p>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <Link href="/pricing" className="font-semibold text-teal hover:underline">
+                Bảng giá các phòng
+              </Link>
+              <Link href="/how-it-works" className="font-semibold text-teal hover:underline">
+                Cách đặt chỗ
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <Link href="/pricing" className="font-semibold text-teal hover:underline">
-              Bảng giá các phòng
-            </Link>
-            <Link href="/how-it-works" className="font-semibold text-teal hover:underline">
-              Cách đặt chỗ
-            </Link>
-          </div>
+          <PhotoPanel photo={PHOTOS.saigonDusk} className="aspect-[16/9]" />
         </div>
       </section>
 

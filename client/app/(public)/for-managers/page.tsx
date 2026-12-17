@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { MockDashboard, MockHold, MockLayoutEditor, MockPriceEditor, MockTenants } from '@/components/public/mockups';
-import { CONTAINER, ClosingCta, PageIntro, PhotoPanel, SectionHeading } from '@/components/public/sections';
+import { CONTAINER, ClosingCta, PageIntro, PhotoBand, PhotoPanel, SectionHeading } from '@/components/public/sections';
 import { Reveal } from '@/components/reveal';
 import { buttonClass } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -132,6 +132,17 @@ export default function ForManagersPage() {
             </ul>
           </Reveal>
         </div>
+      </section>
+
+      <section className={cn(CONTAINER, 'pt-14 lg:pt-20')}>
+        <SectionHeading title="Một tòa, nhiều cách cho thuê" text="Ghế theo ngày, phòng họp theo giờ, văn phòng theo tháng: khai báo một lần, khách tự đặt đúng loại chỗ họ cần." />
+        <PhotoBand
+          items={[
+            { photo: PHOTOS.hotDeskRows, title: 'Lấp đầy từng ghế', text: 'Bán ghế lẻ theo ngày hoặc tháng, sơ đồ cho biết ghế nào còn trống.' },
+            { photo: PHOTOS.meetingRoom, title: 'Cho thuê phòng họp theo giờ', text: 'Khung giờ mở cửa và giá theo giờ đặt riêng cho từng phòng.' },
+            { photo: PHOTOS.lobbyReception, title: 'Lễ tân thấy ngay ai sắp đến', text: 'Danh sách khách thuê và booking của tòa, cập nhật khi khách thanh toán.' },
+          ]}
+        />
       </section>
 
       <section className={cn(CONTAINER, 'py-14 lg:py-20')}>

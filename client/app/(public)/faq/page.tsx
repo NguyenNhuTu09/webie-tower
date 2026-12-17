@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CONTAINER, ClosingCta, FaqList, PageIntro } from '@/components/public/sections';
+import { PHOTOS } from '@/lib/media';
 import { Reveal } from '@/components/reveal';
 import { buttonClass } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -21,6 +22,7 @@ export default function FaqPage() {
       <PageIntro
         title="Câu hỏi hay gặp"
         lead={<p>{COUNT} câu trả lời ngắn về chọn chỗ, thời gian thuê, giữ chỗ, thanh toán, hủy và hóa đơn. Không thấy câu bạn cần thì gọi Webie.</p>}
+        photo={PHOTOS.lobbyReception}
       />
 
       <div className={cn(CONTAINER, 'grid grid-cols-1 gap-10 py-12 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16 lg:py-16')}>
