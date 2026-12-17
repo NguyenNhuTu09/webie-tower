@@ -261,7 +261,7 @@ function FloorRail({
   const top = index * 54 + 52;
   return (
     <nav aria-label="Các tầng" className={cn('pointer-events-auto absolute top-1/2 right-5 z-10 -translate-y-1/2 sm:right-8 lg:right-12', className)}>
-      <ol className="relative space-y-2.5">
+      <ol className="flex flex-col gap-2.5">
         {summaries.map((s) => {
           const on = active?.id === s.id;
           return (
@@ -284,12 +284,13 @@ function FloorRail({
             </li>
           );
         })}
-        {active && (
-          <li aria-hidden="true" className="pointer-events-none absolute right-[calc(100%+1rem)] w-72 transition-[top] duration-200" style={{ top }}>
-            <FloorCard summary={active} />
-          </li>
-        )}
       </ol>
+      {/* Thẻ tầng nằm ngoài danh sách và định vị tuyệt đối, để hiện/ẩn thẻ không làm danh sách đổi chiều cao rồi nhảy lên xuống. */}
+      {active && (
+        <div aria-hidden="true" className="pointer-events-none absolute right-[calc(100%+1rem)] w-72 transition-[top] duration-200" style={{ top }}>
+          <FloorCard summary={active} />
+        </div>
+      )}
     </nav>
   );
 }
