@@ -7,7 +7,7 @@ import {
   Unique,
   type Relation,
 } from 'typeorm';
-import type { FloorPlan, PlanPoint } from '../../common/plan.js';
+import type { FloorPhoto, FloorPlan, PlanPoint } from '../../common/plan.js';
 import { TimestampedEntity } from '../../common/timestamped.entity.js';
 import { Building } from './building.entity.js';
 
@@ -50,4 +50,8 @@ export class Floor extends TimestampedEntity {
   /** Vùng của tầng trên ảnh mặt tiền (buildings.facade). */
   @Column({ name: 'facade_shape', type: 'simple-json', nullable: true })
   facadeShape: PlanPoint[] | null;
+
+  /** Ảnh phối cảnh của tầng, theo thứ tự hiển thị. */
+  @Column({ type: 'simple-json', nullable: true })
+  photos: FloorPhoto[] | null;
 }

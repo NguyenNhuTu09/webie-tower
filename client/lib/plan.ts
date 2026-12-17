@@ -38,3 +38,10 @@ export function linesToList(text: string): string[] {
     .map((line) => line.trim())
     .filter(Boolean);
 }
+
+/** Thứ tự ảnh phối cảnh: đang xem hội trường gộp thì ảnh của hội trường lên đầu, còn lại ảnh hội trường xuống cuối. */
+export function orderPhotos<T extends { forHall: boolean }>(photos: T[], hallFirst: boolean): T[] {
+  const hall = photos.filter((p) => p.forHall);
+  const rest = photos.filter((p) => !p.forHall);
+  return hallFirst ? [...hall, ...rest] : [...rest, ...hall];
+}

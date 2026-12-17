@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pageQuerySchema } from '../../common/pagination.js';
-import { floorPlanSchema, planImageSchema, planPolygonSchema } from '../../common/plan.js';
+import { floorPhotoSchema, floorPlanSchema, planImageSchema, planPolygonSchema } from '../../common/plan.js';
 import { BuildingStatus } from './building.entity.js';
 
 const atLeastOneField = (value: object) => Object.keys(value).length > 0;
@@ -63,6 +63,8 @@ const floorDisplayFields = {
   plan: floorPlanSchema.nullable(),
   /** Vùng của tầng trên ảnh mặt tiền của tòa. */
   facadeShape: planPolygonSchema.nullable(),
+  /** Ảnh phối cảnh của tầng, theo thứ tự hiển thị. */
+  photos: z.array(floorPhotoSchema).max(20).nullable(),
 };
 
 export const createFloorSchema = z.object({
