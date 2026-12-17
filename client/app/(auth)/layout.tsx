@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: LayoutProps<'/'>) {
         <Photo photo={PHOTOS.authPanel} alt="" fill sizes="(min-width: 1024px) 50vw, 0px" loading="eager" className="-z-20 object-cover" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/35" />
         <Link href="/" aria-label="Trang chủ Webie Tower">
-          <Logo tone="light" />
+          <Logo tone="light" size="lg" />
         </Link>
         <div className="max-w-sm">
           <h2 className="text-3xl font-semibold leading-snug">Xem ghế nào còn trống, rồi giữ đúng ghế bạn muốn.</h2>
