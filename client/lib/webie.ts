@@ -8,6 +8,8 @@ export const WEBIE = {
   mapQuery: '28 Mai Chí Thọ, An Phú, Thủ Đức, Hồ Chí Minh',
   hotline: { display: '0969 838 467', tel: '0969838467' },
   email: 'Huyen.dang@webie.com.vn',
+  /** Zalo theo số hotline */
+  zalo: 'https://zalo.me/0969838467',
   social: [
     { name: 'Facebook', href: 'https://www.facebook.com/Webie.Vietnam' },
     { name: 'LinkedIn', href: 'https://www.linkedin.com/company/webie-vietnam-co-ltd/' },
