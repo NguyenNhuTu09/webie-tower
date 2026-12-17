@@ -38,6 +38,7 @@ export function BookingPanel({
   checking,
   title,
   children,
+  variant = 'card',
 }: {
   room: Pick<RoomDetail, 'id' | 'isWholeRentable'>;
   selection: BookingSelection;
@@ -49,6 +50,11 @@ export function BookingPanel({
   title?: string;
   /** Chèn trên bảng giá, vd. lưới chọn giờ */
   children?: React.ReactNode;
+  /**
+   * card: thẻ đầy đủ có bảng giá các kỳ (trang phòng).
+   * plain: chỉ khối tạm tính + nút, để đặt trong cột bên phải của trang tầng (giá các kỳ đã hiện ở thẻ "Đang chọn").
+   */
+  variant?: 'card' | 'plain';
 }) {
   const { status, user } = useAuth();
   const pathname = usePathname();
@@ -131,16 +137,62 @@ export function BookingPanel({
     );
   }
 
+  const roomBusyNote =
+    isRoom && !checking && !wholeRoomAvailable ? (
+      <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-deep">
+        {isHour ? 'Khoảng giờ này đã có người đặt. Chọn giờ khác.' : 'Phòng đã có người đặt trong kỳ này. Thử đổi ngày hoặc thuê từng ghế.'}
+      </p>
+    ) : null;
+
+  if (variant === 'plain') {
+    const unitPrice = prices ? priceFor(prices, selection.periodUnit) : null;
+    return (
+      <div className="space-y-4">
+        {children}
+        {roomBusyNote}
+        {prices && (
+          <div className="rounded-card bg-white p-5 ring-1 ring-ink/[0.06]">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted">Đơn giá</span>
+              <span className="text-right font-semibold text-ink tabular-nums">
+                {unitPrice === null
+                  ? `Không bán theo ${PERIOD_LABELS[selection.periodUnit]}`
+                  : `${formatVnd(unitPrice)} × ${selection.periodCount} ${PERIOD_LABELS[selection.periodUnit]}`}
+              </span>
+            </div>
+            {startHour !== null && (
+              <div className="mt-2 flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-muted">Khung giờ</span>
+                <span className="font-semibold text-ink">{blockLabel({ start: startHour, count: selection.periodCount })}</span>
+              </div>
+            )}
+            {deposit > 0 && (
+              <div className="mt-2 flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-muted">Tiền cọc (hoàn lại)</span>
+                <PriceTag amount={deposit} />
+              </div>
+            )}
+            <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-4">
+              <span className="text-muted">{deposit > 0 ? 'Cần thanh toán' : 'Tạm tính'}</span>
+              {total === null ? (
+                <span className="text-sm text-muted">—</span>
+              ) : (
+                <PriceTag amount={officialTotal ?? total + deposit} className="font-display text-3xl font-semibold" />
+              )}
+            </div>
+          </div>
+        )}
+        <div className={cn(!ready && status !== 'anonymous' && 'opacity-80')}>{action}</div>
+      </div>
+    );
+  }
+
   return (
     <Card className="h-fit lg:sticky lg:top-24">
       <CardHeader title={title ?? (isRoom ? 'Thuê nguyên phòng' : seatCode ? `Ghế ${seatCode}` : 'Chọn một ghế trống')} />
       <CardBody className="space-y-5">
         {children}
-        {isRoom && !checking && !wholeRoomAvailable && (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-deep">
-            {isHour ? 'Khoảng giờ này đã có người đặt. Chọn giờ khác.' : 'Phòng đã có người đặt trong kỳ này. Thử đổi ngày hoặc thuê từng ghế.'}
-          </p>
-        )}
+        {roomBusyNote}
         {!isRoom && !seatCode && <p className="text-sm text-muted">Bấm vào một ô màu xanh trên sơ đồ để xem giá.</p>}
 
         {prices && (

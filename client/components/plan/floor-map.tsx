@@ -16,17 +16,17 @@ export type MapState = SlotState | 'VIEW' | 'AREA';
 const ROOM_TONE: Record<MapState, string> = {
   AVAILABLE: 'fill-teal/25 stroke-teal hover:fill-teal/40 cursor-pointer',
   HELD: 'fill-amber/30 stroke-amber',
-  BOOKED: 'fill-navy/70 stroke-sky-200/70',
+  BOOKED: 'fill-slate-400/35 stroke-slate-300/80',
   UNAVAILABLE: 'fill-white/5 stroke-white/30',
   VIEW: 'fill-white/10 stroke-white/50 hover:fill-white/20 cursor-pointer',
   AREA: 'fill-transparent stroke-white/25',
 };
 
 const SEAT_TONE: Record<MapState, string> = {
-  AVAILABLE: 'fill-teal stroke-teal-100 hover:fill-teal-600 cursor-pointer',
+  AVAILABLE: 'fill-teal/35 stroke-teal hover:fill-teal/70 cursor-pointer',
   HELD: 'fill-amber stroke-amber-100',
-  BOOKED: 'fill-navy stroke-sky-200/70',
-  UNAVAILABLE: 'fill-slate-500/60 stroke-white/30',
+  BOOKED: 'fill-slate-400/80 stroke-slate-200',
+  UNAVAILABLE: 'fill-slate-700/80 stroke-slate-500',
   VIEW: 'fill-white/40 stroke-white/60',
   AREA: 'fill-white/40 stroke-white/60',
 };
@@ -68,8 +68,8 @@ export function FloorMap({
   const clickable = (state: MapState) => state === 'AVAILABLE' || state === 'VIEW';
 
   return (
-    <div className={cn('relative overflow-hidden rounded-card bg-ink', className)}>
-      <img src={planImageUrl(shown.image, 1600)} alt={alt} width={shown.width} height={shown.height} className="block h-auto w-full" />
+    <div className={cn('relative isolate overflow-hidden rounded-card', className)}>
+      <img src={planImageUrl(shown.image, 1600)} alt={alt} width={shown.width} height={shown.height} className="block h-auto w-full mix-blend-lighten" />
       <svg viewBox={`0 0 ${plan.width} ${plan.height}`} className="absolute inset-0 size-full">
         {rooms.map((room) => {
           if (!room.planShape) return null;
@@ -120,7 +120,7 @@ export function FloorMap({
                 cx={seat.planPoint[0]}
                 cy={seat.planPoint[1]}
                 r={selected ? r * 1.25 : r}
-                className={cn('transition-all', selected ? 'fill-white stroke-amber' : SEAT_TONE[state])}
+                className={cn('transition-all', selected ? 'fill-amber stroke-white' : SEAT_TONE[state])}
                 strokeWidth={selected ? 9 : 4}
               />
               <text
