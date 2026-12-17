@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense } from 'react';
 import { Photo } from '@/components/photo';
 import { MockHold, MockInvoice, MockRenew, MockSeatMap } from '@/components/public/mockups';
-import { FaqList } from '@/components/public/sections';
+import { BentoCard, FaqList } from '@/components/public/sections';
 import { Reveal } from '@/components/reveal';
 import { buttonClass, Skeleton } from '@/components/ui';
 import { PHOTOS, type Photo as PhotoAsset } from '@/lib/media';
@@ -54,22 +54,22 @@ export default function Home() {
             <p className="text-muted">Mỗi khung dưới đây là màn hình bạn sẽ gặp, theo đúng thứ tự.</p>
           </Reveal>
           <div className="grid gap-5 lg:grid-cols-6">
-            <HomeBento className="lg:col-span-3" title="Chọn đúng ghế mình muốn" text="Sơ đồ tô màu theo cả kỳ bạn chọn, bấm vào ghế là thấy giá tạm tính.">
-              <MockSeatMap className="w-full max-w-xs rounded-b-none border-b-0" />
-            </HomeBento>
-            <HomeBento
+            <BentoCard className="lg:col-span-3" title="Chọn đúng ghế mình muốn" text="Sơ đồ tô màu theo cả kỳ bạn chọn, bấm vào ghế là thấy giá tạm tính.">
+              <MockSeatMap className="w-full max-w-xs" />
+            </BentoCard>
+            <BentoCard
               className="lg:col-span-3"
               title={`Giữ chỗ ${HOLD_MINUTES} phút để thanh toán`}
               text={`Ghế khóa cho riêng bạn, người khác thấy màu vàng. Tối đa ${MAX_HOLDS} chỗ cùng lúc.`}
             >
-              <MockHold className="w-full max-w-[17rem] rounded-b-none border-b-0" />
-            </HomeBento>
-            <HomeBento className="lg:col-span-4" title="Hóa đơn có ngay sau khi trả" text="In hoặc lưu PDF trong tài khoản, mỗi lần thanh toán một hóa đơn.">
-              <MockInvoice className="w-full max-w-sm rounded-b-none border-b-0" />
-            </HomeBento>
-            <HomeBento className="lg:col-span-2" title="Gia hạn giữ ghế cũ" text="Kỳ mới nối tiếp ngay sau ngày kết thúc.">
-              <MockRenew className="mb-6 w-full max-w-xs" />
-            </HomeBento>
+              <MockHold className="w-full max-w-[17rem]" />
+            </BentoCard>
+            <BentoCard className="lg:col-span-4" title="Hóa đơn có ngay sau khi trả" text="In hoặc lưu PDF trong tài khoản, mỗi lần thanh toán một hóa đơn.">
+              <MockInvoice className="w-full max-w-md" />
+            </BentoCard>
+            <BentoCard className="lg:col-span-2" title="Gia hạn giữ ghế cũ" text="Kỳ mới nối tiếp ngay sau ngày kết thúc.">
+              <MockRenew className="w-full max-w-xs" />
+            </BentoCard>
           </div>
           <Link href="/how-it-works" className="mt-6 inline-block text-sm font-semibold text-teal hover:underline">
             Xem chi tiết cách đặt chỗ →
@@ -243,18 +243,6 @@ const AUDIENCES: { title: string; text: string; href: string; cta: string; photo
     photo: PHOTOS.lounge,
   },
 ];
-
-function HomeBento({ title, text, children, className }: { title: string; text: string; children: ReactNode; className?: string }) {
-  return (
-    <Reveal className={'flex flex-col overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04] ' + (className ?? '')}>
-      <div className="p-6 pb-0">
-        <h3 className="font-display text-xl font-semibold text-navy">{title}</h3>
-        <p className="mt-2 max-w-md text-sm text-muted">{text}</p>
-      </div>
-      <div className="mt-6 flex flex-1 items-end justify-center bg-warm-white px-6 pt-6">{children}</div>
-    </Reveal>
-  );
-}
 
 function SpaceFigure({
   photo,
