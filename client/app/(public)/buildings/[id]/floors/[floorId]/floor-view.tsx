@@ -6,19 +6,19 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { useEffect, useRef, useState } from 'react';
 import { BookingPanel, type BookingSelection } from '@/components/booking/booking-panel';
 import { HourPicker } from '@/components/booking/hour-picker';
-import { PeriodControls } from '@/components/booking/period-controls';
 import { FloorMap, type MapState } from '@/components/plan/floor-map';
 import { PhotoGallery } from '@/components/plan/photo-gallery';
-import { Button, Card, CardBody, CardHeader, CodeTile, EmptyState, ErrorState, PriceTag, Segmented, Skeleton } from '@/components/ui';
-import { ApiError, catalogApi, type Floor, type FloorPlanDetail, type PeriodUnit, type Room, type RoomAvailability, type RoomHours, type Seat } from '@/lib/api';
+import { Button, Card, CardBody, CardHeader, DateInput, EmptyState, ErrorState, Field, PriceTag, Segmented, Skeleton } from '@/components/ui';
+import { ApiError, catalogApi, type Floor, type FloorPlanDetail, type PeriodUnit, type Prices, type Room, type RoomAvailability, type RoomHours, type Seat } from '@/lib/api';
 import { UNIT_NAMES } from '@/lib/booking';
 import { cn } from '@/lib/cn';
-import { PERIOD_LABELS } from '@/lib/format';
+import { formatDate, PERIOD_LABELS } from '@/lib/format';
 import { blockFree, HOURLY_SLOTS } from '@/lib/hours';
 import { MAX_PERIOD_COUNT, PERIOD_UNITS, priceFor, sellableUnits, todayVn } from '@/lib/period';
 import { orderPhotos, ROOM_TYPE_LABEL, SEAT_KIND_LABEL } from '@/lib/plan';
 import { queryKeys } from '@/lib/query-keys';
 import { seatSlotState } from '@/lib/status';
+import { compactVnd, floorCode, roofFloorNumber, UNIT_SHORT } from '@/lib/tower';
 
 /** Tầng vừa xem, để biết thang máy đang đi lên hay đi xuống khi đổi tầng. */
 const LAST_FLOOR_KEY = 'webie.lastFloor';
@@ -224,131 +224,154 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
   const freeSeats = seats.filter((s) => seatState(s) === 'AVAILABLE').length;
   const freeRooms = rooms.filter((r) => roomState(r) === 'AVAILABLE').length;
 
-  let panel: React.ReactNode;
+  const isRoof = roofFloorNumber(floors) === floor.floorNumber;
+  const code = floorCode(floor.floorNumber, isRoof);
+  const spotNoun = seats.length > 0 ? 'chỗ' : 'phòng';
+  const bookableRooms = rooms.filter((r) => r.isWholeRentable && r.status === 'ACTIVE');
+  const freeCount = seats.length > 0 ? freeSeats : freeRooms;
+  const totalCount = seats.length > 0 ? seats.length : bookableRooms.length;
+  const dayText = isoToVn(selection.startDate);
+  const statusText =
+    isHour || !firstRange || isoToVn(firstRange.to) === dayText ? `ngày ${dayText}` : `${formatDate(firstRange.startAt)} – ${isoToVn(firstRange.to)}`;
+  const amenities = floor.amenities;
+
+  const hint = checking
+    ? 'Đang kiểm tra chỗ trống…'
+    : isHour
+      ? freeRooms > 0
+        ? `${freeRooms} phòng còn giờ trống trong ngày đã chọn. Bấm vào phòng màu xanh trên sơ đồ để chọn giờ.`
+        : 'Không còn giờ trống trong ngày đã chọn. Thử ngày khác.'
+      : freeSeats + freeRooms > 0
+        ? `Bấm vào ${seats.length > 0 ? 'một ghế' : 'một phòng'} màu xanh trên sơ đồ để xem giá và giữ chỗ.`
+        : `Không còn chỗ trống theo ${PERIOD_LABELS[selection.periodUnit]} trong kỳ đã chọn. Thử đổi ngày hoặc kỳ thuê.`;
+
+  // Thẻ "Đang chọn" và khối tạm tính bên phải.
+  let chosen: React.ReactNode;
+  let quote: React.ReactNode = null;
   if (!floor.isBookable) {
-    panel = <FloorInfo floor={floor} note="Tầng tiện ích, chỉ để xem. Không đặt chỗ ở tầng này." />;
+    chosen = <FloorInfo note="Tầng tiện ích, chỉ để xem. Không đặt chỗ ở tầng này." amenities={amenities} />;
   } else if (selectedSeat) {
     const room = roomById.get(selectedSeat.roomId)!;
-    panel = (
+    const number = selectedSeat.code.split('-').pop();
+    chosen = (
+      <ChosenCard
+        title={`${SEAT_KIND_LABEL[selectedSeat.kind]} ${number}`}
+        stats={[
+          { value: '1', label: 'Chỗ ngồi' },
+          { value: SEAT_KIND_LABEL[selectedSeat.kind], label: 'Vị trí' },
+          priceStat(selectedSeat.prices, selection.periodUnit),
+        ]}
+        chips={amenities}
+        onClear={() => update({ seatId: null })}
+      />
+    );
+    quote = (
       <BookingPanel
+        variant="plain"
         room={room}
         selection={{ ...period, mode: 'seat', seatId: selectedSeat.id }}
         seatCode={selectedSeat.code}
         prices={selectedSeat.prices}
         wholeRoomAvailable={false}
         checking={checking}
-        title={`Ghế ${selectedSeat.code} · ${SEAT_KIND_LABEL[selectedSeat.kind]}`}
       />
-    );
-  } else if (selectedRoom && selectedRoomState === 'AVAILABLE' && isHour) {
-    const hours = hoursByRoom.get(selectedRoom.id);
-    const block = selection.startHour !== null ? { start: selection.startHour, count: selection.periodCount } : null;
-    const isFree = (hour: number) => hours?.slots.find((s) => s.hour === hour)?.available ?? false;
-    panel = (
-      <BookingPanel
-        room={selectedRoom}
-        selection={{ ...period, mode: 'room', seatId: null, startHour: selection.startHour }}
-        seatCode={null}
-        prices={selectedRoom.prices}
-        wholeRoomAvailable={block === null || blockFree(block, isFree)}
-        checking={checking}
-        title={selectedRoom.name}
-      >
-        <HourPicker
-          hours={hours}
-          loading={checking}
-          value={block}
-          onChange={(next) => update({ startHour: next?.start ?? null, periodCount: next?.count ?? 1 })}
-        />
-      </BookingPanel>
     );
   } else if (selectedRoom && selectedRoomState === 'AVAILABLE') {
-    panel = (
-      <BookingPanel
-        room={selectedRoom}
-        selection={{ ...period, mode: 'room', seatId: null }}
-        seatCode={null}
-        prices={selectedRoom.prices}
-        wholeRoomAvailable
-        checking={checking}
+    chosen = (
+      <ChosenCard
         title={selectedRoom.name}
+        stats={[
+          { value: String(selectedRoom.capacity), label: 'Chỗ ngồi' },
+          { value: ROOM_TYPE_LABEL[selectedRoom.type], label: 'Loại' },
+          priceStat(selectedRoom.prices, selection.periodUnit),
+        ]}
+        chips={amenities}
+        onClear={() => update({ roomId: null, ...(hall && layout === 'hall' ? { layout: 'rooms' as const } : {}) })}
       />
     );
+    if (isHour) {
+      const hours = hoursByRoom.get(selectedRoom.id);
+      const block = selection.startHour !== null ? { start: selection.startHour, count: selection.periodCount } : null;
+      const isFree = (hour: number) => hours?.slots.find((s) => s.hour === hour)?.available ?? false;
+      quote = (
+        <BookingPanel
+          variant="plain"
+          room={selectedRoom}
+          selection={{ ...period, mode: 'room', seatId: null, startHour: selection.startHour }}
+          seatCode={null}
+          prices={selectedRoom.prices}
+          wholeRoomAvailable={block === null || blockFree(block, isFree)}
+          checking={checking}
+        >
+          <HourPicker
+            hours={hours}
+            loading={checking}
+            value={block}
+            onChange={(next) => update({ startHour: next?.start ?? null, periodCount: next?.count ?? 1 })}
+          />
+        </BookingPanel>
+      );
+    } else {
+      quote = (
+        <BookingPanel
+          variant="plain"
+          room={selectedRoom}
+          selection={{ ...period, mode: 'room', seatId: null }}
+          seatCode={null}
+          prices={selectedRoom.prices}
+          wholeRoomAvailable
+          checking={checking}
+        />
+      );
+    }
   } else if (selectedRoom) {
-    panel = <RoomInfo room={selectedRoom} unit={selection.periodUnit} onUseUnit={(periodUnit) => update({ periodUnit, periodCount: 1, startHour: null })} />;
+    chosen = <RoomInfo room={selectedRoom} unit={selection.periodUnit} onUseUnit={(periodUnit) => update({ periodUnit, periodCount: 1, startHour: null })} />;
   } else {
-    panel = (
-      <FloorInfo
-        floor={floor}
-        note={
-          checking
-            ? 'Đang kiểm tra chỗ trống…'
-            : isHour
-              ? freeRooms > 0
-                ? `${freeRooms} phòng còn giờ trống trong ngày đã chọn. Bấm vào phòng màu xanh trên sơ đồ để chọn giờ.`
-                : 'Không còn giờ trống trong ngày đã chọn. Thử ngày khác.'
-              : `${freeSeats > 0 ? `${freeSeats} ghế` : ''}${freeSeats > 0 && freeRooms > 0 ? ' và ' : ''}${freeRooms > 0 ? `${freeRooms} phòng` : ''}${freeSeats + freeRooms > 0 ? ' còn trống trong kỳ đã chọn. Bấm vào chỗ màu xanh trên sơ đồ để đặt.' : `Không còn chỗ trống theo ${PERIOD_LABELS[selection.periodUnit]} trong kỳ đã chọn.`}`
-        }
-      />
-    );
+    chosen = <FloorInfo title="Chưa chọn chỗ" note={hint} amenities={amenities} />;
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">
-      <nav className="mb-3 text-sm text-muted">
-        <Link href="/buildings" className="hover:text-navy">
-          Tòa nhà
-        </Link>{' '}
-        /{' '}
-        <Link href={`/buildings/${building.id}`} className="hover:text-navy">
-          {building.name}
-        </Link>{' '}
-        / <span className="text-ink">{floor.name}</span>
-      </nav>
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">{floor.name}</h1>
-        {floor.description && <p className="mt-1 text-muted">{floor.description}</p>}
-      </header>
+    <div className="flex flex-1 flex-col">
+      <FloorBar floors={floors} current={floor.id} buildingId={building.id} roof={roofFloorNumber(floors)} query={periodQuery(selection)} />
 
-      {floor.isBookable && (
-        <PeriodControls
-          className="mb-6"
-          selection={selection}
-          units={units}
-          onChange={(changes) => update(changes)}
-          range={firstRange ? { startAt: firstRange.startAt, lastDay: firstRange.to } : null}
-        />
-      )}
+      <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
+        <section className="min-w-0 px-5 py-6 sm:px-8 lg:pt-8 lg:pr-8 lg:pb-10 lg:pl-12">
+          <header className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
+              {floorTitle(code, floor.floorNumber, isRoof)} · {floor.name}
+            </h1>
+            {floor.description && <p className="text-sm text-muted">{floor.description}</p>}
+          </header>
 
-      <div className="grid gap-6 lg:grid-cols-[9rem_minmax(0,1fr)_22rem]">
-        <FloorSwitcher floors={floors} current={floor.id} buildingId={building.id} query={periodQuery(selection)} />
-
-        <div className="min-w-0 space-y-4">
           {hall && floor.plan && (
             <LayoutToggle
+              className="mb-4"
               value={layout}
               partCount={hall.combines.length}
               hallCapacity={hall.capacity}
               onChange={(next) => update({ layout: next, roomId: next === 'hall' ? hall.id : null, seatId: null })}
             />
           )}
+
           {floor.plan ? (
             <div key={layout} className={cn(enter === 'down' ? 'floor-enter-down' : 'floor-enter-up')}>
-              <FloorMap
-                plan={floor.plan}
-                image={layout === 'hall' ? hall?.planImage : null}
-                rooms={rooms}
-                seats={seats}
-                roomState={roomState}
-                seatState={seatState}
-                selectedRoomId={selectedRoom?.id ?? null}
-                selectedSeatId={selectedSeat?.id ?? null}
-                onSelectRoom={(room) => update({ roomId: room.id === selection.roomId ? null : room.id, seatId: null })}
-                onSelectSeat={(seat) => update({ seatId: seat.id === selection.seatId ? null : seat.id, roomId: null })}
-                alt={`Sơ đồ ${floor.name}, ${building.name}`}
-                className={cn(checking && 'opacity-90')}
-              />
-              <MapLegend />
+              <div className="rounded-card bg-[radial-gradient(ellipse_at_50%_40%,#1f3c69_0%,#14264a_45%,#0b1120_100%)] p-3 sm:p-6 lg:p-8">
+                <FloorMap
+                  plan={floor.plan}
+                  image={layout === 'hall' ? hall?.planImage : null}
+                  rooms={rooms}
+                  seats={seats}
+                  roomState={roomState}
+                  seatState={seatState}
+                  selectedRoomId={selectedRoom?.id ?? null}
+                  selectedSeatId={selectedSeat?.id ?? null}
+                  onSelectRoom={(room) => update({ roomId: room.id === selection.roomId ? null : room.id, seatId: null })}
+                  onSelectSeat={(seat) => update({ seatId: seat.id === selection.seatId ? null : seat.id, roomId: null })}
+                  alt={`Sơ đồ ${floor.name}, ${building.name}`}
+                  className={cn('mx-auto max-w-5xl', checking && 'opacity-90')}
+                />
+              </div>
+              {floor.isBookable && <MapLegend status={statusText} />}
             </div>
           ) : (
             <NoPlan rooms={rooms} />
@@ -365,11 +388,188 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
               onSelectSeat={(seat) => update({ seatId: seat.id, roomId: null })}
             />
           )}
-          <PhotoGallery className="pt-2" title="Ảnh phối cảnh" photos={orderPhotos(floor.photos ?? [], layout === 'hall')} />
-        </div>
+        </section>
 
-        <div className="lg:sticky lg:top-24 lg:h-fit">{panel}</div>
+        <aside aria-label="Đặt chỗ" className="border-y border-line bg-subtle/40 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-y-0 lg:border-l">
+          <div className="space-y-5 px-5 py-6 sm:px-8 lg:sticky lg:top-[7.75rem] lg:max-h-[calc(100dvh-7.75rem)] lg:overflow-y-auto lg:py-8">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.18em] text-muted uppercase">
+                {floorTitle(code, floor.floorNumber, isRoof)} ·{' '}
+                <Link href={`/buildings/${building.id}`} className="hover:text-navy">
+                  {building.name}
+                </Link>
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-semibold text-navy">{floor.name}</h2>
+              {floor.isBookable && totalCount > 0 && (
+                <p className="mt-1 text-sm text-muted">
+                  {checking ? '…' : `${freeCount}/${totalCount} ${spotNoun} trống`} · {statusText}
+                </p>
+              )}
+            </div>
+
+            {floor.isBookable && (
+              <Field label="Ngày bắt đầu">
+                {(props) => <DateInput {...props} min={todayVn()} value={selection.startDate} onValueChange={(startDate) => update({ startDate })} />}
+              </Field>
+            )}
+
+            {chosen}
+
+            {floor.isBookable && units.length > 0 && (
+              <PeriodPicker
+                units={units}
+                unit={selection.periodUnit}
+                count={selection.periodCount}
+                onUnit={(unit) => update({ periodUnit: unit, periodCount: Math.min(selection.periodCount, MAX_PERIOD_COUNT[unit]) })}
+                onCount={(periodCount) => update({ periodCount })}
+              />
+            )}
+
+            {quote}
+          </div>
+        </aside>
+
+        {/* Ảnh phối cảnh: dưới sơ đồ ở màn hình lớn, dưới khung đặt chỗ ở điện thoại. */}
+        <PhotoGallery
+          className="min-w-0 px-5 pt-6 pb-10 sm:px-8 lg:col-start-1 lg:pt-0 lg:pr-8 lg:pl-12"
+          title="Ảnh phối cảnh"
+          photos={orderPhotos(floor.photos ?? [], layout === 'hall')}
+        />
       </div>
+    </div>
+  );
+}
+
+/** "Tầng 03", "Sân thượng", "Hầm B1" */
+function floorTitle(code: string, floorNumber: number, isRoof: boolean): string {
+  if (isRoof) return 'Sân thượng';
+  if (floorNumber < 0) return `Hầm ${code}`;
+  return `Tầng ${code}`;
+}
+
+/** "2026-12-16" -> "16/12/2026" */
+function isoToVn(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function priceStat(prices: Prices, unit: PeriodUnit): { value: string; label: string } {
+  const amount = priceFor(prices, unit);
+  return amount === null ? { value: '—', label: `Không bán theo ${PERIOD_LABELS[unit]}` } : { value: compactVnd(amount), label: `/ ${UNIT_SHORT[unit]}` };
+}
+
+/** Thẻ "Đang chọn": tên chỗ, ba số liệu có vạch amber bên trái và các tiện ích của tầng. */
+function ChosenCard({
+  title,
+  stats,
+  chips,
+  onClear,
+}: {
+  title: string;
+  stats: { value: string; label: string }[];
+  chips: string[];
+  onClear: () => void;
+}) {
+  return (
+    <div className="rounded-card bg-white p-5 shadow-card ring-1 ring-ink/[0.06]">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold tracking-[0.18em] text-muted uppercase">Đang chọn</p>
+        <button type="button" onClick={onClear} className="text-xs font-medium text-muted hover:text-navy">
+          Bỏ chọn
+        </button>
+      </div>
+      <p className="mt-2 font-display text-2xl font-semibold text-navy">{title}</p>
+      <dl className="mt-4 grid grid-cols-3 gap-3">
+        {stats.map((stat) => (
+          <div key={stat.label} className="border-l-2 border-amber pl-3">
+            <dt className="sr-only">{stat.label}</dt>
+            <dd className="font-semibold leading-snug text-ink">{stat.value}</dd>
+            <dd className="mt-0.5 text-xs text-muted">{stat.label}</dd>
+          </div>
+        ))}
+      </dl>
+      {chips.length > 0 && <Chips items={chips} className="mt-4" />}
+    </div>
+  );
+}
+
+function Chips({ items, className }: { items: string[]; className?: string }) {
+  return (
+    <ul className={cn('flex flex-wrap gap-2', className)}>
+      {items.map((item) => (
+        <li key={item} className="rounded-full bg-subtle px-3 py-1 text-xs text-muted ring-1 ring-ink/[0.06]">
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Kỳ thuê dạng nút gạt (Theo ngày / Theo tháng…) và số kỳ. */
+function PeriodPicker({
+  units,
+  unit,
+  count,
+  onUnit,
+  onCount,
+}: {
+  units: PeriodUnit[];
+  unit: PeriodUnit;
+  count: number;
+  onUnit: (unit: PeriodUnit) => void;
+  onCount: (count: number) => void;
+}) {
+  const max = MAX_PERIOD_COUNT[unit];
+  return (
+    <div className="space-y-3">
+      <div role="radiogroup" aria-label="Thuê theo" className="flex gap-1 rounded-control bg-white p-1 ring-1 ring-ink/[0.06]">
+        {units.map((u) => {
+          const active = u === unit;
+          return (
+            <button
+              key={u}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => !active && onUnit(u)}
+              className={cn(
+                'flex-1 rounded-[0.5rem] px-2 py-2 text-sm font-semibold transition-colors',
+                active ? 'bg-amber text-ink shadow-card' : 'text-muted hover:text-navy',
+              )}
+            >
+              Theo {PERIOD_LABELS[u]}
+            </button>
+          );
+        })}
+      </div>
+      {unit === 'HOUR' ? (
+        <p className="text-xs text-muted">Mở cửa 08:00–12:00 và 13:00–21:00. Chọn phòng trên sơ đồ rồi chọn khung giờ.</p>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted">Số {PERIOD_LABELS[unit]}</span>
+          <div className="flex items-center gap-1 rounded-control bg-white p-1 ring-1 ring-ink/[0.06]">
+            <button
+              type="button"
+              aria-label={`Bớt một ${PERIOD_LABELS[unit]}`}
+              disabled={count <= 1}
+              onClick={() => onCount(count - 1)}
+              className="size-8 rounded-[0.5rem] text-lg text-navy hover:bg-subtle disabled:opacity-40"
+            >
+              −
+            </button>
+            <span className="w-8 text-center font-semibold text-ink tabular-nums">{count}</span>
+            <button
+              type="button"
+              aria-label={`Thêm một ${PERIOD_LABELS[unit]}`}
+              disabled={count >= max}
+              onClick={() => onCount(count + 1)}
+              className="size-8 rounded-[0.5rem] text-lg text-navy hover:bg-subtle disabled:opacity-40"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -380,7 +580,9 @@ function LayoutToggle({
   partCount,
   hallCapacity,
   onChange,
+  className,
 }: {
+  className?: string;
   value: Layout;
   partCount: number;
   hallCapacity: number;
@@ -388,6 +590,7 @@ function LayoutToggle({
 }) {
   return (
     <Segmented
+      className={className}
       label="Bố trí tầng"
       value={value}
       onChange={onChange}
@@ -399,18 +602,31 @@ function LayoutToggle({
   );
 }
 
-/** Danh sách tầng dạng thang máy: tầng cao ở trên, giữ nguyên kỳ thuê khi đổi tầng. */
-function FloorSwitcher({ floors, current, buildingId, query }: { floors: Floor[]; current: number; buildingId: number; query: URLSearchParams }) {
+/** Hàng chọn tầng nằm ngang dưới header: tầng cao bên trái, giữ nguyên kỳ thuê khi đổi tầng. */
+function FloorBar({
+  floors,
+  current,
+  buildingId,
+  roof,
+  query,
+}: {
+  floors: Floor[];
+  current: number;
+  buildingId: number;
+  roof: number | null;
+  query: URLSearchParams;
+}) {
   const activeRef = useRef<HTMLAnchorElement>(null);
-  // Màn hình nhỏ: danh sách tầng cuộn ngang, đưa tầng đang xem vào giữa.
+  // Đưa tầng đang xem vào giữa hàng cuộn.
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [current]);
   return (
-    <nav aria-label="Chọn tầng" className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:overflow-visible lg:px-0">
-      <ol className="flex gap-2 lg:sticky lg:top-24 lg:flex-col">
+    <nav aria-label="Chọn tầng" className="sticky top-16 z-20 border-b border-line bg-warm-white/90 backdrop-blur">
+      <ol className="flex gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] sm:px-8 lg:px-12">
         {floors.map((f) => {
           const active = f.id === current;
+          const code = floorCode(f.floorNumber, f.floorNumber === roof);
           return (
             <li key={f.id} className="shrink-0">
               <Link
@@ -419,16 +635,13 @@ function FloorSwitcher({ floors, current, buildingId, query }: { floors: Floor[]
                 aria-current={active ? 'page' : undefined}
                 scroll={false}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-control p-1.5 pr-3 text-sm transition-colors lg:w-full',
-                  active ? 'bg-navy text-white shadow-card' : 'bg-white text-ink shadow-card ring-1 ring-ink/[0.04] hover:ring-navy-200',
+                  'flex items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors',
+                  active ? 'bg-amber font-semibold text-ink shadow-card' : 'text-muted ring-1 ring-line hover:text-navy hover:ring-navy-200',
                 )}
               >
-                <CodeTile size="sm" tone={active ? 'amber' : 'navy'}>
-                  {floorCode(f.floorNumber)}
-                </CodeTile>
-                <span className={cn('ml-auto text-xs', active ? 'text-white/80' : f.isBookable && f.availableSeatCount > 0 ? 'font-medium text-teal' : 'text-muted')}>
-                  {f.isBookable ? (f.seatCount > 0 ? `${f.availableSeatCount} trống` : `${f.roomCount} phòng`) : 'Chỉ xem'}
-                </span>
+                <span className={cn('font-semibold tabular-nums', !active && 'text-navy')}>{/^\d/.test(code) ? `F${code}` : code}</span>
+                <span>{f.name}</span>
+                {f.isBookable && f.seatCount > 0 && !active && <span className="text-xs font-medium text-teal">{f.availableSeatCount} trống</span>}
               </Link>
             </li>
           );
@@ -438,25 +651,21 @@ function FloorSwitcher({ floors, current, buildingId, query }: { floors: Floor[]
   );
 }
 
-/** Mã tầng ngắn cho nút thang máy: số âm là hầm (B1), còn lại T1, T2… */
-function floorCode(n: number): string {
-  return n < 0 ? `B${-n}` : `T${n}`;
-}
-
-function MapLegend() {
+function MapLegend({ status }: { status: string | null }) {
   const item = (className: string, label: string) => (
     <span className="flex items-center gap-1.5">
-      <span className={cn('size-3 rounded-full border', className)} />
+      <span className={cn('size-2.5 rounded-full', className)} />
       {label}
     </span>
   );
   return (
-    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
-      {item('border-teal bg-teal', 'Trống')}
-      {item('border-amber bg-amber', 'Giữ chỗ')}
-      {item('border-navy bg-navy', 'Đã đặt')}
-      {item('border-slate-400 bg-slate-300', 'Không khả dụng')}
-      {item('border-amber bg-white ring-2 ring-amber', 'Đang chọn')}
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+      {item('bg-teal', 'Còn trống')}
+      {item('bg-amber', 'Giữ chỗ')}
+      {item('bg-slate-400', 'Đã đặt')}
+      {item('bg-slate-600', 'Không khả dụng')}
+      {item('bg-white ring-2 ring-amber', 'Đang chọn')}
+      {status && <span>· Trạng thái {status}</span>}
     </div>
   );
 }
@@ -543,24 +752,13 @@ function SpotList({
   );
 }
 
-function FloorInfo({ floor, note }: { floor: Floor; note: string }) {
+function FloorInfo({ title, note, amenities }: { title?: string; note: string; amenities: string[] }) {
   return (
-    <Card>
-      <CardHeader title={floor.name} description={floor.description ?? undefined} />
-      <CardBody className="space-y-4 text-sm">
-        <p className="text-ink">{note}</p>
-        {floor.amenities.length > 0 && (
-          <ul className="space-y-1.5 border-t border-line pt-4 text-muted">
-            {floor.amenities.map((item) => (
-              <li key={item} className="flex gap-2">
-                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-teal" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardBody>
-    </Card>
+    <div className="rounded-card bg-white p-5 shadow-card ring-1 ring-ink/[0.06]">
+      {title && <p className="text-xs font-semibold tracking-[0.18em] text-muted uppercase">{title}</p>}
+      <p className={cn('text-sm text-ink', title && 'mt-2')}>{note}</p>
+      {amenities.length > 0 && <Chips items={amenities} className="mt-4" />}
+    </div>
   );
 }
 
@@ -569,7 +767,7 @@ function RoomInfo({ room, unit, onUseUnit }: { room: Room; unit: PeriodUnit; onU
   const units = room.isWholeRentable ? floorUnits([room], []) : sellableUnits(room.prices);
   const hourly = room.prices.hour;
   return (
-    <Card>
+    <div className="rounded-card bg-white shadow-card ring-1 ring-ink/[0.06]">
       <CardHeader title={room.name} description={`${ROOM_TYPE_LABEL[room.type]} · ${room.capacity} chỗ`} />
       <CardBody className="space-y-4 text-sm">
         <dl className="divide-y divide-line rounded-control border border-line">
@@ -603,7 +801,7 @@ function RoomInfo({ room, unit, onUseUnit }: { room: Room; unit: PeriodUnit; onU
           <p className="text-muted">Phòng này chưa mở cho thuê trực tuyến. Vui lòng gọi lễ tân để được tư vấn.</p>
         )}
       </CardBody>
-    </Card>
+    </div>
   );
 }
 
