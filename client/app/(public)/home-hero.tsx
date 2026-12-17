@@ -23,7 +23,7 @@ function useHeroDarkFlag() {
   }, []);
 }
 
-function useBuilding() {
+export function useBuilding() {
   const list = { page: 1, limit: 10 };
   const buildings = useQuery({
     queryKey: queryKeys.buildings.list(list),
@@ -38,7 +38,7 @@ function useBuilding() {
   return building.data ?? null;
 }
 
-function useSummaries(building: BuildingDetail | null) {
+export function useSummaries(building: BuildingDetail | null) {
   const floors = building?.floors ?? [];
   const plans = useQueries({
     queries: floors
@@ -64,13 +64,13 @@ function useSummaries(building: BuildingDetail | null) {
   }, [building, loadedKey, plans.length]);
 }
 
-function freeText(s: FloorSummary): string {
+export function freeText(s: FloorSummary): string {
   if (!s.isBookable) return s.isRoof ? 'Chỉ xem · tầng thượng' : 'Chỉ xem';
   if (!s.free) return '…';
   return `${s.free.count}/${s.free.total} ${s.free.noun} trống`;
 }
 
-function priceText(s: FloorSummary): string | null {
+export function priceText(s: FloorSummary): string | null {
   if (!s.priceFrom) return null;
   return `${compactVnd(s.priceFrom.amount)}/${UNIT_SHORT[s.priceFrom.unit]}`;
 }

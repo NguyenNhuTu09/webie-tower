@@ -5,11 +5,11 @@ import { MockHold, MockInvoice, MockRenew, MockSeatMap } from '@/components/publ
 import { BentoCard, FaqList } from '@/components/public/sections';
 import { Reveal } from '@/components/reveal';
 import { buttonClass, Skeleton } from '@/components/ui';
-import { PHOTOS, type Photo as PhotoAsset } from '@/lib/media';
-import { HOLD_MINUTES, JOURNEY, MAX_HOLDS, TOP_FAQ as FAQ } from '@/lib/site-content';
+import { PHOTOS } from '@/lib/media';
+import { HOLD_MINUTES, MAX_HOLDS, TOP_FAQ as FAQ } from '@/lib/site-content';
 import { WEBIE, WEBIE_MAP_EMBED, WEBIE_MAP_LINK } from '@/lib/webie';
-import { FeaturedBuildings } from './featured-buildings';
 import { HomeHero, ZaloButton } from './home-hero';
+import { FloorTour, LiveStatsBand, PhotoStrip } from './home-sections';
 import { CallBar } from './call-bar';
 import { SpaceFinder } from './space-finder';
 
@@ -33,6 +33,10 @@ export default function Home() {
         }
       />
 
+      <LiveStatsBand />
+
+      <FloorTour />
+
       <section className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
         <Reveal className="mb-8 max-w-3xl space-y-3">
           <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Tìm chỗ theo ngày và thời gian thuê</h2>
@@ -46,6 +50,8 @@ export default function Home() {
           <SpaceFinder />
         </Suspense>
       </section>
+
+      <PhotoStrip />
 
       <section className="border-y border-line bg-navy-50/60">
         <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
@@ -74,103 +80,6 @@ export default function Home() {
           <Link href="/how-it-works" className="mt-6 inline-block text-sm font-semibold text-teal hover:underline">
             Xem chi tiết cách đặt chỗ →
           </Link>
-        </div>
-      </section>
-
-      <section className="bg-white">
-        <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
-          <Reveal as="h2" className="mb-8 text-2xl font-semibold text-navy sm:text-3xl">
-            Ba kiểu chỗ trong tòa
-          </Reveal>
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-2">
-            <SpaceFigure
-              photo={PHOTOS.coworking}
-              title="Ghế ở khu làm việc chung"
-              text="Thuê một ghế từ một ngày đến ba năm. Bạn chọn đúng ghế mình muốn trên sơ đồ, ghế đó giữ nguyên cho bạn suốt kỳ thuê."
-              className="lg:row-span-2"
-              imageClass="aspect-[4/3] lg:aspect-auto lg:h-full"
-              sizes="(min-width: 1152px) 660px, 100vw"
-            />
-            <SpaceFigure
-              photo={PHOTOS.privateRoom}
-              delay={120}
-              title="Phòng riêng cho cả nhóm"
-              text="Thuê nguyên phòng cho cả nhóm, không ai khác đặt ghế trong phòng suốt kỳ thuê."
-              imageClass="aspect-[16/9]"
-              sizes="(min-width: 1152px) 440px, 100vw"
-            />
-            <SpaceFigure
-              photo={PHOTOS.rooftop}
-              delay={240}
-              title="Sân thượng"
-              text="Mở cửa buổi tối cho sự kiện của cộng đồng trong tòa."
-              imageClass="aspect-[16/9]"
-              sizes="(min-width: 1152px) 440px, 100vw"
-            />
-          </div>
-        </div>
-      </section>
-
-      <Reveal as="section" className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Tòa nhà đang mở</h2>
-          <Link href="/buildings" className="text-sm font-semibold text-teal hover:underline">
-            Xem tất cả tòa nhà
-          </Link>
-        </div>
-        <FeaturedBuildings />
-      </Reveal>
-
-      <section className="border-t border-line bg-white">
-        <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
-          <Reveal as="h2" className="mb-8 text-2xl font-semibold text-navy sm:text-3xl">
-            Ai đang thuê chỗ ở Webie Tower
-          </Reveal>
-          <div className="grid gap-6 md:grid-cols-3">
-            {AUDIENCES.map((a, i) => (
-              <Reveal key={a.title} delay={i * 100}>
-                <Link href={a.href} className="zoom-on-hover group flex h-full flex-col">
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-card bg-navy-50">
-                    <Photo photo={a.photo} fill sizes="(min-width: 768px) 30vw, 100vw" className="object-cover" />
-                  </div>
-                  <p className="mt-4 font-display text-lg font-semibold text-navy">{a.title}</p>
-                  <p className="mt-1 flex-1 text-sm text-muted">{a.text}</p>
-                  <span className="mt-3 text-sm font-semibold text-teal group-hover:underline">{a.cta} →</span>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="cach-dat" className="scroll-mt-20 border-y border-line bg-navy-50/60">
-        <div className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-2xl font-semibold text-navy sm:text-3xl">Từ lúc chọn ghế đến khi có hóa đơn</h2>
-            <Link href="/how-it-works" className="text-sm font-semibold text-teal hover:underline">
-              Cách đặt chỗ chi tiết
-            </Link>
-          </div>
-          <Reveal as="ol" className="relative grid gap-8 md:grid-cols-4 md:gap-6">
-            <span aria-hidden="true" className="draw-x absolute top-4 left-4 hidden h-px w-[calc(100%-2rem)] bg-navy-200 md:block" />
-            <span aria-hidden="true" className="draw-y absolute top-4 bottom-4 left-4 w-px bg-navy-200 md:hidden" />
-            {JOURNEY.map((step, i) => (
-              <li key={step.title} className="relative flex gap-4 md:flex-col">
-                <span
-                  className={
-                    'relative z-10 flex size-9 shrink-0 items-center justify-center rounded-tile tabular-nums text-sm font-semibold ' +
-                    (i === 1 ? 'bg-amber text-ink' : 'border border-navy-200 bg-warm-white text-navy')
-                  }
-                >
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-navy">{step.title}</h3>
-                  <p className="mt-1 text-sm text-muted">{step.text}</p>
-                </div>
-              </li>
-            ))}
-          </Reveal>
         </div>
       </section>
 
@@ -217,60 +126,6 @@ export default function Home() {
       <CallBar />
       <ZaloButton />
     </>
-  );
-}
-
-const AUDIENCES: { title: string; text: string; href: string; cta: string; photo: PhotoAsset }[] = [
-  {
-    title: 'Người làm tự do',
-    text: 'Thuê một ghế theo ngày hoặc theo tuần, tự chọn chỗ ngồi trên sơ đồ, không cần gọi hỏi.',
-    href: '/buildings',
-    cta: 'Tìm ghế trống',
-    photo: PHOTOS.deskLaptop,
-  },
-  {
-    title: 'Nhóm và công ty nhỏ',
-    text: 'Thuê nguyên phòng theo tháng hoặc nhiều ghế liền nhau, một tài khoản đặt cho cả nhóm.',
-    href: '/pricing',
-    cta: 'Xem bảng giá',
-    photo: PHOTOS.teamMeeting,
-  },
-  {
-    title: 'Chủ và quản lý tòa nhà',
-    text: 'Khai báo tầng, phòng, sơ đồ ghế và giá; theo dõi khách thuê, doanh thu, hoàn tiền.',
-    href: '/for-managers',
-    cta: 'Cho quản lý tòa nhà',
-    photo: PHOTOS.lounge,
-  },
-];
-
-function SpaceFigure({
-  photo,
-  title,
-  text,
-  className,
-  imageClass,
-  sizes,
-  delay = 0,
-}: {
-  photo: (typeof PHOTOS)[keyof typeof PHOTOS];
-  title: string;
-  text: string;
-  className?: string;
-  imageClass: string;
-  sizes: string;
-  delay?: number;
-}) {
-  return (
-    <Reveal as="figure" delay={delay} className={'zoom-on-hover flex flex-col gap-3 ' + (className ?? '')}>
-      <div className={'relative min-h-0 flex-1 overflow-hidden rounded-card bg-navy-50 ' + imageClass}>
-        <Photo photo={photo} fill sizes={sizes} className="object-cover" />
-      </div>
-      <figcaption>
-        <p className="font-display text-lg font-semibold text-navy">{title}</p>
-        <p className="mt-1 max-w-md text-sm text-muted">{text}</p>
-      </figcaption>
-    </Reveal>
   );
 }
 
