@@ -276,6 +276,10 @@
 .theme-night .focus\:border-navy:focus {
   border-color: var(--color-amber);
 }
+/* Ô "Đã đặt" (nền navy đặc) giữ viền navy sáng hơn, không mượn màu amber của "Giữ chỗ". */
+.theme-night .border-navy.bg-navy {
+  border-color: #3d5f8f;
+}
 .theme-night .ring-navy {
   --tw-ring-color: var(--color-amber);
 }

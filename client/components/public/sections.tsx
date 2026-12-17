@@ -97,6 +97,22 @@ export function PhotoBand({ items, className }: { items: PhotoBandItem[]; classN
   );
 }
 
+/**
+ * Thẻ giới thiệu kèm hình minh họa giao diện: tiêu đề + mô tả ở trên, bên dưới là một "sân khấu"
+ * lùi vào trong thẻ, hình minh họa nằm giữa và luôn hiện đủ bốn góc. Các thẻ cùng hàng cao bằng nhau.
+ */
+export function BentoCard({ title, text, children, className }: { title: ReactNode; text: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <Reveal className={cn('flex flex-col rounded-card bg-white p-2 shadow-card ring-1 ring-ink/[0.04]', className)}>
+      <div className="px-4 pt-4 pb-5 sm:px-5 sm:pt-5">
+        <h3 className="font-display text-xl font-semibold text-balance text-navy">{title}</h3>
+        <p className="mt-2 max-w-xl text-sm text-muted">{text}</p>
+      </div>
+      <div className="flex flex-1 items-center justify-center rounded-[calc(var(--radius-card)-0.5rem)] bg-subtle p-5 sm:p-8">{children}</div>
+    </Reveal>
+  );
+}
+
 /** Tiêu đề khối: một câu nói thẳng nội dung, mô tả ngắn bên dưới. */
 export function SectionHeading({ title, text, className, id }: { title: string; text?: ReactNode; className?: string; id?: string }) {
   return (

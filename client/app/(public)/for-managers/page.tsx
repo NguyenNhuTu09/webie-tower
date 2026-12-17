@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { MockDashboard, MockHold, MockLayoutEditor, MockPriceEditor, MockTenants } from '@/components/public/mockups';
-import { CONTAINER, ClosingCta, PageIntro, PhotoBand, PhotoPanel, SectionHeading } from '@/components/public/sections';
+import { BentoCard, CONTAINER, ClosingCta, PageIntro, PhotoBand, PhotoPanel, SectionHeading } from '@/components/public/sections';
 import { Reveal } from '@/components/reveal';
 import { buttonClass } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -15,18 +14,6 @@ export const metadata: Metadata = {
     'Webie Tower cho chủ và quản lý tòa nhà: quản lý tầng, phòng, sơ đồ ghế, bảng giá, booking, khách thuê, hoàn tiền và doanh thu trên một hệ thống.',
   alternates: { canonical: '/for-managers' },
 };
-
-function Bento({ title, text, children, className }: { title: string; text: string; children: ReactNode; className?: string }) {
-  return (
-    <Reveal className={cn('flex flex-col overflow-hidden rounded-card bg-white shadow-card ring-1 ring-ink/[0.04]', className)}>
-      <div className="p-6 pb-0">
-        <h3 className="font-display text-xl font-semibold text-navy">{title}</h3>
-        <p className="mt-2 max-w-md text-sm text-muted">{text}</p>
-      </div>
-      <div className="mt-6 flex flex-1 items-end justify-center bg-navy-50/60 px-6 pt-6">{children}</div>
-    </Reveal>
-  );
-}
 
 const ROLES = [
   {
@@ -80,30 +67,30 @@ export default function ForManagersPage() {
           text="Mỗi thẻ dưới đây là một màn hình có thật trong khu quản lý của Webie Tower."
         />
         <div className="grid gap-5 lg:grid-cols-6">
-          <Bento
+          <BentoCard
             className="lg:col-span-4"
             title="Vẽ sơ đồ phòng bằng cách bấm vào lưới"
             text="Đặt số hàng, số cột, bấm để thêm ghế. Ghế hỏng thì chuyển sang bảo trì, khách sẽ thấy màu xám và không đặt được."
           >
-            <MockLayoutEditor className="w-full max-w-xs rounded-b-none border-b-0" />
-          </Bento>
-          <Bento className="lg:col-span-2" title="Giá theo 4 kỳ" text="Mỗi ghế và mỗi phòng có giá ngày, tuần, tháng, năm. Bỏ trống kỳ nào là không bán kỳ đó.">
-            <MockPriceEditor className="w-full max-w-xs rounded-b-none border-b-0" />
-          </Bento>
-          <Bento
+            <MockLayoutEditor className="w-full max-w-sm" />
+          </BentoCard>
+          <BentoCard className="lg:col-span-2" title="Giá theo 4 kỳ" text="Mỗi ghế và mỗi phòng có giá ngày, tuần, tháng, năm. Bỏ trống kỳ nào là không bán kỳ đó.">
+            <MockPriceEditor className="w-full max-w-xs" />
+          </BentoCard>
+          <BentoCard
             className="lg:col-span-2"
             title="Không còn đặt trùng chỗ"
             text={`Khách giữ chỗ ${HOLD_MINUTES} phút trong lúc thanh toán. Hết giờ chưa trả, ghế tự nhả cho người khác.`}
           >
-            <MockHold className="w-full max-w-[16rem] rounded-b-none border-b-0" />
-          </Bento>
-          <Bento
+            <MockHold className="w-full max-w-[16rem]" />
+          </BentoCard>
+          <BentoCard
             className="lg:col-span-4"
             title="Biết ai đang ngồi đâu, đến ngày nào"
             text="Danh sách khách thuê theo tòa, số booking đang thuê và đang giữ chỗ của từng người, tìm nhanh theo tên. Bảng điều khiển báo trước các booking sắp hết hạn."
           >
-            <MockTenants className="w-full max-w-lg rounded-b-none border-b-0" />
-          </Bento>
+            <MockTenants className="w-full max-w-lg" />
+          </BentoCard>
         </div>
       </section>
 
