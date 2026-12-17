@@ -9,7 +9,7 @@ import { UserChip } from './user-chip';
 /** Góc phải trang công khai: chưa đăng nhập thì Đăng nhập / Đăng ký, đã đăng nhập thì lối vào trang của mình + tài khoản. */
 export function AuthNav({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   const { status, user } = useAuth();
-  const ghost = tone === 'light' ? 'text-white hover:bg-white/10' : '';
+  const ghost = tone === 'light' ? 'text-white hover:bg-white/10' : 'hero-dark:text-white hero-dark:hover:bg-white/10';
 
   if (status === 'loading') return <div className="h-10 w-40" aria-hidden="true" />;
 

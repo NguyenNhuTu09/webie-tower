@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Trang có hero nền tối (trang chủ): header đổi sang nền tối. Cờ đặt trên <html> bởi HomeHero. */
+@custom-variant hero-dark {
+  html[data-hero-dark] & {
+    @slot;
+  }
+}
+
 /*
  * Design token theo moodboard Webie Tower.
  * Navy giữ vẻ chuyên nghiệp cho khung app, amber chỉ cho hành động chính và điểm nhấn,
@@ -27,6 +34,8 @@
   --color-amber-hover: #e48f05;
   --color-teal-50: #e8f5f3;
   --color-teal-100: #c8e8e3;
+  /* Teal sáng cho chấm "còn trống" trên nền tối (hero 3D) */
+  --color-teal-300: #4fd1c0;
 
   /* Trung tính và trạng thái */
   --color-line: #e7e5df;

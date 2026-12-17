@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Fragment, Suspense, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Photo } from '@/components/photo';
 import { MockHold, MockInvoice, MockRenew, MockSeatMap } from '@/components/public/mockups';
 import { FaqList } from '@/components/public/sections';
@@ -9,61 +9,42 @@ import { PHOTOS, type Photo as PhotoAsset } from '@/lib/media';
 import { HOLD_MINUTES, JOURNEY, MAX_HOLDS, TOP_FAQ as FAQ } from '@/lib/site-content';
 import { WEBIE, WEBIE_MAP_EMBED, WEBIE_MAP_LINK } from '@/lib/webie';
 import { FeaturedBuildings } from './featured-buildings';
-import { HomeBuilding } from './home-building';
+import { HomeHero, ZaloButton } from './home-hero';
 import { CallBar } from './call-bar';
-import { StatsTicker } from './stats-ticker';
 import { SpaceFinder } from './space-finder';
-
-const HEADLINE = 'Chỗ làm việc còn trống, xem và giữ ngay trên sơ đồ.';
 
 export default function Home() {
   return (
     <>
-      <section className="border-b border-line">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16 lg:py-16 px-5 sm:px-8 lg:px-12">
-          <div className="flex min-w-0 flex-col gap-6">
-            <h1 className="words max-w-2xl text-4xl font-semibold leading-[1.15] text-balance text-navy sm:text-5xl">
-              {HEADLINE.split(' ').map((word, i) => (
-                <Fragment key={i}>
-                  <span style={{ '--i': i } as CSSProperties}>{word}</span>{' '}
-                </Fragment>
-              ))}
-            </h1>
-            <p className="intro max-w-2xl text-lg text-muted" style={{ '--intro-delay': '120ms' } as CSSProperties}>
-              Chọn ngày bắt đầu và thời gian thuê, Webie Tower cho bạn thấy phòng nào còn ghế trong cả kỳ đó và giá bao nhiêu.
+      <HomeHero
+        intro={
+          <>
+            <p className="flex items-center gap-4 text-xs font-semibold tracking-[0.25em] text-amber uppercase sm:text-sm">
+              <span aria-hidden="true" className="h-px w-8 bg-amber" />
+              Webie Tower · Coworking &amp; Office
             </p>
-            {/* Suspense: ô tìm đọc ngày hôm nay lúc render, Next không prerender phần này */}
-            <div className="intro" style={{ '--intro-delay': '240ms' } as CSSProperties}>
-              <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
-                <SpaceFinder />
-              </Suspense>
-            </div>
-          </div>
-          <figure className="intro relative hidden overflow-hidden rounded-card bg-navy-50 lg:block" style={{ '--intro-delay': '180ms' } as CSSProperties}>
-            <Photo photo={PHOTOS.buildingCover} fill priority sizes="(min-width: 1024px) 40vw, 1px" className="object-cover" />
-            <figcaption className="absolute inset-x-0 bottom-0 bg-ink/70 px-4 py-3 text-xs text-white/80 backdrop-blur-sm">
-              Ảnh: {PHOTOS.buildingCover.credit.name}, Unsplash
-            </figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <StatsTicker />
+            <h1 className="mt-6 font-sans text-5xl leading-[1.05] font-normal tracking-tight text-white sm:text-6xl lg:text-7xl">
+              Chọn tầng, <em className="font-display font-normal text-amber italic">chọn chỗ</em> của bạn.
+            </h1>
+            <p className="mt-6 max-w-md text-lg text-white/70">
+              Một toà nhà cho người làm việc linh hoạt. Xoay toà nhà, rê lên từng tầng để xem chỗ trống ngay lúc này, bấm vào là đặt.
+            </p>
+          </>
+        }
+      />
 
       <section className="mx-auto w-full max-w-7xl py-14 lg:py-20 px-5 sm:px-8 lg:px-12">
         <Reveal className="mb-8 max-w-3xl space-y-3">
-          <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Nhìn vào tòa nhà, thấy ngay tầng nào còn chỗ</h2>
+          <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">Tìm chỗ theo ngày và thời gian thuê</h2>
           <p className="text-muted">
-            Bấm một tầng trên mặt tiền để mở sơ đồ tầng đó. Ghế và phòng được tô màu theo lịch thật: xanh là còn trống, vàng là có người đang giữ chỗ{' '}
-            {HOLD_MINUTES} phút để thanh toán, xanh đậm là đã có người thuê. Phòng họp đặt theo giờ, chỗ ngồi và văn phòng đặt theo ngày hoặc tháng.
+            Chọn ngày bắt đầu và thời gian thuê, Webie Tower cho bạn thấy phòng nào còn ghế trong cả kỳ đó và giá bao nhiêu. Chỗ được giữ {HOLD_MINUTES} phút
+            trong lúc bạn thanh toán.
           </p>
         </Reveal>
-        <Reveal delay={120}>
-          {/* Suspense: sơ đồ đọc ngày hôm nay lúc render */}
-          <Suspense fallback={<Skeleton className="h-[28rem] w-full rounded-card" />}>
-            <HomeBuilding />
-          </Suspense>
-        </Reveal>
+        {/* Suspense: ô tìm đọc ngày hôm nay lúc render, Next không prerender phần này */}
+        <Suspense fallback={<Skeleton className="h-96 w-full rounded-card" />}>
+          <SpaceFinder />
+        </Suspense>
       </section>
 
       <section className="border-y border-line bg-navy-50/60">
@@ -234,6 +215,7 @@ export default function Home() {
       </section>
 
       <CallBar />
+      <ZaloButton />
     </>
   );
 }

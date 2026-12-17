@@ -23,7 +23,7 @@ export function MobileMenu({ items }: { items: { href: string; label: string }[]
     <details ref={ref} className="relative lg:hidden">
       <summary
         aria-label="Mở menu"
-        className="flex size-10 cursor-pointer list-none items-center justify-center rounded-lg text-navy hover:bg-navy-50 [&::-webkit-details-marker]:hidden"
+        className="flex size-10 cursor-pointer list-none items-center justify-center rounded-lg text-navy hover:bg-navy-50 hero-dark:text-white hero-dark:hover:bg-white/10 [&::-webkit-details-marker]:hidden"
       >
         <IconMenu />
       </summary>
