@@ -625,25 +625,38 @@ function FloorBar({
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [current]);
+  const index = floors.findIndex((f) => f.id === current);
+  const hrefOf = (f: Floor) => `/buildings/${buildingId}/floors/${f.id}?${query}`;
+  // Danh sách xếp tầng cao bên trái: mũi tên trái lên tầng trên, mũi tên phải xuống tầng dưới.
+  const above = index > 0 ? floors[index - 1] : null;
+  const below = index >= 0 && index < floors.length - 1 ? floors[index + 1] : null;
   return (
-    <nav aria-label="Chọn tầng" className="sticky top-16 z-20 border-b border-line bg-warm-white/90 backdrop-blur">
-      <ol className="flex gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] sm:px-8 lg:px-12">
+    <nav aria-label="Chọn tầng" className="sticky top-16 z-20 flex items-center gap-2 border-b border-line bg-warm-white/90 px-3 backdrop-blur sm:px-6 lg:px-10">
+      <StepArrow floor={above} href={above && hrefOf(above)} dir="prev" />
+      <ol className="flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-3 [scrollbar-width:none]">
         {floors.map((f) => {
           const active = f.id === current;
           const code = floorCode(f.floorNumber, f.floorNumber === roof);
           return (
             <li key={f.id} className="shrink-0">
               <Link
-                href={`/buildings/${buildingId}/floors/${f.id}?${query}`}
+                href={hrefOf(f)}
                 ref={active ? activeRef : undefined}
                 aria-current={active ? 'page' : undefined}
                 scroll={false}
                 className={cn(
-                  'flex items-center gap-2 rounded-full px-4 py-2 text-sm whitespace-nowrap transition-colors',
+                  'flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-sm whitespace-nowrap transition-colors',
                   active ? 'bg-amber font-semibold text-ink shadow-card' : 'text-muted ring-1 ring-line hover:text-navy hover:ring-navy-200',
                 )}
               >
-                <span className={cn('font-semibold tabular-nums', !active && 'text-navy')}>{/^\d/.test(code) ? `F${code}` : code}</span>
+                <span
+                  className={cn(
+                    'grid h-7 min-w-9 place-items-center rounded-full px-2 text-xs font-bold tabular-nums',
+                    active ? 'bg-ink text-amber' : 'bg-navy-100 text-navy',
+                  )}
+                >
+                  {/^\d/.test(code) ? `F${code}` : code}
+                </span>
                 <span>{f.name}</span>
                 {f.isBookable && f.seatCount > 0 && !active && <span className="text-xs font-medium text-teal">{f.availableSeatCount} trống</span>}
               </Link>
@@ -651,7 +664,31 @@ function FloorBar({
           );
         })}
       </ol>
+      <StepArrow floor={below} href={below && hrefOf(below)} dir="next" />
     </nav>
+  );
+}
+
+/** Nút mũi tên ở hai đầu hàng chọn tầng: sang tầng kế bên, mờ đi khi đã ở tầng cao / thấp nhất. */
+function StepArrow({ floor, href, dir }: { floor: Floor | null; href: string | null; dir: 'prev' | 'next' }) {
+  const label = floor ? `${dir === 'prev' ? 'Lên' : 'Xuống'} ${floor.name}` : dir === 'prev' ? 'Đang ở tầng cao nhất' : 'Đang ở tầng thấp nhất';
+  const icon = (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
+      <path d={dir === 'prev' ? 'M12.5 4.5 7 10l5.5 5.5' : 'M7.5 4.5 13 10l-5.5 5.5'} />
+    </svg>
+  );
+  const base = 'grid size-9 shrink-0 place-items-center rounded-full ring-1 ring-line transition-colors';
+  if (!floor || !href) {
+    return (
+      <span aria-disabled="true" title={label} className={cn(base, 'text-muted opacity-40')}>
+        {icon}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} scroll={false} aria-label={label} title={label} className={cn(base, 'text-white/85 hover:bg-amber hover:text-ink hover:ring-amber')}>
+      {icon}
+    </Link>
   );
 }
 
