@@ -10,7 +10,7 @@ import { WEBIE } from '@/lib/webie';
 
 export function PublicHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-warm-white/90 backdrop-blur hero-dark:border-white/10 hero-dark:bg-ink/85">
+    <header className="theme-night sticky top-0 z-30 border-b border-line bg-warm-white/90 backdrop-blur hero-dark:border-white/10 hero-dark:bg-ink/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 sm:px-8 lg:px-12">
         <Link href="/" aria-label="Trang chủ Webie Tower">
           <Logo className="hero-dark:text-white" />

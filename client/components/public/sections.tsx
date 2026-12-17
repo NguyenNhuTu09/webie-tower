@@ -28,7 +28,7 @@ export function PageIntro({
 }) {
   const side = aside ?? (photo ? <PhotoPanel photo={photo} /> : null);
   return (
-    <section className="border-b border-line">
+    <section className="theme-night dusk-glow border-b border-line bg-warm-white">
       <div className={cn(CONTAINER, 'grid grid-cols-1 gap-10 py-10 lg:py-16', !!side && 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16')}>
         <div className="flex min-w-0 flex-col gap-5">
           <h1 className="intro max-w-3xl text-3xl font-semibold leading-tight text-balance text-navy sm:text-4xl">{title}</h1>
@@ -165,7 +165,7 @@ export function ClosingCta({
   links?: { href: string; title: string; text: string; cta: string }[];
 }) {
   return (
-    <section className="border-t border-line bg-navy-50/60">
+    <section className="theme-night dusk-glow border-t border-line bg-warm-white">
       <div className={cn(CONTAINER, 'grid grid-cols-1 gap-10 py-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:py-20')}>
         <Reveal className="space-y-5">
           <h2 className="text-2xl font-semibold text-balance text-navy sm:text-3xl">{title}</h2>

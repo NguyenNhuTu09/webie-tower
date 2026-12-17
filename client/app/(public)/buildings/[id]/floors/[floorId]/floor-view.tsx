@@ -121,7 +121,11 @@ export function FloorView() {
 }
 
 function Page({ children }: { children: React.ReactNode }) {
-  return <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">{children}</div>;
+  return (
+    <div className="theme-night flex flex-1 flex-col bg-warm-white">
+      <div className="mx-auto w-full max-w-7xl py-10 px-5 sm:px-8 lg:px-12">{children}</div>
+    </div>
+  );
 }
 
 function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Floor[] }) {
@@ -331,7 +335,7 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="theme-night dusk-glow flex flex-1 flex-col bg-warm-white">
       <FloorBar floors={floors} current={floor.id} buildingId={building.id} roof={roofFloorNumber(floors)} query={periodQuery(selection)} />
 
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_24rem] xl:grid-cols-[minmax(0,1fr)_27rem]">

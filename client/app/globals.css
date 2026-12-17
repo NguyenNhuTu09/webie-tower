@@ -292,6 +292,9 @@
 .theme-night .fill-navy {
   fill: var(--night-heading);
 }
-html[data-night] body {
-  background-color: #0b1120;
+/* Khối tối "làm ấm": quầng sáng hoàng hôn cam đồng ở hai góc, như bầu trời cảnh tòa 3D. Dùng cùng .theme-night + bg-warm-white. */
+.dusk-glow {
+  background-image:
+    radial-gradient(55% 75% at 100% 0%, rgb(217 119 6 / 0.22), transparent 70%),
+    radial-gradient(45% 65% at 0% 100%, rgb(194 65 12 / 0.16), transparent 70%);
 }
