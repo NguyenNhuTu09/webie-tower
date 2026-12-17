@@ -221,3 +221,73 @@
     opacity: 0.2;
   }
 }
+
+/*
+ * Giao diện tối cho khu công khai (quyết định 2026-12-17, theo ảnh mẫu Webie Tower nền tối).
+ * Không đổi màu thương hiệu: chỉ đổi nền/đường kẻ/chữ phụ sang tông navy đêm. Các lớp đặt cố định
+ * như bg-white, text-ink, text-navy được đổi nghĩa trong phạm vi .theme-night để không phải sửa từng trang.
+ * Trang quản lý (app) vẫn nền sáng.
+ */
+.theme-night {
+  --color-warm-white: #0b1120;
+  --color-subtle: #0f1727;
+  --color-line: #22304a;
+  --color-muted: #98a3b7;
+  --color-navy-50: #152038;
+  --color-navy-100: #1c2946;
+  --color-navy-200: #2c3d5f;
+  --color-amber-50: #2a1f0c;
+  --color-amber-100: #3b2b0f;
+  --color-amber-deep: #fbbf24;
+  --color-teal: #3cc4b2;
+  --color-teal-50: #0e2a2b;
+  --color-teal-100: #12403f;
+  --color-danger: #f87171;
+  --color-danger-50: #2c1416;
+  --night-surface: #121a2c;
+  --night-text: #e6eaf1;
+  --night-heading: #f5f7fb;
+  background-color: var(--color-warm-white);
+  color: var(--night-text);
+  color-scheme: dark;
+}
+.theme-night .bg-white,
+.theme-night .hover\:bg-white:hover {
+  background-color: var(--night-surface);
+}
+.theme-night .text-ink:not([class*='bg-amber']),
+.theme-night .hover\:text-ink:hover {
+  color: var(--night-text);
+}
+.theme-night .text-ink\/80 {
+  color: rgb(230 234 241 / 0.8);
+}
+.theme-night .text-navy:not([class*='bg-amber']),
+.theme-night .hover\:text-navy:hover {
+  color: var(--night-heading);
+}
+.theme-night [class*='ring-ink/'] {
+  --tw-ring-color: rgb(255 255 255 / 0.07);
+}
+.theme-night .border-ink {
+  border-color: var(--night-text);
+}
+.theme-night .border-navy,
+.theme-night .focus\:border-navy:focus {
+  border-color: var(--color-amber);
+}
+.theme-night .ring-navy {
+  --tw-ring-color: var(--color-amber);
+}
+.theme-night .focus-visible\:outline-navy:focus-visible {
+  outline-color: var(--color-amber);
+}
+.theme-night [class*='fill-ink'] {
+  fill: rgb(230 234 241 / 0.85);
+}
+.theme-night .fill-navy {
+  fill: var(--night-heading);
+}
+html[data-night] body {
+  background-color: #0b1120;
+}

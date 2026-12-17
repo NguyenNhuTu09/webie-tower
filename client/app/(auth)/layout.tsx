@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
+import { NightFlag } from '@/components/public/night-flag';
 import { Photo } from '@/components/photo';
 import { PHOTOS } from '@/lib/media';
 
 /** Khung trang đăng nhập / đăng ký: ảnh mặt tiền tòa nhà phủ navy bên trái, form bên phải. */
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
-    <div className="grid flex-1 lg:grid-cols-[1fr_minmax(0,560px)]">
+    <div className="theme-night grid flex-1 lg:grid-cols-[1fr_minmax(0,560px)]">
+      <NightFlag />
       <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-navy p-12 text-white lg:flex">
         <Photo photo={PHOTOS.authPanel} alt="" fill sizes="(min-width: 1024px) 50vw, 0px" loading="eager" className="-z-20 object-cover" />
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-navy via-navy/75 to-navy/35" />
