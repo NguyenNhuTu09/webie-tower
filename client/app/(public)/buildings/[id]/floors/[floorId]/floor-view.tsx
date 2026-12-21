@@ -221,6 +221,18 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
     return avail.wholeRoomAvailable ? 'AVAILABLE' : 'BOOKED';
   };
 
+  // Phòng có người trên sơ đồ: phòng theo giờ xét giờ đang chọn (chưa chọn thì giờ hiện tại nếu là hôm nay), còn lại theo trạng thái cả kỳ
+  const occupancyHour = selection.startHour ?? (selection.startDate === todayVn() ? currentHourVn() : null);
+  const roomPeople = (room: Room): 'BOOKED' | 'HELD' | null => {
+    const hours = isHour ? hoursByRoom.get(room.id) : undefined;
+    if (hours) {
+      const slot = hours.slots.find((s) => s.hour === occupancyHour);
+      return slot?.state === 'BOOKED' ? 'BOOKED' : slot?.state === 'HELD' ? 'HELD' : null;
+    }
+    const state = roomState(room);
+    return state === 'BOOKED' || state === 'HELD' ? state : null;
+  };
+
   const selectedSeat = selection.seatId ? (seats.find((s) => s.id === selection.seatId && seatState(s) === 'AVAILABLE') ?? null) : null;
   const selectedRoomCandidate = selection.roomId ? (roomById.get(selection.roomId) ?? null) : null;
   const selectedRoomState = selectedRoomCandidate ? roomState(selectedRoomCandidate) : null;
@@ -367,6 +379,7 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
                   seats={seats}
                   roomState={roomState}
                   seatState={seatState}
+                  roomPeople={roomPeople}
                   selectedRoomId={selectedRoom?.id ?? null}
                   selectedSeatId={selectedSeat?.id ?? null}
                   onSelectRoom={(room) => update({ roomId: room.id === selection.roomId ? null : room.id, seatId: null })}
@@ -968,3 +981,8 @@ const GRID_TONE: Record<MapState, string> = {
   VIEW: 'border-white/50 bg-white/10 text-white hover:bg-white/20 cursor-pointer',
   AREA: 'border-white/25 bg-transparent text-white/70',
 };
+
+/** Giờ hiện tại theo giờ Việt Nam (UTC+7). */
+function currentHourVn(now: Date = new Date()): number {
+  return (now.getUTCHours() + 7) % 24;
+}
