@@ -31,13 +31,16 @@ const WEBIE_ROOMS = `SELECT r.id FROM rooms r JOIN floors f ON f.id = r.floor_id
   WHERE b.name = 'Webie Tower' AND r.plan_key = ?`;
 
 async function apply(queryRunner: QueryRunner, key: string, values: { month?: number; year?: number; hour?: number; capacity?: number; depositMonths?: number | null }) {
-  const sets: string[] = [];
-  const params: unknown[] = [];
-  if (values.month !== undefined) (sets.push('price_month = ?'), params.push(values.month));
-  if (values.year !== undefined) (sets.push('price_year = ?'), params.push(values.year));
-  if (values.hour !== undefined) (sets.push('price_hour = ?'), params.push(values.hour));
-  if (values.capacity !== undefined) (sets.push('capacity = ?'), params.push(values.capacity));
-  if (values.depositMonths !== undefined) (sets.push('deposit_months = ?'), params.push(values.depositMonths));
+  const columns: Array<[string, number | null | undefined]> = [
+    ['price_month', values.month],
+    ['price_year', values.year],
+    ['price_hour', values.hour],
+    ['capacity', values.capacity],
+    ['deposit_months', values.depositMonths],
+  ];
+  const set = columns.filter(([, v]) => v !== undefined);
+  const sets = set.map(([column]) => `${column} = ?`);
+  const params: unknown[] = set.map(([, v]) => v);
   if (sets.length === 0) return;
   // MariaDB không cho UPDATE bảng có trong subquery của chính nó, nên bọc thêm một lớp.
   await queryRunner.query(`UPDATE rooms SET ${sets.join(', ')} WHERE id IN (SELECT id FROM (${WEBIE_ROOMS}) AS t)`, [...params, key]);
