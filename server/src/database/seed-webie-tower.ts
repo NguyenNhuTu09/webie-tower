@@ -48,7 +48,9 @@ function floorPhotos(seed: FloorSeed): FloorPhoto[] | null {
   return seed.photos.map(([file, caption, forHall]) => ({ image: `${IMAGE_DIR}/photos/${file}.webp`, caption, forHall: forHall ?? false }));
 }
 
-const HOT_DESK_PRICES = { priceDay: 150_000, priceWeek: null, priceMonth: 2_500_000, priceYear: null };
+/** Giá năm = 12 tháng giảm 10%, làm tròn tới 100.000 ₫ (khớp migration 1765800000000-yearly-prices). */
+const yearlyPrice = (month: number) => Math.round((month * 12 * 0.9) / 100_000) * 100_000;
+const HOT_DESK_PRICES = { priceDay: 150_000, priceWeek: null, priceMonth: 2_500_000, priceYear: yearlyPrice(2_500_000) };
 
 const FLOORS: FloorSeed[] = [
   {
@@ -85,7 +87,7 @@ const FLOORS: FloorSeed[] = [
     code: 'F06',
     floorNumber: 6,
     name: 'Văn phòng trọn tầng',
-    description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng',
+    description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng hoặc năm',
     isBookable: true,
     rooms: [{ key: 'F06_OFFICE_01', name: 'Văn phòng F06', type: RoomType.OFFICE, priceMonth: 42_000_000 }],
     photos: [['06_van_phong_tron_tang', 'Văn phòng trọn tầng']],
@@ -94,7 +96,7 @@ const FLOORS: FloorSeed[] = [
     code: 'F05',
     floorNumber: 5,
     name: 'Văn phòng trọn tầng',
-    description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng',
+    description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng hoặc năm',
     isBookable: true,
     rooms: [{ key: 'F05_OFFICE_01', name: 'Văn phòng F05', type: RoomType.OFFICE, priceMonth: 42_000_000 }],
     photos: [['06_van_phong_tron_tang', 'Văn phòng trọn tầng']],
@@ -103,7 +105,7 @@ const FLOORS: FloorSeed[] = [
     code: 'F04',
     floorNumber: 4,
     name: 'Văn phòng nhỏ',
-    description: '3 văn phòng riêng 6–8 chỗ · thuê theo tháng',
+    description: '3 văn phòng riêng 6–8 chỗ · thuê theo tháng hoặc năm',
     isBookable: true,
     rooms: [
       { key: 'F04_OFFICE_01', name: 'Văn phòng 4.01', type: RoomType.OFFICE, priceMonth: 22_000_000 },
@@ -220,7 +222,7 @@ async function seedFloor(manager: EntityManager, buildingId: number, seed: Floor
         priceDay: null,
         priceWeek: null,
         priceMonth: room.priceMonth ?? null,
-        priceYear: null,
+        priceYear: room.priceMonth !== undefined ? yearlyPrice(room.priceMonth) : null,
       }),
     );
   }

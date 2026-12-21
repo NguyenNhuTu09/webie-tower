@@ -1,4 +1,4 @@
-import type { PlanPoint, RoomType, SeatKind } from './api/types';
+import type { PlanPoint, Room, RoomType, SeatKind } from './api/types';
 import { cloudinaryUrl } from './media';
 
 /** URL của ảnh sơ đồ: đường dẫn tĩnh và URL https giữ nguyên, còn lại là public_id Cloudinary. */
@@ -44,4 +44,22 @@ export function orderPhotos<T extends { forHall: boolean }>(photos: T[], hallFir
   const hall = photos.filter((p) => p.forHall);
   const rest = photos.filter((p) => !p.forHall);
   return hallFirst ? [...hall, ...rest] : [...rest, ...hall];
+}
+
+/**
+ * Trang đặt chỗ của một phòng (hoặc một ghế trong phòng) = trang sơ đồ tầng với phòng / ghế đó chọn sẵn.
+ * Phòng chỉ bán theo giờ mở sẵn chế độ theo giờ; hội trường gộp mở sẵn bố trí hội trường.
+ */
+export function roomBookingHref(
+  room: Pick<Room, 'id' | 'floorId' | 'buildingId' | 'isWholeRentable' | 'prices' | 'combines'>,
+  seatId?: number | null,
+): string {
+  const params = new URLSearchParams();
+  const hourOnly =
+    room.isWholeRentable && room.prices.hour !== null && [room.prices.day, room.prices.week, room.prices.month, room.prices.year].every((p) => p === null);
+  if (hourOnly) params.set('unit', 'HOUR');
+  if (room.combines.length > 0) params.set('layout', 'hall');
+  if (seatId) params.set('seat', String(seatId));
+  else params.set('room', String(room.id));
+  return `/buildings/${room.buildingId}/floors/${room.floorId}?${params}`;
 }

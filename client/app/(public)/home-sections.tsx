@@ -205,7 +205,7 @@ export function FloorTour() {
                   onHover={setHoverId}
                   onOpen={(floor) => (list.some((t) => t.floor.id === floor.id) ? scrollTo(floor) : open(floor))}
                   alt={`Mặt tiền ${building.name}`}
-                  className="mx-auto max-h-[calc(100vh-11rem)] w-auto [&_img]:max-h-[calc(100vh-11rem)] [&_img]:w-auto"
+                  className="mx-auto w-fit max-w-full [&_img]:max-h-[calc(100vh-11rem)] [&_img]:w-auto"
                 />
               )}
               <p className="mt-3 text-center text-sm text-white/60">

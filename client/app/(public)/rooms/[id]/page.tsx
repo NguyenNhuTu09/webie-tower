@@ -20,8 +20,9 @@ export async function generateMetadata({ params }: PageProps<'/rooms/[id]'>): Pr
   return {
     title,
     description,
-    alternates: { canonical: `/rooms/${room.id}` },
-    openGraph: { title, description, url: `/rooms/${room.id}` },
+    // Đặt chỗ nằm trên trang sơ đồ tầng (trang này chỉ chuyển hướng), nên canonical trỏ về tầng.
+    alternates: { canonical: `/buildings/${room.building.id}/floors/${room.floor.id}` },
+    openGraph: { title, description, url: `/buildings/${room.building.id}/floors/${room.floor.id}` },
   };
 }
 

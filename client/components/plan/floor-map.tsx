@@ -131,7 +131,7 @@ export function FloorMap({
                 fontSize={r * 0.8}
                 fontWeight={700}
                 pointerEvents="none"
-                className={selected || state === 'HELD' ? 'fill-ink' : 'fill-white'}
+                className={selected || state === 'HELD' ? 'fill-[#0b1120]' : 'fill-white'}
               >
                 {seat.code.split('-').pop()}
               </text>
@@ -164,12 +164,21 @@ export function PlanTag({
   size: number;
   muted?: boolean;
 }) {
-  const font = size * 0.8;
-  const width = Math.max(title.length, subtitle?.length ?? 0) * font * 0.55 + font * 2;
+  const font = size * 0.9;
+  const width = Math.max(title.length, subtitle?.length ?? 0) * font * 0.56 + font * 2;
   const height = subtitle ? font * 3.2 : font * 2;
   return (
     <g pointerEvents="none">
-      <rect x={point[0] - width / 2} y={point[1] - height / 2} width={width} height={height} rx={font * 0.6} className={muted ? 'fill-ink/70' : 'fill-ink/85'} />
+      {/* Màu nền cố định (không dùng fill-ink: trong .theme-night fill-ink bị đổi thành màu sáng, chữ trắng trên nền xám rất khó đọc). */}
+      <rect
+        x={point[0] - width / 2}
+        y={point[1] - height / 2}
+        width={width}
+        height={height}
+        rx={font * 0.6}
+        strokeWidth={font * 0.12}
+        className={muted ? 'fill-[#0b1120]/80 stroke-white/20' : 'fill-[#0b1120]/90 stroke-white/30'}
+      />
       <text x={point[0]} y={point[1] - (subtitle ? font * 0.45 : 0)} dy="0.35em" textAnchor="middle" fontSize={font} fontWeight={600} className="fill-white">
         {title}
       </text>
