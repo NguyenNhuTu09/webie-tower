@@ -12,10 +12,10 @@ export function PublicHeader() {
   return (
     <header className="theme-night sticky top-0 z-30 border-b border-line bg-warm-white/90 backdrop-blur hero-dark:border-white/10 hero-dark:bg-ink/85">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-5 sm:px-8 lg:px-12">
-        <Link href="/" aria-label="Trang chủ Webie Tower">
+        <Link href="/" aria-label="Trang chủ Webie Tower" className="shrink-0">
           <Logo tone="light" size="lg" />
         </Link>
-        <nav aria-label="Menu chính" className="hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Menu chính" className="hidden items-center gap-0.5 xl:flex">
           <Suspense fallback={<NavLinks items={NAV} pathname={null} />}>
             <DesktopNav items={NAV} />
           </Suspense>

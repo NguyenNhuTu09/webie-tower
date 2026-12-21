@@ -95,4 +95,8 @@ export class Room extends TimestampedEntity {
 
   @Column({ name: 'price_year', type: 'int', unsigned: true, nullable: true })
   priceYear: number | null;
+
+  /** Số tháng tiền cọc khi thuê theo tháng / năm; NULL = theo DEPOSIT_MONTHS chung. */
+  @Column({ name: 'deposit_months', type: 'tinyint', unsigned: true, nullable: true })
+  depositMonths: number | null;
 }

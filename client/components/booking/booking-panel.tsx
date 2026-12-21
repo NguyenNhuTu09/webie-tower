@@ -9,7 +9,7 @@ import { ApiError, bookingsApi, type PeriodUnit, type Prices, type RoomDetail } 
 import { cn } from '@/lib/cn';
 import { formatVnd, PERIOD_LABELS } from '@/lib/format';
 import { blockLabel } from '@/lib/hours';
-import { estimateTotal, PERIOD_UNITS, priceFor } from '@/lib/period';
+import { estimateTotal, hourlyTier, PERIOD_UNITS, priceFor } from '@/lib/period';
 import { queryKeys } from '@/lib/query-keys';
 
 export type BookingMode = 'seat' | 'room';
@@ -144,6 +144,15 @@ export function BookingPanel({
       </p>
     ) : null;
 
+  const tier = hourlyTier(selection.periodUnit, selection.periodCount);
+  const discountNote =
+    tier && total !== null ? (
+      <div className="mt-2 flex items-baseline justify-between gap-3 text-sm">
+        <span className="text-muted">Giá {tier.label}</span>
+        <span className="font-semibold text-teal">−{Math.round(tier.discount * 100)}%</span>
+      </div>
+    ) : null;
+
   if (variant === 'plain') {
     const unitPrice = prices ? priceFor(prices, selection.periodUnit) : null;
     return (
@@ -166,6 +175,7 @@ export function BookingPanel({
                 <span className="font-semibold text-ink">{blockLabel({ start: startHour, count: selection.periodCount })}</span>
               </div>
             )}
+            {discountNote}
             {deposit > 0 && (
               <div className="mt-2 flex items-baseline justify-between gap-3 text-sm">
                 <span className="text-muted">Tiền cọc (hoàn lại)</span>
@@ -221,6 +231,7 @@ export function BookingPanel({
             )}
           </div>
         )}
+        {discountNote}
         {deposit > 0 && (
           <div className="flex items-end justify-between gap-3 text-sm">
             <span className="text-muted">

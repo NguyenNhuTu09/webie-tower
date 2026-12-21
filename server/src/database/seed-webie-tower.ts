@@ -1,5 +1,5 @@
 // Tạo tòa "Webie Tower" 9 tầng theo mẫu slot_web: ảnh mặt tiền, ảnh isometric từng tầng,
-// vùng bấm của phòng và điểm của ghế. Giá là giả định của mẫu, sửa lại trong trang quản trị.
+// vùng bấm của phòng và điểm của ghế. Giá theo bảng giá 2026 (migration 1765900000000-price-list-2026), sửa được trong trang quản trị.
 // Chạy: npm run db:seed:webie-tower  (chạy lại an toàn: đã có tòa Webie Tower có ảnh mặt tiền thì bổ sung
 // phần còn thiếu (hội trường gộp tầng 7) và đồng bộ sơ đồ theo bản mẫu mới nhất: ảnh, toạ độ, mô tả, ảnh phối cảnh)
 import '../load-env.js';
@@ -21,8 +21,12 @@ interface RoomSeed {
   key: string;
   name: string;
   type: RoomType;
-  /** Giá thuê nguyên phòng theo tháng (VND). */
+  /** Giá thuê nguyên phòng theo tháng (VND), hợp đồng 6 tháng. */
   priceMonth?: number;
+  /** Giá tháng khi ký hợp đồng 12 tháng; giá năm = 12 × số này. Không có thì giá năm = 12 tháng giảm 10%. */
+  priceMonthYearly?: number;
+  /** Số tháng cọc riêng của phòng (mặc định theo DEPOSIT_MONTHS). */
+  depositMonths?: number;
   /** Giá thuê nguyên phòng theo giờ (VND). */
   priceHour?: number;
 }
@@ -77,7 +81,7 @@ const FLOORS: FloorSeed[] = [
       { key: 'F07_MEETING_02', name: 'Phòng họp Nhỏ', type: RoomType.MEETING, priceHour: 150_000 },
       { key: 'F07_MEETING_03', name: 'Phòng họp Vừa', type: RoomType.MEETING, priceHour: 220_000 },
     ],
-    hall: { key: 'F07_HALL_04', name: 'Hội trường tầng 7', layout: 'F07H', priceHour: 1_500_000 },
+    hall: { key: 'F07_HALL_04', name: 'Hội trường tầng 7', layout: 'F07H', priceHour: 900_000 },
     photos: [
       ['07_phong_hop', 'Phòng họp lớn 10 chỗ'],
       ['08_hoi_nghi_toan_san', 'Hội nghị toàn sàn 40 chỗ', true],
@@ -89,7 +93,9 @@ const FLOORS: FloorSeed[] = [
     name: 'Văn phòng trọn tầng',
     description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng hoặc năm',
     isBookable: true,
-    rooms: [{ key: 'F06_OFFICE_01', name: 'Văn phòng F06', type: RoomType.OFFICE, priceMonth: 42_000_000 }],
+    rooms: [
+      { key: 'F06_OFFICE_01', name: 'Văn phòng F06', type: RoomType.OFFICE, priceMonth: 46_000_000, priceMonthYearly: 42_000_000, depositMonths: 2 },
+    ],
     photos: [['06_van_phong_tron_tang', 'Văn phòng trọn tầng']],
   },
   {
@@ -98,19 +104,21 @@ const FLOORS: FloorSeed[] = [
     name: 'Văn phòng trọn tầng',
     description: 'Nguyên tầng 70 m², 12 chỗ · thuê theo tháng hoặc năm',
     isBookable: true,
-    rooms: [{ key: 'F05_OFFICE_01', name: 'Văn phòng F05', type: RoomType.OFFICE, priceMonth: 42_000_000 }],
+    rooms: [
+      { key: 'F05_OFFICE_01', name: 'Văn phòng F05', type: RoomType.OFFICE, priceMonth: 46_000_000, priceMonthYearly: 42_000_000, depositMonths: 2 },
+    ],
     photos: [['06_van_phong_tron_tang', 'Văn phòng trọn tầng']],
   },
   {
     code: 'F04',
     floorNumber: 4,
     name: 'Văn phòng nhỏ',
-    description: '3 văn phòng riêng 6–8 chỗ · thuê theo tháng hoặc năm',
+    description: '3 văn phòng riêng 4–8 chỗ · thuê theo tháng hoặc năm',
     isBookable: true,
     rooms: [
-      { key: 'F04_OFFICE_01', name: 'Văn phòng 4.01', type: RoomType.OFFICE, priceMonth: 22_000_000 },
-      { key: 'F04_OFFICE_02', name: 'Văn phòng 4.02', type: RoomType.OFFICE, priceMonth: 12_000_000 },
-      { key: 'F04_OFFICE_03', name: 'Văn phòng 4.03', type: RoomType.OFFICE, priceMonth: 12_500_000 },
+      { key: 'F04_OFFICE_01', name: 'Văn phòng 4.01', type: RoomType.OFFICE, priceMonth: 26_000_000, priceMonthYearly: 24_000_000 },
+      { key: 'F04_OFFICE_02', name: 'Văn phòng 4.02', type: RoomType.OFFICE, priceMonth: 14_000_000, priceMonthYearly: 13_000_000 },
+      { key: 'F04_OFFICE_03', name: 'Văn phòng 4.03', type: RoomType.OFFICE, priceMonth: 14_500_000, priceMonthYearly: 13_500_000 },
     ],
     photos: [['05_van_phong_nho', 'Văn phòng 4.01 · 8 chỗ']],
   },
@@ -222,7 +230,9 @@ async function seedFloor(manager: EntityManager, buildingId: number, seed: Floor
         priceDay: null,
         priceWeek: null,
         priceMonth: room.priceMonth ?? null,
-        priceYear: room.priceMonth !== undefined ? yearlyPrice(room.priceMonth) : null,
+        priceYear:
+          room.priceMonthYearly !== undefined ? room.priceMonthYearly * 12 : room.priceMonth !== undefined ? yearlyPrice(room.priceMonth) : null,
+        depositMonths: room.depositMonths ?? null,
       }),
     );
   }

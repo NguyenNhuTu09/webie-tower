@@ -25,10 +25,32 @@ export function priceFor(prices: Prices, unit: PeriodUnit): number | null {
   return prices[PRICE_KEY[unit]];
 }
 
-/** Giá ước tính = đơn giá × số kỳ (giá chính thức lấy từ POST /bookings/quote khi đặt). */
+/**
+ * Giảm giá khi đặt theo giờ một mạch: từ 4 giờ (một buổi) giảm 15%, từ 8 giờ (cả ngày) giảm 25%.
+ * Khớp HOURLY_TIERS trong server/src/modules/bookings/booking-pricing.ts.
+ */
+export const HOURLY_TIERS = [
+  { minHours: 8, discount: 0.25, label: 'cả ngày 8 giờ' },
+  { minHours: 4, discount: 0.15, label: 'buổi 4 giờ' },
+] as const;
+
+/** Mức giảm áp dụng cho số giờ này; null khi dưới 4 giờ hoặc không thuê theo giờ. */
+export function hourlyTier(unit: PeriodUnit, count: number): (typeof HOURLY_TIERS)[number] | null {
+  if (unit !== 'HOUR') return null;
+  return HOURLY_TIERS.find((t) => count >= t.minHours) ?? null;
+}
+
+/** Tiền thuê cả booking từ đơn giá: đơn giá × số kỳ, theo giờ từ 4 giờ có giảm, làm tròn 10.000 ₫. */
+export function rentalTotal(unit: PeriodUnit, unitPrice: number, count: number): number {
+  const full = unitPrice * count;
+  const tier = hourlyTier(unit, count);
+  return tier ? Math.round((full * (1 - tier.discount)) / 10_000) * 10_000 : full;
+}
+
+/** Giá ước tính của cả booking (giá chính thức lấy từ POST /bookings/quote khi đặt). */
 export function estimateTotal(prices: Prices, unit: PeriodUnit, count: number): number | null {
   const unitPrice = priceFor(prices, unit);
-  return unitPrice === null ? null : unitPrice * count;
+  return unitPrice === null ? null : rentalTotal(unit, unitPrice, count);
 }
 
 /** Đơn vị có bán ít nhất ở một trong các bảng giá. */

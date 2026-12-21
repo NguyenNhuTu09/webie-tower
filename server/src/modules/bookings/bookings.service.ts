@@ -33,7 +33,7 @@ import {
   vnToday,
   type BookingWindow,
 } from './booking-period.js';
-import { depositFor, unitPriceFor } from './booking-pricing.js';
+import { depositFor, minHoursFor, rentalTotal, unitPriceFor } from './booking-pricing.js';
 import {
   MyBookingsFilter,
   type RenewBooking,
@@ -416,7 +416,7 @@ export class BookingsService {
             periodUnit: input.periodUnit,
             periodCount: input.periodCount,
             unitPrice: target.unitPrice,
-            totalAmount: target.unitPrice * input.periodCount,
+            totalAmount: rentalTotal(input.periodUnit, target.unitPrice, input.periodCount),
             // Gia hạn dùng tiếp tiền cọc của hợp đồng cũ.
             depositAmount: renewal ? 0 : target.depositAmount,
             depositRefundedAt: null,
@@ -816,7 +816,7 @@ export class BookingsService {
     input: BookingRequest,
   ): Promise<ResolvedTarget> {
     const [room] = await manager.query<Array<Record<string, unknown>>>(
-      `SELECT r.id, r.status, r.is_whole_rentable AS isWholeRentable, b.status AS buildingStatus,
+      `SELECT r.id, r.status, r.type, r.is_whole_rentable AS isWholeRentable, r.deposit_months AS depositMonths, b.status AS buildingStatus,
               r.price_hour AS priceHour, r.price_day AS priceDay, r.price_week AS priceWeek, r.price_month AS priceMonth, r.price_year AS priceYear
          FROM rooms r JOIN floors f ON f.id = r.floor_id JOIN buildings b ON b.id = f.building_id
         WHERE r.id = ?`,
@@ -831,6 +831,15 @@ export class BookingsService {
         HttpStatus.CONFLICT,
         'ROOM_NOT_BOOKABLE',
         'Phòng đang không nhận đặt chỗ',
+      );
+    }
+
+    const minHours = minHoursFor(String(room.type));
+    if (input.periodUnit === PeriodUnit.HOUR && input.periodCount < minHours) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        'BELOW_MIN_HOURS',
+        `Phòng này đặt tối thiểu ${minHours} giờ`,
       );
     }
 
@@ -882,7 +891,13 @@ export class BookingsService {
       roomId: input.roomId,
       seatId,
       unitPrice,
-      depositAmount: depositFor(priceColumns, input.periodUnit, unitPrice, env().DEPOSIT_MONTHS),
+      // Phòng có số tháng cọc riêng (vd. văn phòng trọn tầng cọc 2 tháng) thì dùng số đó, còn lại theo DEPOSIT_MONTHS.
+      depositAmount: depositFor(
+        priceColumns,
+        input.periodUnit,
+        unitPrice,
+        room.depositMonths === null || room.depositMonths === undefined ? env().DEPOSIT_MONTHS : Number(room.depositMonths),
+      ),
     };
   }
 
@@ -1041,9 +1056,9 @@ function toQuote(
     startAt: window.startAt,
     endAt: window.endAt,
     unitPrice: target.unitPrice,
-    totalAmount: target.unitPrice * input.periodCount,
+    totalAmount: rentalTotal(input.periodUnit, target.unitPrice, input.periodCount),
     depositAmount: target.depositAmount,
-    payableAmount: target.unitPrice * input.periodCount + target.depositAmount,
+    payableAmount: rentalTotal(input.periodUnit, target.unitPrice, input.periodCount) + target.depositAmount,
     available,
   };
 }
