@@ -71,7 +71,7 @@ export function FacadeMap({
                 />
                 {active && (
                   <g pointerEvents="none">
-                    <rect x={label[0] - labelWidth(floor.name) / 2} y={label[1] - 30} width={labelWidth(floor.name)} height={60} rx={14} className="fill-ink/90" />
+                    <rect x={label[0] - labelWidth(floor.name) / 2} y={label[1] - 30} width={labelWidth(floor.name)} height={60} rx={14} className="fill-[#0b1120]/90" />
                     <text x={label[0]} y={label[1]} dy="0.35em" textAnchor="middle" fontSize={30} fontWeight={600} className="fill-white">
                       {floor.name}
                     </text>

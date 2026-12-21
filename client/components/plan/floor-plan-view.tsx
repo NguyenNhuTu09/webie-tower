@@ -74,7 +74,7 @@ function PlanTag({
   const height = subtitle ? font * 3.2 : font * 2;
   return (
     <g>
-      <rect x={point[0] - width / 2} y={point[1] - height / 2} width={width} height={height} rx={font * 0.6} className={muted ? 'fill-ink/70' : 'fill-ink/85'} />
+      <rect x={point[0] - width / 2} y={point[1] - height / 2} width={width} height={height} rx={font * 0.6} className={muted ? 'fill-[#0b1120]/80' : 'fill-[#0b1120]/90'} />
       <text x={point[0]} y={point[1] - (subtitle ? font * 0.45 : 0)} dy="0.35em" textAnchor="middle" fontSize={font} fontWeight={600} className="fill-white">
         {title}
       </text>

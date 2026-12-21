@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centroid, linesToList, orderPhotos, planImageUrl, svgPoints } from './plan';
+import { centroid, linesToList, orderPhotos, planImageUrl, roomBookingHref, svgPoints } from './plan';
 
 describe('plan helpers', () => {
   it('giữ nguyên đường dẫn tĩnh và URL https', () => {
@@ -33,5 +33,20 @@ describe('orderPhotos', () => {
   });
   it('puts hall photos first for the hall layout', () => {
     expect(orderPhotos(photos, true).map((p) => p.image)).toEqual(['hall', 'a', 'b']);
+  });
+});
+
+describe('roomBookingHref', () => {
+  const prices = { hour: null, day: 100_000, week: null, month: 1_800_000, year: null };
+  const room = { id: 7, floorId: 3, buildingId: 2, isWholeRentable: false, prices, combines: [] as number[] };
+
+  it('mở trang sơ đồ tầng với phòng hoặc ghế chọn sẵn', () => {
+    expect(roomBookingHref(room)).toBe('/buildings/2/floors/3?room=7');
+    expect(roomBookingHref(room, 41)).toBe('/buildings/2/floors/3?seat=41');
+  });
+
+  it('phòng chỉ bán theo giờ mở chế độ giờ, hội trường mở bố trí hội trường', () => {
+    const hall = { ...room, isWholeRentable: true, prices: { ...prices, hour: 1_500_000, day: null, month: null }, combines: [4, 5] };
+    expect(roomBookingHref(hall)).toBe('/buildings/2/floors/3?unit=HOUR&layout=hall&room=7');
   });
 });

@@ -8,7 +8,7 @@ import { BookingPanel, type BookingSelection } from '@/components/booking/bookin
 import { HourPicker } from '@/components/booking/hour-picker';
 import { FloorMap, type MapState } from '@/components/plan/floor-map';
 import { PhotoGallery } from '@/components/plan/photo-gallery';
-import { Button, Card, CardBody, CardHeader, DateInput, EmptyState, ErrorState, Field, PriceTag, Segmented, Skeleton } from '@/components/ui';
+import { Button, CardBody, CardHeader, DateInput, EmptyState, ErrorState, Field, PriceTag, Segmented, Skeleton } from '@/components/ui';
 import { ApiError, catalogApi, type Floor, type FloorPlanDetail, type PeriodUnit, type Prices, type Room, type RoomAvailability, type RoomHours, type Seat } from '@/lib/api';
 import { UNIT_NAMES } from '@/lib/booking';
 import { cn } from '@/lib/cn';
@@ -378,7 +378,20 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
               {floor.isBookable && <MapLegend status={statusText} />}
             </div>
           ) : (
-            <NoPlan rooms={rooms} />
+            <>
+              <GridPlan
+                rooms={rooms}
+                seats={seats}
+                roomState={roomState}
+                seatState={seatState}
+                selectedRoomId={selectedRoom?.id ?? null}
+                selectedSeatId={selectedSeat?.id ?? null}
+                onSelectRoom={(room) => update({ roomId: room.id === selection.roomId ? null : room.id, seatId: null })}
+                onSelectSeat={(seat) => update({ seatId: seat.id === selection.seatId ? null : seat.id, roomId: null })}
+                className={cn(checking && 'opacity-90')}
+              />
+              {floor.isBookable && <MapLegend status={statusText} />}
+            </>
           )}
           {floor.isBookable && floor.plan && (
             <SpotList
@@ -537,11 +550,12 @@ function PeriodPicker({
               aria-checked={active}
               onClick={() => !active && onUnit(u)}
               className={cn(
-                'flex-1 rounded-[0.5rem] px-2 py-2 text-sm font-semibold transition-colors',
+                'flex-1 rounded-[0.5rem] px-2 py-2 text-sm font-semibold whitespace-nowrap transition-colors',
                 active ? 'bg-amber text-ink shadow-card' : 'text-muted hover:text-navy',
               )}
             >
-              Theo {PERIOD_LABELS[u]}
+              {/* Bốn lựa chọn trở lên (ngày / tuần / tháng / năm) thì bỏ chữ "Theo" cho vừa một hàng. */}
+              {units.length > 3 ? UNIT_NAMES[u] : `Theo ${PERIOD_LABELS[u]}`}
             </button>
           );
         })}
@@ -846,24 +860,111 @@ function RoomInfo({ room, unit, onUseUnit }: { room: Room; unit: PeriodUnit; onU
   );
 }
 
-function NoPlan({ rooms }: { rooms: Room[] }) {
+/**
+ * Tầng chưa có ảnh sơ đồ: mỗi phòng một khung trên cùng nền tối như sơ đồ ảnh, ghế xếp theo lưới (posX/posY),
+ * cùng màu trạng thái và cùng khung đặt chỗ bên phải. Phòng thuê nguyên phòng có nút chọn cả phòng.
+ */
+function GridPlan({
+  rooms,
+  seats,
+  roomState,
+  seatState,
+  selectedRoomId,
+  selectedSeatId,
+  onSelectRoom,
+  onSelectSeat,
+  className,
+}: {
+  rooms: Room[];
+  seats: Seat[];
+  roomState: (room: Room) => MapState;
+  seatState: (seat: Seat) => MapState;
+  selectedRoomId: number | null;
+  selectedSeatId: number | null;
+  onSelectRoom: (room: Room) => void;
+  onSelectSeat: (seat: Seat) => void;
+  className?: string;
+}) {
+  if (rooms.length === 0) {
+    return <EmptyState title="Tầng chưa có phòng" description="Tầng này chưa mở phòng nào để đặt chỗ." />;
+  }
   return (
-    <Card>
-      <CardBody className="space-y-3">
-        <p className="text-sm text-muted">Tầng này chưa có sơ đồ ảnh. Chọn phòng để xem sơ đồ ghế.</p>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {rooms.map((room) => (
-            <li key={room.id}>
-              <Link href={`/rooms/${room.id}`} className="block rounded-control border border-line px-3 py-2.5 text-sm hover:border-navy/40">
-                <span className="font-semibold text-navy">{room.name}</span>
-                <span className="block text-xs text-muted">
-                  {room.availableSeatCount}/{room.seatCount} ghế trống lúc này
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </CardBody>
-    </Card>
+    <div className={cn('space-y-4 rounded-card bg-[radial-gradient(ellipse_at_50%_40%,#1f3c69_0%,#14264a_45%,#0b1120_100%)] p-3 sm:p-6 lg:p-8', className)}>
+      {rooms.map((room) => {
+        const roomSeats = seats.filter((s) => s.roomId === room.id);
+        const state = roomState(room);
+        const selected = room.id === selectedRoomId;
+        const free = roomSeats.filter((s) => seatState(s) === 'AVAILABLE').length;
+        const cols = Math.max(room.layout?.cols ?? 0, ...roomSeats.map((s) => s.posX + 1), 1);
+        const rows = Math.max(room.layout?.rows ?? 0, ...roomSeats.map((s) => s.posY + 1), 1);
+        const byPos = new Map(roomSeats.map((s) => [`${s.posX}:${s.posY}`, s]));
+        return (
+          <section key={room.id} aria-label={room.name} className="rounded-card bg-[#0b1120]/55 p-4 ring-1 ring-white/10 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold text-white">{room.name}</h3>
+                <p className="text-xs text-white/65">
+                  {ROOM_TYPE_LABEL[room.type]} · {room.capacity} chỗ
+                  {roomSeats.length > 0 && ` · ${free}/${roomSeats.length} ghế trống`}
+                </p>
+              </div>
+              {room.isWholeRentable && (
+                <button
+                  type="button"
+                  disabled={state !== 'AVAILABLE' && state !== 'VIEW'}
+                  aria-pressed={selected}
+                  onClick={() => onSelectRoom(room)}
+                  className={cn(
+                    'rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed',
+                    selected ? 'border-amber bg-amber text-[#0b1120]' : GRID_TONE[state],
+                  )}
+                >
+                  {selected ? 'Đang chọn nguyên phòng' : 'Thuê nguyên phòng'}
+                </button>
+              )}
+            </div>
+            {roomSeats.length > 0 && (
+              <div className="mt-4 overflow-x-auto pb-1">
+                <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(2.75rem, 4.5rem))` }}>
+                  {Array.from({ length: rows * cols }, (_, index) => {
+                    const seat = byPos.get(`${index % cols}:${Math.floor(index / cols)}`);
+                    if (!seat) return <div key={index} aria-hidden="true" className="aspect-square rounded-lg border border-dashed border-white/10" />;
+                    const seatSelected = seat.id === selectedSeatId;
+                    const cellState = selected ? 'UNAVAILABLE' : seatState(seat);
+                    return (
+                      <button
+                        key={seat.id}
+                        type="button"
+                        disabled={cellState !== 'AVAILABLE'}
+                        aria-pressed={seatSelected}
+                        aria-label={`Ghế ${seat.code}`}
+                        title={seat.code}
+                        onClick={() => onSelectSeat(seat)}
+                        className={cn(
+                          'grid aspect-square place-items-center rounded-lg border text-xs font-bold tabular-nums transition-colors disabled:cursor-not-allowed',
+                          seatSelected ? 'border-white bg-amber text-[#0b1120] ring-2 ring-amber' : GRID_TONE[cellState],
+                        )}
+                      >
+                        {seat.code}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
   );
 }
+
+/** Màu ô trên nền tối, khớp chấm ghế của sơ đồ ảnh (Trống teal, Giữ chỗ amber, Đã đặt xám, Không khả dụng tối). */
+const GRID_TONE: Record<MapState, string> = {
+  AVAILABLE: 'border-[#3cc4b2] bg-[#3cc4b2]/20 text-[#d5fbf5] hover:bg-[#3cc4b2]/40 cursor-pointer',
+  HELD: 'border-amber bg-amber text-[#0b1120]',
+  BOOKED: 'border-slate-300/60 bg-slate-400/70 text-white',
+  UNAVAILABLE: 'border-slate-500/60 bg-slate-700/70 text-slate-400',
+  VIEW: 'border-white/50 bg-white/10 text-white hover:bg-white/20 cursor-pointer',
+  AREA: 'border-white/25 bg-transparent text-white/70',
+};

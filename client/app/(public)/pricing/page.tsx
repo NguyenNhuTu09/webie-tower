@@ -227,15 +227,17 @@ async function LivePriceTable() {
   const cell = (v: number | null | undefined) => (v === null || v === undefined ? <span className="text-muted">—</span> : formatVnd(v));
   return (
     <div className="overflow-x-auto rounded-card border border-line">
-      <table className="w-full min-w-[48rem] text-left text-sm">
+      <table className="w-full min-w-[60rem] text-left text-sm">
         <thead className="bg-subtle text-muted">
           <tr>
             <th className="px-4 py-3 font-medium">Phòng</th>
             <th className="px-4 py-3 font-medium">Chỗ trống</th>
             <th className="px-4 py-3 text-right font-medium">Ghế / ngày</th>
             <th className="px-4 py-3 text-right font-medium">Ghế / tháng</th>
+            <th className="px-4 py-3 text-right font-medium">Ghế / năm</th>
             <th className="px-4 py-3 text-right font-medium">Nguyên phòng / ngày</th>
             <th className="px-4 py-3 text-right font-medium">Nguyên phòng / tháng</th>
+            <th className="px-4 py-3 text-right font-medium">Nguyên phòng / năm</th>
             <th className="px-4 py-3" />
           </tr>
         </thead>
@@ -254,8 +256,10 @@ async function LivePriceTable() {
               </td>
               <td className="px-4 py-3 text-right tabular-nums">{cell(r.seat.day)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{cell(r.seat.month)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{cell(r.seat.year)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{r.room ? cell(r.room.day) : <span className="text-muted">Không áp dụng</span>}</td>
               <td className="px-4 py-3 text-right tabular-nums">{r.room ? cell(r.room.month) : <span className="text-muted">—</span>}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{r.room ? cell(r.room.year) : <span className="text-muted">—</span>}</td>
               <td className="px-4 py-3 text-right">
                 <Link href={`/rooms/${r.roomId}`} className="font-semibold whitespace-nowrap text-teal hover:underline">
                   Xem sơ đồ
