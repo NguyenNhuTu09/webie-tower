@@ -39,3 +39,26 @@ export function depositFor(
   }
   return 0;
 }
+
+/** Giảm giá khi đặt theo giờ một mạch dài: từ 4 giờ (một buổi) và từ 8 giờ (cả ngày). Khớp client/lib/period.ts. */
+export const HOURLY_TIERS = [
+  { minHours: 8, discount: 0.25 },
+  { minHours: 4, discount: 0.15 },
+] as const;
+
+/**
+ * Tiền thuê của cả booking: đơn giá × số kỳ. Riêng thuê theo giờ, đặt từ 4 giờ giảm 15%, từ 8 giờ giảm 25%,
+ * làm tròn tới 10.000 ₫ (bảng giá 2026: phòng họp Nhỏ 150.000/giờ → 510.000/buổi, 900.000/ngày).
+ */
+export function rentalTotal(unit: PeriodUnit, unitPrice: number, count: number): number {
+  const full = unitPrice * count;
+  if (unit !== PeriodUnit.HOUR) return full;
+  const tier = HOURLY_TIERS.find((t) => count >= t.minHours);
+  if (!tier) return full;
+  return Math.round((full * (1 - tier.discount)) / 10_000) * 10_000;
+}
+
+/** Số giờ tối thiểu mỗi lần đặt theo giờ: hội trường 2 giờ, còn lại 1 giờ. */
+export function minHoursFor(roomType: string): number {
+  return roomType === 'HALL' ? 2 : 1;
+}

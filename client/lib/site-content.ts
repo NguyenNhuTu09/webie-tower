@@ -11,30 +11,36 @@ export const HOLD_MINUTES = 10;
 /** Số booking chưa thanh toán tối đa của một tài khoản cùng lúc (TOO_MANY_HOLDS). */
 export const MAX_HOLDS = 3;
 
-/** Menu chính trên header (desktop và điện thoại). */
+/** Menu chính trên header (desktop và điện thoại), theo nhóm dịch vụ của tòa. */
 export const SITE_NAV = [
-  { href: '/buildings', label: 'Tòa nhà' },
+  { href: '/offices', label: 'Văn phòng' },
+  { href: '/coworking', label: 'Coworking' },
+  { href: '/meeting-events', label: 'Phòng họp & Sự kiện' },
+  { href: '/virtual-office', label: 'Văn phòng ảo' },
+  { href: '/rooftop', label: 'Rooftop' },
   { href: '/pricing', label: 'Bảng giá' },
-  { href: '/how-it-works', label: 'Cách đặt chỗ' },
-  { href: '/for-managers', label: 'Cho quản lý tòa nhà' },
-  { href: '/faq', label: 'Hỏi đáp' },
   { href: '/contact', label: 'Liên hệ' },
 ];
 
 /** Các cột link ở footer. */
 export const FOOTER_NAV = [
   {
-    title: 'Thuê chỗ',
+    title: 'Không gian',
     links: [
-      { href: '/buildings', label: 'Tòa nhà và chỗ trống' },
+      { href: '/offices', label: 'Văn phòng' },
+      { href: '/coworking', label: 'Coworking' },
+      { href: '/meeting-events', label: 'Phòng họp & Sự kiện' },
+      { href: '/virtual-office', label: 'Văn phòng ảo' },
+      { href: '/rooftop', label: 'Rooftop' },
       { href: '/pricing', label: 'Bảng giá' },
-      { href: '/how-it-works', label: 'Cách đặt chỗ' },
-      { href: '/faq', label: 'Hỏi đáp' },
     ],
   },
   {
     title: 'Webie Tower',
     links: [
+      { href: '/buildings', label: 'Sơ đồ và chỗ trống' },
+      { href: '/how-it-works', label: 'Cách đặt chỗ' },
+      { href: '/faq', label: 'Hỏi đáp' },
       { href: '/about', label: 'Giới thiệu' },
       { href: '/for-managers', label: 'Cho quản lý tòa nhà' },
       { href: '/contact', label: 'Liên hệ' },

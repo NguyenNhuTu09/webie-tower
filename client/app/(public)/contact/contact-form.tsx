@@ -1,10 +1,22 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Field, Input, Select, Textarea } from '@/components/ui';
 import { WEBIE } from '@/lib/webie';
 
-const TOPICS = ['Thuê ghế', 'Thuê nguyên phòng', 'Hẹn xem phòng', 'Thuê chỗ cho cả công ty', 'Dùng Webie Tower cho tòa nhà của tôi', 'Khác'];
+/** Nhu cầu, theo menu chính. Trang khác mở sẵn một mục bằng /contact?topic=...&note=... */
+export const CONTACT_TOPICS = [
+  'Văn phòng riêng',
+  'Coworking / hot desk',
+  'Dedicated desk',
+  'Phòng họp & sự kiện',
+  'Văn phòng ảo',
+  'Rooftop',
+  'Hẹn xem phòng',
+  'Dùng Webie Tower cho tòa nhà của tôi',
+  'Khác',
+] as const;
+const TOPICS = CONTACT_TOPICS;
 
 /**
  * Form yêu cầu: chưa có API nhận yêu cầu, nên nút gửi mở ứng dụng email với nội dung soạn sẵn
@@ -12,6 +24,18 @@ const TOPICS = ['Thuê ghế', 'Thuê nguyên phòng', 'Hẹn xem phòng', 'Thu�
  */
 export function ContactForm() {
   const [error, setError] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Điền sẵn nhu cầu và lời nhắn khi đến từ nút "Đăng ký" ở trang khác (đọc URL sau khi render để trang vẫn tĩnh).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const form = formRef.current;
+    if (!form) return;
+    const topic = params.get('topic');
+    if (topic && (TOPICS as readonly string[]).includes(topic)) (form.elements.namedItem('topic') as HTMLSelectElement).value = topic;
+    const note = params.get('note');
+    if (note) (form.elements.namedItem('message') as HTMLTextAreaElement).value = note.slice(0, 300);
+  }, []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,7 +62,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
+    <form ref={formRef} onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
       <Field label="Họ tên" required error={error.name}>
         {(p) => <Input {...p} name="name" autoComplete="name" />}
       </Field>
