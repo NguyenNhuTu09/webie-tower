@@ -5,7 +5,9 @@ import type { FloorPlan, PlanImage, Room, Seat } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { centroid, planImageUrl, svgPoints } from '@/lib/plan';
 import type { SlotState } from '@/lib/status';
+import { FloorPeople, peopleScene, type RoomSpot, type SeatSpot } from './floor-people';
 import { SeatOccupants, type OccupantSpot } from './seat-occupants';
+import { sceneKey as sceneKeyOf } from '@/lib/people/scene';
 
 /**
  * Trạng thái một chỗ trên sơ đồ: như ô ghế (Trống / Giữ chỗ / Đã đặt / Không khả dụng),
@@ -43,6 +45,7 @@ export function FloorMap({
   seats,
   roomState,
   seatState,
+  roomPeople,
   selectedRoomId,
   selectedSeatId,
   onSelectRoom,
@@ -57,6 +60,8 @@ export function FloorMap({
   seats: Seat[];
   roomState: (room: Room) => MapState;
   seatState: (seat: Seat) => MapState;
+  /** Phòng thuê nguyên phòng đang có người (đã đặt / đang giữ); mặc định theo roomState */
+  roomPeople?: (room: Room) => 'BOOKED' | 'HELD' | null;
   selectedRoomId: number | null;
   selectedSeatId: number | null;
   onSelectRoom: (room: Room) => void;
@@ -67,19 +72,36 @@ export function FloorMap({
   const shown = image ?? plan;
   const r = Math.round(plan.width / 70);
   const clickable = (state: MapState) => state === 'AVAILABLE' || state === 'VIEW';
-  // Chỗ đã có người đặt: mỗi chỗ một người nhỏ ngồi đó, thỉnh thoảng đứng dậy đi quanh trong phòng rồi về chỗ
-  const occupants: OccupantSpot[] = seats.flatMap((seat) =>
-    seat.planPoint && seatState(seat) === 'BOOKED'
-      ? [
-          {
-            id: seat.id,
-            home: seat.planPoint,
-            bounds: rooms.find((room) => room.id === seat.roomId)?.planShape?.points ?? null,
-            peers: seats.flatMap((s) => (s.roomId === seat.roomId && s.kind === seat.kind && s.planPoint ? [s.planPoint] : [])),
-          },
-        ]
-      : [],
-  );
+  // Chỗ đã đặt / đang giữ có người: tầng có cảnh 3D (ảnh độ sâu + lưới vật cản) dùng người chibi đi theo đường,
+  // tầng khác dùng người nhỏ đơn giản đi quanh ghế đã đặt
+  const sceneKey = sceneKeyOf(shown.image);
+  const scene = peopleScene(sceneKey);
+  const seatSpots: SeatSpot[] = [];
+  const roomSpots: RoomSpot[] = [];
+  if (scene) {
+    for (const seat of seats) {
+      const state = seatState(seat);
+      if (seat.planPoint && (state === 'BOOKED' || state === 'HELD')) seatSpots.push({ id: seat.id, point: seat.planPoint, held: state === 'HELD' });
+    }
+    for (const room of rooms) {
+      const state = roomPeople ? roomPeople(room) : roomState(room);
+      if (room.planKey && (state === 'BOOKED' || state === 'HELD')) roomSpots.push({ id: room.id, planKey: room.planKey, type: room.type, held: state === 'HELD' });
+    }
+  }
+  const occupants: OccupantSpot[] = scene
+    ? []
+    : seats.flatMap((seat) =>
+        seat.planPoint && seatState(seat) === 'BOOKED'
+          ? [
+              {
+                id: seat.id,
+                home: seat.planPoint,
+                bounds: rooms.find((room) => room.id === seat.roomId)?.planShape?.points ?? null,
+                peers: seats.flatMap((s) => (s.roomId === seat.roomId && s.kind === seat.kind && s.planPoint ? [s.planPoint] : [])),
+              },
+            ]
+          : [],
+      );
   const seatPoints = seats.flatMap((seat) => (seat.planPoint ? [seat.planPoint] : []));
 
   return (
@@ -121,7 +143,7 @@ export function FloorMap({
           const selected = seat.id === selectedSeatId;
           const canClick = state === 'AVAILABLE';
           // Chỗ đã đặt có người ngồi lên ghế: chấm số thu nhỏ, hạ xuống chân ghế để không che người
-          const booked = state === 'BOOKED' && !selected;
+          const booked = !scene && state === 'BOOKED' && !selected;
           const cy = seat.planPoint[1] + (booked ? r * 0.75 : 0);
           const radius = selected ? r * 1.25 : booked ? r * 0.62 : r;
           return (
@@ -159,6 +181,7 @@ export function FloorMap({
         })}
         <SeatOccupants spots={occupants} r={r} avoid={seatPoints} />
       </svg>
+      {scene && sceneKey && <FloorPeople sceneKey={sceneKey} seats={seatSpots} rooms={roomSpots} />}
     </div>
   );
 }
