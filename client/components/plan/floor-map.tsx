@@ -5,6 +5,7 @@ import type { FloorPlan, PlanImage, Room, Seat } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { centroid, planImageUrl, svgPoints } from '@/lib/plan';
 import type { SlotState } from '@/lib/status';
+import { SeatOccupants, type OccupantSpot } from './seat-occupants';
 
 /**
  * Trạng thái một chỗ trên sơ đồ: như ô ghế (Trống / Giữ chỗ / Đã đặt / Không khả dụng),
@@ -66,6 +67,20 @@ export function FloorMap({
   const shown = image ?? plan;
   const r = Math.round(plan.width / 70);
   const clickable = (state: MapState) => state === 'AVAILABLE' || state === 'VIEW';
+  // Chỗ đã có người đặt: mỗi chỗ một người nhỏ ngồi đó, thỉnh thoảng đứng dậy đi quanh trong phòng rồi về chỗ
+  const occupants: OccupantSpot[] = seats.flatMap((seat) =>
+    seat.planPoint && seatState(seat) === 'BOOKED'
+      ? [
+          {
+            id: seat.id,
+            home: seat.planPoint,
+            bounds: rooms.find((room) => room.id === seat.roomId)?.planShape?.points ?? null,
+            peers: seats.flatMap((s) => (s.roomId === seat.roomId && s.kind === seat.kind && s.planPoint ? [s.planPoint] : [])),
+          },
+        ]
+      : [],
+  );
+  const seatPoints = seats.flatMap((seat) => (seat.planPoint ? [seat.planPoint] : []));
 
   return (
     <div className={cn('relative isolate overflow-hidden rounded-card', className)}>
@@ -105,6 +120,10 @@ export function FloorMap({
           const state = seatState(seat);
           const selected = seat.id === selectedSeatId;
           const canClick = state === 'AVAILABLE';
+          // Chỗ đã đặt có người ngồi lên ghế: chấm số thu nhỏ, hạ xuống chân ghế để không che người
+          const booked = state === 'BOOKED' && !selected;
+          const cy = seat.planPoint[1] + (booked ? r * 0.75 : 0);
+          const radius = selected ? r * 1.25 : booked ? r * 0.62 : r;
           return (
             <g
               key={seat.id}
@@ -118,17 +137,17 @@ export function FloorMap({
             >
               <circle
                 cx={seat.planPoint[0]}
-                cy={seat.planPoint[1]}
-                r={selected ? r * 1.25 : r}
+                cy={cy}
+                r={radius}
                 className={cn('transition-all', selected ? 'fill-amber stroke-white' : SEAT_TONE[state])}
-                strokeWidth={selected ? 9 : 4}
+                strokeWidth={selected ? 9 : booked ? 3 : 4}
               />
               <text
                 x={seat.planPoint[0]}
-                y={seat.planPoint[1]}
+                y={cy}
                 dy="0.35em"
                 textAnchor="middle"
-                fontSize={r * 0.8}
+                fontSize={booked ? r * 0.55 : r * 0.8}
                 fontWeight={700}
                 pointerEvents="none"
                 className={selected || state === 'HELD' ? 'fill-[#0b1120]' : 'fill-white'}
@@ -138,6 +157,7 @@ export function FloorMap({
             </g>
           );
         })}
+        <SeatOccupants spots={occupants} r={r} avoid={seatPoints} />
       </svg>
     </div>
   );
