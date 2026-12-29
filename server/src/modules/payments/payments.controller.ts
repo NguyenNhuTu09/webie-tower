@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
@@ -19,8 +20,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { idParamSchema } from '../../common/id-param.js';
+import { BuildingsPolicy } from '../buildings/buildings.policy.js';
 import type { User } from '../users/user.entity.js';
-import { markRefundedSchema, type MarkRefunded } from './payments.schemas.js';
+import {
+  markRefundedSchema,
+  staffInvoicesQuerySchema,
+  type MarkRefunded,
+  type StaffInvoicesQuery,
+} from './payments.schemas.js';
 import { PaymentsService } from './payments.service.js';
 
 @ApiTags('Payments')
@@ -77,6 +84,22 @@ export class PaymentsController {
     @Body({ schema: markRefundedSchema }) body: MarkRefunded,
   ) {
     return this.payments.markRefunded(viewer, id, body.note);
+  }
+
+  @Get('invoices')
+  @Can(BuildingsPolicy, 'manageAny')
+  @ApiOperation({
+    summary: 'Danh sách hóa đơn (Admin: mọi tòa; Manager: tòa của mình)',
+    description:
+      'Mới nhất trước. Lọc theo tòa, tình trạng tiền, ngày lập (from / to); q tìm theo số hóa đơn, email hoặc họ tên khách. ' +
+      'totals là tổng tiền của mọi hóa đơn khớp bộ lọc, không chỉ trang đang xem.',
+  })
+  @ApiForbiddenResponse({ description: 'Không phải Admin / Manager' })
+  listInvoices(
+    @CurrentUser() viewer: User,
+    @Query({ schema: staffInvoicesQuerySchema }) query: StaffInvoicesQuery,
+  ) {
+    return this.payments.listInvoices(viewer, query);
   }
 
   @Get('invoices/:id')

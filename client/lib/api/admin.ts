@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { QueryParams, RequestBody } from './schema-helpers';
-import type { Booking, BuildingDetail, Floor, FloorPlanImportResult, Paginated, Payment, RoomDetail, Seat, Tenant, User, UserDetail } from './types';
+import type { Booking, BuildingDetail, Floor, FloorPlanImportResult, Paginated, Payment, RoomDetail, Seat, StaffInvoiceList, Tenant, User, UserDetail } from './types';
 
 export type CreateBuildingBody = RequestBody<'/buildings', 'post'>;
 export type UpdateBuildingBody = RequestBody<'/buildings/{id}', 'patch'>;
@@ -84,6 +84,7 @@ export function updateSeat(id: number, body: UpdateSeatBody): Promise<Seat> {
 }
 
 export type StaffBookingsQuery = QueryParams<'/bookings', 'get'>;
+export type StaffInvoicesQuery = QueryParams<'/invoices', 'get'>;
 export type TenantsQuery = QueryParams<'/buildings/{id}/tenants', 'get'>;
 export type CreateUserBody = RequestBody<'/users', 'post'>;
 export type UpdateUserBody = RequestBody<'/users/{id}', 'patch'>;
@@ -91,6 +92,11 @@ export type UpdateUserBody = RequestBody<'/users/{id}', 'patch'>;
 /** GET /bookings: danh sách cho Admin (mọi tòa) và Manager (tòa của mình) */
 export function listBookings(query: Partial<StaffBookingsQuery> = {}, signal?: AbortSignal): Promise<Paginated<Booking>> {
   return api<Paginated<Booking>>('/bookings', { query: { ...query }, signal });
+}
+
+/** GET /invoices: hóa đơn cho Admin (mọi tòa) và Manager (tòa của mình) */
+export function listInvoices(query: Partial<StaffInvoicesQuery> = {}, signal?: AbortSignal): Promise<StaffInvoiceList> {
+  return api<StaffInvoiceList>('/invoices', { query: { ...query }, signal });
 }
 
 /** GET /buildings/:id/tenants */

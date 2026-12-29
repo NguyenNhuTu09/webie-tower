@@ -26,6 +26,7 @@ export function CancelBookingDialog({
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.bookings.detail(booking.id), updated);
       void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       toast.success(`Đã hủy booking #${booking.id}`);
       setReason('');

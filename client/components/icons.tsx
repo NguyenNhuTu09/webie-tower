@@ -40,6 +40,13 @@ export const IconCalendar = () => (
   </Icon>
 );
 
+export const IconInvoice = () => (
+  <Icon>
+    <path d="M5 3h14v18l-2.5-1.75L14 21l-2-1.75L10 21l-2.5-1.75L5 21z" />
+    <path d="M9 8h6M9 12h6" />
+  </Icon>
+);
+
 export const IconUsers = () => (
   <Icon>
     <circle cx="9" cy="8" r="3.5" />

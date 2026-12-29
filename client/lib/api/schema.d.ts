@@ -618,6 +618,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách hóa đơn (Admin: mọi tòa; Manager: tòa của mình)
+         * @description Mới nhất trước. Lọc theo tòa, tình trạng tiền, ngày lập (from / to); q tìm theo số hóa đơn, email hoặc họ tên khách. totals là tổng tiền của mọi hóa đơn khớp bộ lọc, không chỉ trang đang xem.
+         */
+        get: operations["PaymentsController_listInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invoices/{id}": {
         parameters: {
             query?: never;
@@ -1818,6 +1838,13 @@ export interface operations {
                         }[];
                     } | null;
                     facadeShape?: (number)[][] | null;
+                    photos?: {
+                        image: string;
+                        /** @default null */
+                        caption?: string | null;
+                        /** @default false */
+                        forHall?: boolean;
+                    }[] | null;
                 };
             };
         };
@@ -1895,6 +1922,13 @@ export interface operations {
                         }[];
                     } | null;
                     facadeShape?: (number)[][] | null;
+                    photos?: {
+                        image: string;
+                        /** @default null */
+                        caption?: string | null;
+                        /** @default false */
+                        forHall?: boolean;
+                    }[] | null;
                 };
             };
         };
@@ -2168,6 +2202,32 @@ export interface operations {
             };
             /** @description PAYMENT_NOT_REFUNDABLE */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PaymentsController_listInvoices: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                buildingId?: number;
+                status?: "PAID" | "REFUND_DUE" | "REFUNDED";
+                from?: string;
+                to?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Không phải Admin / Manager */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

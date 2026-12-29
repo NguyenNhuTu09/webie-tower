@@ -51,6 +51,13 @@ export const PAYMENT_STATUS: Record<string, StatusView> = {
   REFUNDED: { tone: 'ended', label: 'Đã hoàn tiền' },
 };
 
+/** Tình trạng tiền của hóa đơn (GET /invoices). */
+export const INVOICE_STATUS: Record<string, StatusView> = {
+  PAID: { tone: 'available', label: 'Đã thu' },
+  REFUND_DUE: { tone: 'danger', label: 'Cần hoàn tiền' },
+  REFUNDED: { tone: 'ended', label: 'Đã hoàn tiền' },
+};
+
 export const USER_STATUS: Record<string, StatusView> = {
   ACTIVE: { tone: 'available', label: 'Hoạt động' },
   LOCKED: { tone: 'danger', label: 'Đã khóa' },

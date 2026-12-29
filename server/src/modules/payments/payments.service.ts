@@ -18,7 +18,17 @@ import {
 import { canManageBuilding } from '../rooms/rooms.service.js';
 import { BuildingStatus } from '../buildings/building.entity.js';
 import type { User } from '../users/user.entity.js';
+import { paginate, type Paginated } from '../../common/pagination.js';
 import { Invoice } from './invoice.entity.js';
+import {
+  INVOICE_FROM_SQL,
+  INVOICE_STATUS_SQL,
+  invoiceFilter,
+  toStaffInvoice,
+  type InvoiceTotals,
+  type StaffInvoiceResponse,
+} from './invoice-list.js';
+import type { StaffInvoicesQuery } from './payments.schemas.js';
 import {
   PAYMENT_PROVIDER,
   type PaymentProvider,
@@ -306,6 +316,38 @@ export class PaymentsService {
     return (await this.listForBooking(viewer, bookingId)).find(
       (p) => p.id === paymentId,
     )!;
+  }
+
+  /** Danh sách hóa đơn cho Admin (mọi tòa) và Manager (tòa của mình), kèm tổng tiền theo bộ lọc. */
+  async listInvoices(
+    viewer: User,
+    query: StaffInvoicesQuery,
+  ): Promise<Paginated<StaffInvoiceResponse> & { totals: InvoiceTotals }> {
+    const { where, params } = invoiceFilter(viewer, query);
+    const [sum] = await this.dataSource.query<Array<Record<string, unknown>>>(
+      `SELECT COUNT(*) AS total, COALESCE(SUM(i.amount), 0) AS amount,
+              COALESCE(SUM(i.deposit_amount), 0) AS depositAmount
+         ${INVOICE_FROM_SQL}
+        WHERE ${where}`,
+      params,
+    );
+    const rows: Array<Record<string, unknown>> = await this.dataSource.query(
+      `SELECT i.id, i.invoice_no AS invoiceNo, i.amount, i.deposit_amount AS depositAmount, i.issued_at AS issuedAt,
+              ${INVOICE_STATUS_SQL} AS status, b.id AS bookingId,
+              u.id AS userId, u.email AS userEmail, u.full_name AS userFullName,
+              bd.id AS buildingId, bd.name AS buildingName, f.id AS floorId, f.name AS floorName,
+              r.id AS roomId, r.name AS roomName, s.id AS seatId, s.code AS seatCode
+         ${INVOICE_FROM_SQL}
+        WHERE ${where}
+        ORDER BY i.issued_at DESC, i.id DESC LIMIT ? OFFSET ?`,
+      [...params, query.limit, (query.page - 1) * query.limit],
+    );
+    const amount = Number(sum.amount);
+    const depositAmount = Number(sum.depositAmount);
+    return {
+      ...paginate(rows.map(toStaffInvoice), Number(sum.total), query),
+      totals: { amount, rentAmount: amount - depositAmount, depositAmount },
+    };
   }
 
   async getInvoice(viewer: User, id: number): Promise<InvoiceResponse> {

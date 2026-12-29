@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useAuth } from '@/components/auth/auth-provider';
-import { IconBuilding, IconCalendar, IconDashboard, IconLogout, IconUser, IconUsers } from '@/components/icons';
+import { IconBuilding, IconCalendar, IconDashboard, IconInvoice, IconLogout, IconUser, IconUsers } from '@/components/icons';
 import { UserChip } from '@/components/auth/user-chip';
 import type { User } from '@/lib/api';
 import { ROLE_LABELS } from '@/lib/status';
@@ -21,6 +21,8 @@ function navFor(user: User): NavItem[] {
     { href: '/admin', label: 'Tổng quan', icon: <IconDashboard />, exact: true },
     { href: '/admin/buildings', label: 'Tòa nhà', icon: <IconBuilding /> },
     { href: '/admin/bookings', label: 'Booking', icon: <IconCalendar /> },
+    // Trang in hóa đơn /invoices/[id] dùng chung với khách nên nằm ngoài /admin
+    { href: '/admin/invoices', label: 'Hóa đơn', icon: <IconInvoice />, alsoActive: '/invoices' },
   ];
   if (user.role === 'ADMIN') items.push({ href: '/admin/users', label: 'Người dùng', icon: <IconUsers /> });
   items.push({ href: '/account', label: 'Tài khoản', icon: <IconUser /> });
