@@ -7,7 +7,11 @@ import { centroid, planImageUrl, svgPoints } from '@/lib/plan';
 import type { SlotState } from '@/lib/status';
 import { FloorPeople, peopleScene, type RoomSpot, type SeatSpot } from './floor-people';
 import { SeatOccupants, type OccupantSpot } from './seat-occupants';
+import type { PeopleClock } from '@/lib/people/clock';
 import { sceneKey as sceneKeyOf } from '@/lib/people/scene';
+
+/** Một khoảng có người trong phòng: held = đang giữ chỗ; hours = các giờ (phòng theo giờ), null = cả ngày. */
+export type RoomPeople = { held: boolean; hours: number[] | null };
 
 /**
  * Trạng thái một chỗ trên sơ đồ: như ô ghế (Trống / Giữ chỗ / Đã đặt / Không khả dụng),
@@ -46,6 +50,8 @@ export function FloorMap({
   roomState,
   seatState,
   roomPeople,
+  peopleDate,
+  peopleClock,
   selectedRoomId,
   selectedSeatId,
   onSelectRoom,
@@ -61,7 +67,10 @@ export function FloorMap({
   roomState: (room: Room) => MapState;
   seatState: (seat: Seat) => MapState;
   /** Phòng thuê nguyên phòng đang có người (đã đặt / đang giữ); mặc định theo roomState */
-  roomPeople?: (room: Room) => 'BOOKED' | 'HELD' | null;
+  roomPeople?: (room: Room) => RoomPeople[];
+  /** Ngày và đồng hồ cho người chuyển động (tầng có cảnh người); không có đồng hồ thì không vẽ người chibi */
+  peopleDate?: string;
+  peopleClock?: PeopleClock;
   selectedRoomId: number | null;
   selectedSeatId: number | null;
   onSelectRoom: (room: Room) => void;
@@ -84,8 +93,10 @@ export function FloorMap({
       if (seat.planPoint && (state === 'BOOKED' || state === 'HELD')) seatSpots.push({ id: seat.id, point: seat.planPoint, held: state === 'HELD' });
     }
     for (const room of rooms) {
-      const state = roomPeople ? roomPeople(room) : roomState(room);
-      if (room.planKey && (state === 'BOOKED' || state === 'HELD')) roomSpots.push({ id: room.id, planKey: room.planKey, type: room.type, held: state === 'HELD' });
+      if (!room.planKey) continue;
+      const state = roomState(room);
+      const entries: RoomPeople[] = roomPeople ? roomPeople(room) : state === 'BOOKED' || state === 'HELD' ? [{ held: state === 'HELD', hours: null }] : [];
+      for (const entry of entries) roomSpots.push({ id: room.id, planKey: room.planKey, type: room.type, ...entry });
     }
   }
   const occupants: OccupantSpot[] = scene
@@ -181,7 +192,9 @@ export function FloorMap({
         })}
         <SeatOccupants spots={occupants} r={r} avoid={seatPoints} />
       </svg>
-      {scene && sceneKey && <FloorPeople sceneKey={sceneKey} seats={seatSpots} rooms={roomSpots} />}
+      {scene && sceneKey && peopleClock && peopleDate && (
+        <FloorPeople sceneKey={sceneKey} date={peopleDate} seats={seatSpots} rooms={roomSpots} clock={peopleClock} />
+      )}
     </div>
   );
 }
