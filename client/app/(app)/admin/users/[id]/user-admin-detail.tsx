@@ -86,7 +86,7 @@ export function UserAdminDetail() {
           Đây là tài khoản của bạn. Bạn không thể tự đổi vai trò hay tự khóa mình.
         </div>
       )}
-      <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <ProfileCard key={`${user.fullName}|${user.phone ?? ''}`} user={user} />
           <RecentBookingsCard user={user} />

@@ -10,7 +10,7 @@ export function Table({ className, children }: { className?: string; children: R
 }
 
 export function THead({ children }: { children: ReactNode }) {
-  return <thead className="border-b border-line text-xs font-medium text-muted">{children}</thead>;
+  return <thead className="border-b border-navy-100 bg-navy-50 text-xs font-semibold text-navy">{children}</thead>;
 }
 
 export function TBody({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ export function TR({ className, ...props }: HTMLAttributes<HTMLTableRowElement>)
 }
 
 export function TH({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="col" className={cn('whitespace-nowrap px-4 pt-4 pb-3 font-medium first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6', className)} {...props} />;
+  return <th scope="col" className={cn('whitespace-nowrap px-4 py-3 font-semibold first:pl-5 last:pr-5 sm:first:pl-6 sm:last:pr-6', className)} {...props} />;
 }
 
 export function TD({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {

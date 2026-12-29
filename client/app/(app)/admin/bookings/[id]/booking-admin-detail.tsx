@@ -60,7 +60,7 @@ export function BookingAdminDetail() {
           </Link>
         }
       />
-      <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-4 lg:order-2">
           <StateCard booking={booking} onCancel={() => setCancelOpen(true)} cancellable={cancellable} />
           {booking.depositAmount > 0 && <DepositCard booking={booking} />}
