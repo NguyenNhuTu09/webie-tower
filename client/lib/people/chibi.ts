@@ -1,4 +1,4 @@
-import type { PersonState } from './sim';
+import type { PersonState, Role } from './timeline';
 import { hash, IMAGE_H, IMAGE_W, type Camera } from './scene';
 
 /** Vẽ người kiểu chibi (đầu to) như bản demo slot_web_v2, có che khuất theo ảnh độ sâu của tầng. */
@@ -8,16 +8,30 @@ const PANTS = ['#2b2d42', '#3d405b', '#5c4d3c', '#1d3557', '#6b705c'];
 const SKIN = ['#f8d5b8', '#f1c39a', '#d9a066', '#a8734a'];
 const HAIR = ['#2b1d14', '#4a3222', '#151515', '#8a5a35', '#c08552', '#3a2e39'];
 
-export type Look = { shirt: string; pants: string; skin: string; hair: string; hairStyle: number };
+/** Đồng phục theo vai: lễ tân, bảo vệ, nhân viên quầy bar; tag = màu chấm trên nhãn. */
+const ROLE: Partial<Record<NonNullable<Role>, { shirt?: string; pants?: string; cap?: string; apron?: string; tag: string }>> = {
+  staff: { shirt: '#1e3554', pants: '#16202e', tag: '#d8b779' },
+  guard: { shirt: '#4a5a3a', pants: '#2a3324', cap: '#26331d', tag: '#81b29a' },
+  bar: { shirt: '#1b1b1b', pants: '#1b1b1b', apron: '#9c6b43', tag: '#e07a5f' },
+  held: { tag: '#f5a623' },
+};
+const ROLE_LABEL: Partial<Record<NonNullable<Role>, string>> = { staff: 'Lễ tân', guard: 'Bảo vệ', bar: 'Bartender' };
 
-export function lookOf(id: string): Look {
+export type Look = { shirt: string; pants: string; skin: string; hair: string; hairStyle: number; cap?: string; apron?: string; tag: string; label?: string };
+
+export function lookOf(id: string, role: Role = null): Look {
+  const r = (role && ROLE[role]) || null;
   const h = (s: string) => hash(id + s);
   return {
-    shirt: SHIRT[Math.floor(h('s') * SHIRT.length)],
-    pants: PANTS[Math.floor(h('p') * PANTS.length)],
+    shirt: r?.shirt ?? SHIRT[Math.floor(h('s') * SHIRT.length)],
+    pants: r?.pants ?? PANTS[Math.floor(h('p') * PANTS.length)],
     skin: SKIN[Math.floor(h('k') * SKIN.length)],
     hair: HAIR[Math.floor(h('h') * HAIR.length)],
     hairStyle: Math.floor(h('y') * 4),
+    cap: r?.cap,
+    apron: r?.apron,
+    tag: r?.tag ?? '#2ec4a0',
+    label: role ? ROLE_LABEL[role] : undefined,
   };
 }
 
@@ -69,6 +83,10 @@ function drawChibi(c: CanvasRenderingContext2D, ox: number, oy: number, m: numbe
   rr(c, ox - 0.2 * u, hipY - 0.52 * u, 0.4 * u, 0.56 * u, 0.14 * u);
   c.fillStyle = 'rgba(255,255,255,.14)';
   rr(c, ox - 0.17 * u, hipY - 0.5 * u, 0.12 * u, 0.46 * u, 0.06 * u);
+  if (lk.apron) {
+    c.fillStyle = lk.apron;
+    rr(c, ox - 0.15 * u, hipY - 0.3 * u, 0.3 * u, 0.38 * u, 0.06 * u);
+  }
   // Đầu to
   const R = 0.25 * u;
   const hx = ox;
@@ -113,6 +131,13 @@ function drawChibi(c: CanvasRenderingContext2D, ox: number, oy: number, m: numbe
     c.arc(hx, hy, R * 1.03, 0, 7);
     c.fill();
     if (lk.hairStyle === 2) rr(c, hx - R * 0.9, hy, R * 1.8, R * 1.1, R * 0.4);
+  }
+  if (lk.cap) {
+    c.fillStyle = lk.cap;
+    c.beginPath();
+    c.arc(hx, hy - R * 0.25, R * 1.05, Math.PI, 0);
+    c.fill();
+    rr(c, hx - R * 1.25 * (side < 0 ? 1 : 0.1), hy - R * 0.32, R * 1.35, R * 0.18, R * 0.08);
   }
   return headY - R;
 }

@@ -6,7 +6,9 @@ import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigat
 import { useEffect, useRef, useState } from 'react';
 import { BookingPanel, type BookingSelection } from '@/components/booking/booking-panel';
 import { HourPicker } from '@/components/booking/hour-picker';
-import { FloorMap, type MapState } from '@/components/plan/floor-map';
+import { FloorMap, type MapState, type RoomPeople } from '@/components/plan/floor-map';
+import { hasPeople } from '@/components/plan/floor-people';
+import { PeopleBar } from '@/components/plan/people-bar';
 import { PhotoGallery } from '@/components/plan/photo-gallery';
 import { Button, CardBody, CardHeader, DateInput, EmptyState, ErrorState, Field, PriceTag, Segmented, Skeleton } from '@/components/ui';
 import { ApiError, catalogApi, type Floor, type FloorPlanDetail, type PeriodUnit, type Prices, type Room, type RoomAvailability, type RoomHours, type Seat } from '@/lib/api';
@@ -15,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { formatDate, PERIOD_LABELS } from '@/lib/format';
 import { blockFree, HOURLY_SLOTS } from '@/lib/hours';
 import { MAX_PERIOD_COUNT, PERIOD_UNITS, priceFor, sellableUnits, todayVn } from '@/lib/period';
+import { PeopleClock } from '@/lib/people/clock';
 import { orderPhotos, ROOM_TYPE_LABEL, SEAT_KIND_LABEL } from '@/lib/plan';
 import { queryKeys } from '@/lib/query-keys';
 import { seatSlotState } from '@/lib/status';
@@ -147,6 +150,8 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
   const isHour = selection.periodUnit === 'HOUR';
 
   // Hướng "thang máy": so với tầng xem trước đó trong phiên này.
+  // Đồng hồ của người trên sơ đồ, dùng chung giữa sơ đồ và thanh tùy chọn bên dưới
+  const [peopleClock] = useState(() => new PeopleClock());
   const [enter] = useState(() => {
     if (typeof window === 'undefined') return 'up';
     const last = window.sessionStorage.getItem(LAST_FLOOR_KEY);
@@ -173,10 +178,11 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
   }
 
   const period = { startDate: selection.startDate, periodUnit: selection.periodUnit, periodCount: selection.periodCount };
-  // Theo ngày trở lên: chỗ trống cả kỳ của từng phòng. Theo giờ: lịch từng giờ trong ngày của các phòng bán theo giờ.
+  // Theo ngày trở lên: chỗ trống cả kỳ của từng phòng. Lịch từng giờ trong ngày của các phòng bán theo giờ luôn được tải:
+  // chế độ theo giờ dùng để chọn giờ, các chế độ khác dùng để vẽ người trong phòng họp ở các giờ đã đặt.
   const checkRooms =
     floor.isBookable && !isHour ? rooms.filter((r) => r.status === 'ACTIVE' && (r.isWholeRentable || r.seatCount > 0)) : [];
-  const hourRooms = floor.isBookable && isHour ? rooms.filter((r) => r.status === 'ACTIVE' && r.isWholeRentable && r.prices.hour !== null) : [];
+  const hourRooms = floor.isBookable ? rooms.filter((r) => r.status === 'ACTIVE' && r.isWholeRentable && r.prices.hour !== null) : [];
   const hourQueries = useQueries({
     queries: hourRooms.map((room) => ({
       queryKey: queryKeys.rooms.hours(room.id, { date: selection.startDate }),
@@ -221,16 +227,19 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
     return avail.wholeRoomAvailable ? 'AVAILABLE' : 'BOOKED';
   };
 
-  // Phòng có người trên sơ đồ: phòng theo giờ xét giờ đang chọn (chưa chọn thì giờ hiện tại nếu là hôm nay), còn lại theo trạng thái cả kỳ
-  const occupancyHour = selection.startHour ?? (selection.startDate === todayVn() ? currentHourVn() : null);
-  const roomPeople = (room: Room): 'BOOKED' | 'HELD' | null => {
-    const hours = isHour ? hoursByRoom.get(room.id) : undefined;
+  // Phòng có người trên sơ đồ trong ngày đang xem: phòng bán theo giờ theo các giờ đã đặt / đang giữ, còn lại theo trạng thái cả kỳ
+  const roomPeople = (room: Room): RoomPeople[] => {
+    const hours = hoursByRoom.get(room.id);
     if (hours) {
-      const slot = hours.slots.find((s) => s.hour === occupancyHour);
-      return slot?.state === 'BOOKED' ? 'BOOKED' : slot?.state === 'HELD' ? 'HELD' : null;
+      const booked = hours.slots.filter((s) => s.state === 'BOOKED').map((s) => s.hour);
+      const held = hours.slots.filter((s) => s.state === 'HELD').map((s) => s.hour);
+      return [
+        ...(booked.length ? [{ held: false, hours: booked }] : []),
+        ...(held.length ? [{ held: true, hours: held }] : []),
+      ];
     }
     const state = roomState(room);
-    return state === 'BOOKED' || state === 'HELD' ? state : null;
+    return state === 'BOOKED' || state === 'HELD' ? [{ held: state === 'HELD', hours: null }] : [];
   };
 
   const selectedSeat = selection.seatId ? (seats.find((s) => s.id === selection.seatId && seatState(s) === 'AVAILABLE') ?? null) : null;
@@ -380,6 +389,8 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
                   roomState={roomState}
                   seatState={seatState}
                   roomPeople={roomPeople}
+                  peopleDate={selection.startDate}
+                  peopleClock={peopleClock}
                   selectedRoomId={selectedRoom?.id ?? null}
                   selectedSeatId={selectedSeat?.id ?? null}
                   onSelectRoom={(room) => update({ roomId: room.id === selection.roomId ? null : room.id, seatId: null })}
@@ -388,6 +399,7 @@ function FloorBooking({ detail, floors }: { detail: FloorPlanDetail; floors: Flo
                   className={cn('mx-auto max-w-5xl', checking && 'opacity-90')}
                 />
               </div>
+              {hasPeople(layout === 'hall' ? hall?.planImage?.image : floor.plan.image) && <PeopleBar clock={peopleClock} place={floor.name} className="mt-3" />}
               {floor.isBookable && <MapLegend status={statusText} />}
             </div>
           ) : (
@@ -982,7 +994,3 @@ const GRID_TONE: Record<MapState, string> = {
   AREA: 'border-white/25 bg-transparent text-white/70',
 };
 
-/** Giờ hiện tại theo giờ Việt Nam (UTC+7). */
-function currentHourVn(now: Date = new Date()): number {
-  return (now.getUTCHours() + 7) % 24;
-}
