@@ -55,7 +55,7 @@ export function RoleShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={handleLogout}
             disabled={leaving}
-            className="rounded-md p-1.5 text-muted hover:bg-subtle hover:text-navy disabled:opacity-50"
+            className="rounded-md p-1.5 text-muted hover:bg-navy-50 hover:text-navy disabled:opacity-50"
             aria-label="Đăng xuất"
             title="Đăng xuất"
           >

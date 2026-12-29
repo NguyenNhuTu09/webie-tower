@@ -96,7 +96,7 @@ export function BuildingAdminDetail() {
           Bạn không quản lý tòa này nên chỉ xem được, không sửa được.
         </div>
       )}
-      <div className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid max-w-6xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <FloorsCard building={building} canManage={canManage} selectedFloorId={floorId} onSelectFloor={selectFloor} />
           <FloorRoomsCard floors={byNumber} floorId={floorId} onFloorChange={selectFloor} canManage={canManage} />

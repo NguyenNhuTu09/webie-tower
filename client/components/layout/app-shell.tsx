@@ -29,16 +29,19 @@ function isActive(pathname: string, item: NavItem): boolean {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-/** Khung cho khu tài khoản và khu quản lý: sidebar sáng cố định trên desktop, ngăn kéo trên điện thoại. */
+/**
+ * Khung cho khu tài khoản và khu quản lý: sidebar cố định trên desktop, ngăn kéo trên điện thoại.
+ * Sidebar, thanh trên cùng và dải tiêu đề (PageHeader) nền navy đêm như header trang công khai; phần nội dung nền sáng.
+ */
 export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-white text-navy shadow-[1px_0_0_rgb(15_23_42/0.05)]">
+    <div className="theme-night navy-glow flex h-full flex-col border-r border-line bg-warm-white">
       <div className="flex h-20 items-center justify-between px-6">
         <Link href="/" aria-label="Trang chủ Webie Tower">
-          <Logo />
+          <Logo tone="light" />
         </Link>
         <button type="button" onClick={() => setOpen(false)} className="rounded-md p-1 text-muted hover:bg-navy-50 lg:hidden" aria-label="Đóng menu">
           <IconClose />
@@ -55,7 +58,7 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
               onClick={() => setOpen(false)}
               className={cn(
                 'flex items-center gap-3 rounded-control px-3.5 py-3 text-sm font-medium transition-colors',
-                active ? 'bg-navy text-white shadow-card [&_svg]:text-amber' : 'text-muted hover:bg-subtle hover:text-navy',
+                active ? 'bg-navy text-white shadow-card [&_svg]:text-amber' : 'text-muted hover:bg-navy-50 hover:text-navy',
               )}
             >
               {item.icon}
@@ -80,12 +83,12 @@ export function AppShell({ nav, footer, topbar, children }: AppShellProps) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col bg-subtle/60 lg:pl-64 print:bg-white print:pl-0">
-        <header className="sticky top-0 z-20 flex print:hidden h-16 items-center gap-3 bg-subtle/80 px-4 backdrop-blur sm:px-6 lg:h-20 lg:px-8">
+        <header className="theme-night sticky top-0 z-20 flex print:hidden h-16 items-center gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
           <button type="button" onClick={() => setOpen(true)} className="rounded-md p-1.5 text-navy hover:bg-navy-50 lg:hidden" aria-label="Mở menu">
             <IconMenu />
           </button>
           <Link href="/" className="lg:hidden">
-            <Logo />
+            <Logo tone="light" />
           </Link>
           <div className="ml-auto flex items-center gap-3">{topbar}</div>
         </header>

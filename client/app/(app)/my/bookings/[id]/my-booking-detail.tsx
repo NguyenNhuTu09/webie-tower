@@ -66,7 +66,7 @@ export function MyBookingDetail() {
           </Link>
         }
       />
-      <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid max-w-5xl grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Trên điện thoại khối hành động (đồng hồ giữ chỗ, thanh toán) lên trước bảng chi tiết */}
         <div className="space-y-4 lg:order-2">
           {open && booking.holdExpiresAt && (
