@@ -21,6 +21,7 @@ export function MarkRefundedDialog({ payment, onClose }: { payment: Payment; onC
       void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.payments(payment.bookingId) });
       // Hoàn cả lần thanh toán của booking đã hủy thì cọc trong đó cũng được ghi nhận đã hoàn.
       void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.detail(payment.bookingId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
       toast.success(`Đã ghi nhận hoàn ${formatVnd(payment.amount)}`);
       onClose();
     },

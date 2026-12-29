@@ -375,6 +375,21 @@ export interface Invoice {
   issuedAt: string;
 }
 
+/** PAID: đã thu; REFUND_DUE: booking đã hủy, chưa hoàn tiền; REFUNDED: đã hoàn tiền */
+export type InvoiceStatus = 'PAID' | 'REFUND_DUE' | 'REFUNDED';
+
+/** Một dòng trong GET /invoices (Admin, Manager) */
+export interface StaffInvoice extends Omit<Invoice, 'bookingId'> {
+  status: InvoiceStatus;
+  user: Booking['user'];
+  booking: Pick<Booking, 'id' | 'building' | 'floor' | 'room' | 'seat'>;
+}
+
+/** GET /invoices; totals tính trên mọi hóa đơn khớp bộ lọc, không chỉ trang đang xem */
+export interface StaffInvoiceList extends Paginated<StaffInvoice> {
+  totals: { amount: number; rentAmount: number; depositAmount: number };
+}
+
 /** GET /buildings/:id/tenants: khách đang thuê hoặc đang giữ chỗ trong tòa */
 export interface Tenant {
   userId: number;

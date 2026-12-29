@@ -13,6 +13,8 @@ export interface NavItem {
   icon?: ReactNode;
   /** Chỉ sáng khi đúng đường dẫn (cho mục gốc như /admin) */
   exact?: boolean;
+  /** Đường dẫn khác cũng làm mục này sáng */
+  alsoActive?: string;
 }
 
 export interface AppShellProps {
@@ -26,7 +28,7 @@ export interface AppShellProps {
 
 function isActive(pathname: string, item: NavItem): boolean {
   if (item.exact) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  return [item.href, item.alsoActive].some((base) => base !== undefined && (pathname === base || pathname.startsWith(`${base}/`)));
 }
 
 /**

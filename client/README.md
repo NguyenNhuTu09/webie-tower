@@ -105,6 +105,7 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 
 - `/admin/bookings`: `GET /bookings` (Admin mọi tòa, Manager tòa của mình). Lọc theo trạng thái, tòa, khoảng ngày, tìm khách; `?roomId=` và `?userId=` đến từ link ở trang khác và hiện thành nhãn bỏ lọc được. Bộ lọc nằm trên URL.
 - `/admin/bookings/[id]`: chi tiết kèm khách thuê, **Hủy booking** (nhân viên hủy được cả booking đã thanh toán), lịch sử thanh toán có nút **Đánh dấu đã hoàn tiền** cho lần cần hoàn (`POST /payments/:id/mark-refunded`, ghi chú tuỳ chọn), link hóa đơn.
+- `/admin/invoices`: tab **Hóa đơn**, `GET /invoices` (Admin mọi tòa, Manager tòa của mình). Lọc theo tình trạng tiền (đã thu / cần hoàn / đã hoàn), tòa, ngày lập, tìm theo số hóa đơn hoặc khách; ba ô tổng tiền tính trên mọi hóa đơn khớp bộ lọc. Bấm một dòng mở `/invoices/[id]`.
 - `/admin/buildings/[id]`: thẻ **Khách đang thuê** (`GET /buildings/:id/tenants`), tìm theo tên / email / số điện thoại.
 - `/admin/users` (chỉ Admin): lọc vai trò / trạng thái, tìm, **Tạo tài khoản** (`POST /users`, mặc định Manager).
 - `/admin/users/[id]`: sửa họ tên / số điện thoại, đổi vai trò, khóa / mở khóa (`PATCH /users/:id`), 20 booking gần nhất, tòa đang quản lý (với Manager). Không tự đổi vai trò hay tự khóa chính mình.

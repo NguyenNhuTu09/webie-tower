@@ -46,15 +46,26 @@ export function InvoiceView() {
   const inv = invoice.data;
   const b = booking.data;
   const range = bookingRange(b);
-  const backHref = user?.role === 'USER' ? `/my/bookings/${b.id}` : `/admin/bookings/${b.id}`;
+  const isStaff = user?.role === 'ADMIN' || user?.role === 'MANAGER';
   const place = `${b.floor.name} · ${b.room.name} · ${b.seat ? `Ghế ${b.seat.code}` : 'Nguyên phòng'}`;
 
   return (
     <div className="max-w-3xl">
       <div className="mb-4 flex items-center justify-between gap-3 print:hidden">
-        <Link href={backHref} className="text-sm text-muted hover:text-navy">
-          ← Booking #{b.id}
-        </Link>
+        {isStaff ? (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+            <Link href="/admin/invoices" className="hover:text-navy">
+              ← Danh sách hóa đơn
+            </Link>
+            <Link href={`/admin/bookings/${b.id}`} className="hover:text-navy">
+              Booking #{b.id}
+            </Link>
+          </div>
+        ) : (
+          <Link href={`/my/bookings/${b.id}`} className="text-sm text-muted hover:text-navy">
+            ← Booking #{b.id}
+          </Link>
+        )}
         <Button variant="secondary" onClick={() => window.print()}>
           In hóa đơn
         </Button>
