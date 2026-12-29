@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { alongPath, findPath, GRID_W, makeCamera, sceneKey, walkableGrid, type WorldPoint } from './scene';
 import { SCENES } from './scenes.data';
-import { buildDay, clockLabel, HELD_TAG, nowSecondsVn, stateAt, type FloorBookings } from './timeline';
+import { buildDay, HELD_TAG, nowSecondsVn, stateAt, type FloorBookings } from './timeline';
 import { PeopleClock } from './clock';
 
 const F02 = SCENES.F02;
@@ -51,7 +51,7 @@ describe('lịch một ngày', () => {
   const day = buildDay('F02', F02, walk, '2026-12-29', bookings);
   const byId = (id: string) => day.find((tl) => tl.id === id)!;
 
-  it('người đặt chỗ đến buổi sáng, có lúc đi lại, ngồi đúng ghế, tối về', () => {
+  it('người đặt chỗ đến buổi sáng, đi lại thường xuyên, ngồi đúng ghế, tối về', () => {
     const tl = byId('F02_seat1');
     expect(stateAt(tl, 6 * 3600)).toBeNull();
     expect(stateAt(tl, 23 * 3600)).toBeNull();
@@ -67,6 +67,15 @@ describe('lịch một ngày', () => {
     }
     expect(sat).toBeGreaterThan(walked);
     expect(walked).toBeGreaterThan(0);
+    // Ở tốc độ thật: trong 2 phút bất kỳ lúc đang làm việc đều có lúc đứng dậy / đi lại
+    for (const start of [10 * 3600, 14 * 3600, 15.5 * 3600]) {
+      let moving = false;
+      for (let t = start; t < start + 120; t += 1) {
+        const st = stateAt(tl, t);
+        if (st && st.pose !== 'sit') moving = true;
+      }
+      expect(moving).toBe(true);
+    }
   });
 
   it('cùng ngày dựng lại ra cùng một cảnh, ngày khác thì khác', () => {
@@ -111,21 +120,19 @@ describe('lịch một ngày', () => {
 });
 
 describe('PeopleClock', () => {
-  it('chạy nhanh tiến theo tốc độ và dừng ở cuối ngày', () => {
+  it('kéo thanh trượt thì tua tới giờ đó, rồi chạy tiếp ở tốc độ thật', () => {
     const clock = new PeopleClock();
     clock.scrub(8 * 3600);
-    clock.setSpeed(300);
-    expect(clock.play).toBe(true);
+    expect(clock.live).toBe(false);
     clock.tick(2);
-    expect(clockLabel(clock.sec)).toBe('08:10');
-    // Chạy tới cuối ngày thì tự dừng; bấm Chạy lại thì chạy từ 06:00
-    clock.scrub(86300);
-    clock.tick(10);
-    expect(clock.play).toBe(false);
-    expect(clock.sec).toBe(86399);
-    clock.togglePlay();
-    expect(clock.play).toBe(true);
-    expect(clock.sec).toBe(6 * 3600);
+    expect(clock.sec).toBe(8 * 3600 + 2);
+    clock.scrub(5 * 3600);
+    clock.tick(0.5);
+    expect(clock.sec).toBe(5 * 3600 + 0.5);
+    // Hết ngày thì quay về đầu ngày
+    clock.scrub(86399);
+    clock.tick(3);
+    expect(clock.sec).toBeCloseTo(2);
   });
 
   it('trực tiếp theo giờ Việt Nam', () => {
@@ -133,7 +140,6 @@ describe('PeopleClock', () => {
     clock.scrub(0);
     clock.goLive();
     expect(Math.abs(clock.sec - nowSecondsVn())).toBeLessThan(2);
-    expect(clock.speed).toBe(1);
     expect(nowSecondsVn(Date.UTC(2026, 11, 29, 3, 0, 0))).toBe(10 * 3600);
   });
 });

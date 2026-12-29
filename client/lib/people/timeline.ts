@@ -2,8 +2,9 @@ import { alongPath, findPath, hash, WALK_SPEED, type Path, type SceneData, type 
 
 /**
  * Lịch một ngày của từng người trên một tầng, theo bản demo slot_web_v2: ai đến lúc nào, đi đâu, về lúc nào.
- * Dựng sẵn cả ngày (00:00–24:00, tính bằng giây) rồi tra trạng thái theo giờ đang xem, nên kéo thanh giờ
- * hay tua nhanh đều ra cùng một cảnh. Ngẫu nhiên nhưng cố định theo ngày + người (hash), tải lại vẫn giống.
+ * Dựng sẵn cả ngày (00:00–24:00, tính bằng giây) rồi tra trạng thái theo giờ đang xem, nên kéo thanh trượt
+ * tới lui đều ra cùng một cảnh. Nhịp đi lại tính theo giây thật (ngồi 10–26 giây rồi đứng dậy đi đâu đó)
+ * để người luôn chuyển động khi xem ở tốc độ thường. Ngẫu nhiên nhưng cố định theo ngày + người (hash), tải lại vẫn giống.
  *
  * Người có từ dữ liệu đặt chỗ của app (ghế / phòng đã đặt, đang giữ); người "nền" (lễ tân, khách vãng lai,
  * khách rooftop, bartender, bảo vệ hầm) theo kịch bản cố định của demo cho các tầng Webie Tower.
@@ -77,18 +78,27 @@ export class Timeline {
 
 /** Trạng thái của một người ở giây t trong ngày; null = không có mặt (chưa đến, đã về, đang khuất). */
 export function stateAt(tl: Timeline, t: number): PersonState | null {
-  for (const s of tl.segments) {
-    if (t < s.a) return null;
-    if (t >= s.b) continue;
-    if (s.type === 'walk') {
-      const dist = (t - s.a) * WALK_SPEED;
-      const q = alongPath(s.path, dist);
-      return { pose: 'walk', x: q.x, y: q.y, b: tl.base, dir: q.dir, dist, tag: s.tag };
-    }
-    if (s.type === 'sit') return { pose: 'sit', x: s.seat.x, y: s.seat.y, b: s.seat.b, dir: [s.seat.fx, s.seat.fy], dist: 0, tag: s.tag ?? null };
-    return { pose: 'stand', x: s.x, y: s.y, b: tl.base, dir: s.dir, dist: 0, tag: s.tag };
+  // Các đoạn nối tiếp nhau theo thời gian: tìm nhị phân đoạn cuối cùng bắt đầu trước t
+  const segs = tl.segments;
+  let lo = 0;
+  let hi = segs.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (segs[mid].a <= t) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
   }
-  return null;
+  const s = found >= 0 ? segs[found] : null;
+  if (!s || t >= s.b) return null;
+  if (s.type === 'walk') {
+    const dist = (t - s.a) * WALK_SPEED;
+    const q = alongPath(s.path, dist);
+    return { pose: 'walk', x: q.x, y: q.y, b: tl.base, dir: q.dir, dist, tag: s.tag };
+  }
+  if (s.type === 'sit') return { pose: 'sit', x: s.seat.x, y: s.seat.y, b: s.seat.b, dir: [s.seat.fx, s.seat.fy], dist: 0, tag: s.tag ?? null };
+  return { pose: 'stand', x: s.x, y: s.y, b: tl.base, dir: s.dir, dist: 0, tag: s.tag };
 }
 
 /** Chỗ đã đặt / đang giữ trên tầng, đã ghép với ghế trong cảnh. */
@@ -157,12 +167,12 @@ export function buildDay(key: string, scene: SceneData, walk: Uint8Array, date: 
     const pose = seatPose(seat);
     const tl = timeline(id, opt.role ?? null, seat[2]);
     tl.at(arrive, opt.spawn ?? scene.spawn).walk(home, opt.inTag ?? 'Đến làm');
-    let t = arrive + 240 + r() * 600;
+    let t = arrive + 20 + r() * 60;
     const lunch = opt.noLunch || r() >= 0.45 ? null : (() => {
       const start = 43200 + r() * 1500;
       return [start, start + 2400 + r() * 1200] as const;
     })();
-    const every = opt.every ?? [420, 700];
+    const every = opt.every ?? [10, 16];
     while (t < leave - 600) {
       if (lunch && t >= lunch[0] - 300 && t < lunch[1]) {
         tl.sit(lunch[0], pose).walk(scene.spawn, 'Đi ăn trưa').hide(lunch[1] - tl.t).walk(home, 'Ăn trưa xong');
@@ -174,8 +184,8 @@ export function buildDay(key: string, scene: SceneData, walk: Uint8Array, date: 
       tl.sit(t, pose);
       if (d) {
         tl.walk(d.to, `→ ${d.name}`);
-        if (d.face) tl.stand(35 + r() * 100, d.face, d.name);
-        else tl.hide(60 + r() * 120);
+        if (d.face) tl.stand(4 + r() * 5, d.face, d.name);
+        else tl.hide(4 + r() * 4);
         tl.walk(home, 'Quay lại chỗ');
       }
       t = tl.t + every[0] + r() * every[1];
@@ -192,10 +202,10 @@ export function buildDay(key: string, scene: SceneData, walk: Uint8Array, date: 
     const beside: WorldPoint = [seat[0] - face[0] * 0.55, seat[1] - face[1] * 0.55];
     const tl = timeline(id, 'held', seat[2]);
     tl.at(from, scene.spawn).walk(beside, HELD_TAG);
-    while (tl.t < to - 300) {
-      tl.stand(60 + r() * 90, face, HELD_TAG)
+    while (tl.t < to - 30) {
+      tl.stand(5 + r() * 3, face, HELD_TAG)
         .walk([seat[0], seat[1]], HELD_TAG)
-        .sit(tl.t + 90 + r() * 120, seatPose(seat), HELD_TAG)
+        .sit(tl.t + 4 + r() * 2, seatPose(seat), HELD_TAG)
         .walk(beside, HELD_TAG);
     }
     tl.walk(scene.spawn, 'Về');
@@ -289,25 +299,25 @@ function ambient(
             { name: 'Máy in', to: [6.15, 8.35], face: [1, 0], weight: 0.6 },
             { name: 'Pantry', to: [4.8, 11.95], face: null, weight: 0.4 },
           ],
-          every: [1500, 1800],
+          every: [30, 40],
           noLunch: true,
           inTag: 'Vào ca',
           outTag: 'Hết ca',
         }),
       );
     const lounge = scene.seats.filter((s) => s[6] === 'LOUNGE');
-    for (let t = 28800; t < 64800; t += 420) {
+    for (let t = 28800; t < 64800; t += 90) {
       const id = `v${t}`;
       if (hash(date + id) > 0.7) continue;
-      const a = t + hash(`${date}${id}o`) * 300;
+      const a = t + hash(`${date}${id}o`) * 60;
       const r = rngOf(date + id);
       const v = timeline(id, null);
-      v.at(a, [2.5, 4.35]).walk([4.7, 6.9], 'Gặp lễ tân').stand(30 + r() * 50, [1, 0], 'Gặp lễ tân');
+      v.at(a, [2.5, 4.35]).walk([4.7, 6.9], 'Gặp lễ tân').stand(8 + r() * 8, [1, 0], 'Gặp lễ tân');
       if (r() < 0.6 || lounge.length === 0) v.walk([1.2, 11.95], '→ Thang máy');
       else {
         const lg = lounge[Math.floor(r() * lounge.length)];
         v.walk([lg[0], lg[1]], 'Chờ ở lounge')
-          .sit(v.t + 300 + r() * 600, seatPose(lg))
+          .sit(v.t + 30 + r() * 60, seatPose(lg))
           .walk([1.2, 11.95], '→ Thang máy');
       }
       list.push(v);
@@ -320,10 +330,10 @@ function ambient(
       [2.75, 9.5],
       [4.6, 9.9],
     ];
-    for (let t = 0; t < DAY_SECONDS; t += 2400) {
+    for (let t = 0; t < DAY_SECONDS; t += 300) {
       g.at(t, [6.2, 9.0]);
       for (const p of waypoints) g.walk(p, 'Đi tuần');
-      g.walk([6.2, 9.0], 'Đi tuần').stand(2400 - (g.t - t) - 1, [-1, -0.2], 'Bảo vệ trực');
+      g.walk([6.2, 9.0], 'Đi tuần').stand(Math.max(1, 300 - (g.t - t) - 1), [-1, -0.2], 'Bảo vệ trực');
     }
     list.push(g);
   } else if (key === 'RF') {
@@ -351,7 +361,7 @@ function ambient(
         if (on && a === null) a = t + (t === open[0] ? 0 : hash(`${date}${si}${t}`) * 600);
         if (!on && a !== null) {
           list.push(
-            worker(s, `rf${si}${a}`, a, t - hash(`${date}${si}${t}l`) * 400, { every: [1200, 1500], noLunch: true, inTag: 'Lên rooftop', outTag: 'Ra về' }),
+            worker(s, `rf${si}${a}`, a, t - hash(`${date}${si}${t}l`) * 400, { every: [20, 30], noLunch: true, inTag: 'Lên rooftop', outTag: 'Ra về' }),
           );
           a = null;
         }
@@ -359,7 +369,7 @@ function ambient(
     });
     const bt = timeline('bartender', 'bar');
     bt.at(open[0], [2.3, 11.9]).walk([6.25, 7.4], 'Vào ca');
-    while (bt.t < open[1]) bt.stand(200, [-1, 0], 'Pha chế').walk([6.25, 9.7], 'Pha chế').stand(200, [-1, 0], 'Pha chế').walk([6.25, 7.4], 'Pha chế');
+    while (bt.t < open[1]) bt.stand(20, [-1, 0], 'Pha chế').walk([6.25, 9.7], 'Pha chế').stand(20, [-1, 0], 'Pha chế').walk([6.25, 7.4], 'Pha chế');
     list.push(bt);
     const wt = timeline('waiter', 'bar');
     wt.at(open[0] + 600, [4.3, 7.6]);
@@ -370,7 +380,7 @@ function ambient(
       [4.6, 4.3],
     ];
     let i = 0;
-    while (wt.t < open[1] - 600) wt.walk(tables[i++ % 4], 'Phục vụ').stand(40, [-1, 0], 'Phục vụ').walk([4.3, 7.6], 'Phục vụ').stand(120, [1, 0], 'Chờ món');
+    while (wt.t < open[1] - 600) wt.walk(tables[i++ % 4], 'Phục vụ').stand(8, [-1, 0], 'Phục vụ').walk([4.3, 7.6], 'Phục vụ').stand(15, [1, 0], 'Chờ món');
     list.push(wt);
   }
   return list;
