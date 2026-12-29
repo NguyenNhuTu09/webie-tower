@@ -153,10 +153,12 @@ export function FloorMap({
           const state = seatState(seat);
           const selected = seat.id === selectedSeatId;
           const canClick = state === 'AVAILABLE';
-          // Chỗ đã đặt có người ngồi lên ghế: chấm số thu nhỏ, hạ xuống chân ghế để không che người
-          const booked = !scene && state === 'BOOKED' && !selected;
+          // Chỗ đã đặt có người ngồi lên ghế: chấm hạ xuống chân ghế để không che người.
+          // Tầng có người chibi: chỗ đã đặt / đang giữ chỉ còn chấm nhỏ không số (người trên ghế đã cho thấy chỗ có người)
+          const occupied = !!scene && (state === 'BOOKED' || state === 'HELD') && !selected;
+          const booked = occupied || (!scene && state === 'BOOKED' && !selected);
           const cy = seat.planPoint[1] + (booked ? r * 0.75 : 0);
-          const radius = selected ? r * 1.25 : booked ? r * 0.62 : r;
+          const radius = selected ? r * 1.25 : occupied ? r * 0.32 : booked ? r * 0.62 : r;
           return (
             <g
               key={seat.id}
@@ -175,18 +177,20 @@ export function FloorMap({
                 className={cn('transition-all', selected ? 'fill-amber stroke-white' : SEAT_TONE[state])}
                 strokeWidth={selected ? 9 : booked ? 3 : 4}
               />
-              <text
-                x={seat.planPoint[0]}
-                y={cy}
-                dy="0.35em"
-                textAnchor="middle"
-                fontSize={booked ? r * 0.55 : r * 0.8}
-                fontWeight={700}
-                pointerEvents="none"
-                className={selected || state === 'HELD' ? 'fill-[#0b1120]' : 'fill-white'}
-              >
-                {seat.code.split('-').pop()}
-              </text>
+              {!occupied && (
+                <text
+                  x={seat.planPoint[0]}
+                  y={cy}
+                  dy="0.35em"
+                  textAnchor="middle"
+                  fontSize={booked ? r * 0.55 : r * 0.8}
+                  fontWeight={700}
+                  pointerEvents="none"
+                  className={selected || state === 'HELD' ? 'fill-[#0b1120]' : 'fill-white'}
+                >
+                  {seat.code.split('-').pop()}
+                </text>
+              )}
             </g>
           );
         })}
