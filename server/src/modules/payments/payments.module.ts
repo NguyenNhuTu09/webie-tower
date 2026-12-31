@@ -4,6 +4,8 @@ import { env } from '../../config/env.js';
 import { BookingsModule } from '../bookings/bookings.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { Invoice } from './invoice.entity.js';
+import { InvoicesController } from './invoices.controller.js';
+import { InvoicesService } from './invoices.service.js';
 import { MockCheckoutController } from './mock-checkout.controller.js';
 import { MockPaymentProvider } from './mock-payment.provider.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './payment-provider.js';
@@ -13,9 +15,10 @@ import { PaymentsService } from './payments.service.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Payment, Invoice]), BookingsModule, NotificationsModule],
-  controllers: [PaymentsController, MockCheckoutController],
+  controllers: [PaymentsController, InvoicesController, MockCheckoutController],
   providers: [
     PaymentsService,
+    InvoicesService,
     MockPaymentProvider,
     {
       // Chọn cổng theo PAYMENT_PROVIDER. Thêm PayOS / VNPay: viết provider mới cài PaymentProvider và thêm vào đây.

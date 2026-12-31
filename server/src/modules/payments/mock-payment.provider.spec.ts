@@ -1,5 +1,6 @@
 import { MockPaymentProvider } from './mock-payment.provider.js';
-import { invoiceNumber, newOrderCode } from './payments.service.js';
+import { invoiceNumber } from './invoice-number.js';
+import { newOrderCode } from './payments.service.js';
 
 describe('MockPaymentProvider', () => {
   beforeAll(() => {

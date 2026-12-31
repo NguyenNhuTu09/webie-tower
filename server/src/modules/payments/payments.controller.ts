@@ -102,17 +102,6 @@ export class PaymentsController {
     return this.payments.listInvoices(viewer, query);
   }
 
-  @Get('invoices/:id')
-  @Can.Anyone()
-  @ApiOperation({ summary: 'Hóa đơn (chủ booking, Admin, Manager của tòa)' })
-  @ApiNotFoundResponse({ description: 'Không có, hoặc không có quyền xem' })
-  invoice(
-    @CurrentUser() viewer: User,
-    @Param('id', { schema: idParamSchema }) id: number,
-  ) {
-    return this.payments.getInvoice(viewer, id);
-  }
-
   /** Cổng thanh toán gọi về; không cần đăng nhập, bảo vệ bằng chữ ký. */
   @Post('payments/webhook/:provider')
   @HttpCode(200)

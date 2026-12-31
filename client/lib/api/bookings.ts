@@ -52,6 +52,29 @@ export function getInvoice(id: number, signal?: AbortSignal): Promise<Invoice> {
   return api<Invoice>(`/invoices/${id}`, { signal });
 }
 
+export type MyInvoicesQuery = QueryParams<'/invoices/me', 'get'>;
+export type InvoiceBillingBody = RequestBody<'/invoices/{id}/billing', 'put'>;
+
+/** GET /invoices/me: hóa đơn của khách, mới nhất trước */
+export function listMyInvoices(query: Partial<MyInvoicesQuery>, signal?: AbortSignal): Promise<Paginated<Invoice>> {
+  return api<Paginated<Invoice>>('/invoices/me', { query: { ...query }, signal });
+}
+
+/** PUT /invoices/:id/billing: sửa bản nháp */
+export function updateInvoiceBilling(id: number, body: InvoiceBillingBody): Promise<Invoice> {
+  return api<Invoice>(`/invoices/${id}/billing`, { method: 'PUT', body });
+}
+
+/** POST /invoices/:id/finalize: chốt bản nháp, gửi email */
+export function finalizeInvoice(id: number): Promise<Invoice> {
+  return api<Invoice>(`/invoices/${id}/finalize`, { method: 'POST', body: {} });
+}
+
+/** POST /invoices/:id/reopen: đưa hóa đơn chưa trả về bản nháp */
+export function reopenInvoice(id: number): Promise<Invoice> {
+  return api<Invoice>(`/invoices/${id}/reopen`, { method: 'POST', body: {} });
+}
+
 export type RenewRequest = RequestBody<'/bookings/{id}/renew', 'post'>;
 
 /** POST /bookings/:id/renew: tạo booking HOLD nối tiếp, thanh toán như booking thường */

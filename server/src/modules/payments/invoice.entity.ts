@@ -24,7 +24,7 @@ export class Invoice {
   @Column({ name: 'invoice_no', length: 32, unique: true })
   invoiceNo: string;
 
-  /** Tổng đã thu: tiền thuê + tiền cọc. */
+  /** Tổng phải trả: tiền thuê + tiền cọc. */
   @Column({ type: 'bigint', unsigned: true })
   amount: number;
 
@@ -32,6 +32,33 @@ export class Invoice {
   @Column({ name: 'deposit_amount', type: 'bigint', unsigned: true, default: 0 })
   depositAmount: number;
 
-  @Column({ name: 'issued_at', type: 'datetime', precision: 3 })
-  issuedAt: Date;
+  /** Lúc khách chốt hóa đơn hoặc bấm thanh toán; NULL = bản nháp. */
+  @Column({ name: 'issued_at', type: 'datetime', precision: 3, nullable: true })
+  issuedAt: Date | null;
+
+  /** NULL = chưa thanh toán. */
+  @Column({ name: 'paid_at', type: 'datetime', precision: 3, nullable: true })
+  paidAt: Date | null;
+
+  // Thông tin xuất hóa đơn: lấy sẵn từ tài khoản, khách sửa được khi còn là bản nháp.
+  @Column({ name: 'billing_name', length: 120 })
+  billingName: string;
+
+  @Column({ name: 'billing_company', type: 'varchar', length: 200, nullable: true })
+  billingCompany: string | null;
+
+  @Column({ name: 'billing_tax_code', type: 'varchar', length: 14, nullable: true })
+  billingTaxCode: string | null;
+
+  @Column({ name: 'billing_address', type: 'varchar', length: 255, nullable: true })
+  billingAddress: string | null;
+
+  @Column({ name: 'billing_email', length: 255 })
+  billingEmail: string;
+
+  @Column({ name: 'billing_phone', type: 'varchar', length: 20, nullable: true })
+  billingPhone: string | null;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  note: string | null;
 }

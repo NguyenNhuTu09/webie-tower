@@ -45,6 +45,7 @@ export function RenewBookingDialog({ booking, open, onClose }: { booking: Bookin
     mutationFn: () => bookingsApi.renewBooking(booking.id, { periodUnit, periodCount }),
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       toast.success(`Đã tạo booking gia hạn #${created.id}. Thanh toán để giữ chỗ.`);
       onClose();

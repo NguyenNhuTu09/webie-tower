@@ -4,6 +4,7 @@ import { DataSource } from 'typeorm';
 import { env } from '../../config/env.js';
 import {
   confirmationMail,
+  invoiceMail,
   renewalReminderMail,
   type BookingMailData,
 } from './booking-mails.js';
@@ -31,6 +32,19 @@ export class NotificationsService {
       'confirmation_sent_at',
       confirmationMail,
     );
+  }
+
+  /** Gửi hóa đơn khách vừa chốt. Không ném lỗi: khách vẫn xem được hóa đơn trong tài khoản. */
+  async sendInvoice(bookingId: number): Promise<boolean> {
+    try {
+      await this.mailer.send(invoiceMail(await this.loadMailData(bookingId)));
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Không gửi được hóa đơn của booking #${bookingId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
   }
 
   /** Email xác nhận còn thiếu của các booking ACTIVE. */
@@ -110,7 +124,8 @@ export class NotificationsService {
     const [row] = await this.dataSource.query<Array<Record<string, unknown>>>(
       `SELECT b.id, u.email, u.full_name AS fullName, bd.name AS buildingName, r.name AS roomName,
               s.code AS seatCode, b.start_at AS startAt, b.end_at AS endAt, b.total_amount AS totalAmount,
-              b.deposit_amount AS depositAmount, i.invoice_no AS invoiceNo
+              b.deposit_amount AS depositAmount, i.invoice_no AS invoiceNo, i.id AS invoiceId,
+              i.billing_name AS billingName, i.billing_email AS billingEmail, b.hold_expires_at AS dueAt
          FROM bookings b
          JOIN users u ON u.id = b.user_id
          JOIN rooms r ON r.id = b.room_id
@@ -133,8 +148,17 @@ export class NotificationsService {
       totalAmount: Number(row.totalAmount),
       depositAmount: Number(row.depositAmount ?? 0),
       invoiceNo: (row.invoiceNo as string | null) ?? null,
+      invoiceUrl: row.invoiceId ? `${clientUrl()}/invoices/${Number(row.invoiceId)}` : null,
+      billingName: (row.billingName as string | null) || String(row.fullName),
+      billingEmail: (row.billingEmail as string | null) || String(row.email),
+      dueAt: (row.dueAt as Date | null) ?? null,
     };
   }
+}
+
+/** Địa chỉ frontend: domain đầu tiên trong CLIENT_URL. */
+function clientUrl(): string {
+  return env().CLIENT_URL.split(',')[0].trim().replace(/\/+$/, '');
 }
 
 /** Số dòng bị ảnh hưởng của một câu UPDATE chạy qua DataSource.query (mysql2 trả ResultSetHeader). */

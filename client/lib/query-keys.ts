@@ -1,5 +1,5 @@
 import type { ListUsersQuery, StaffBookingsQuery, StaffInvoicesQuery, TenantsQuery } from './api/admin';
-import type { BookingRequest, MyBookingsQuery } from './api/bookings';
+import type { BookingRequest, MyBookingsQuery, MyInvoicesQuery } from './api/bookings';
 import type { HoursQuery, ListBuildingsQuery, PeriodQuery } from './api/catalog';
 import type { ExpiringQuery, RevenueQuery, SummaryQuery } from './api/dashboard';
 
@@ -41,6 +41,7 @@ export const queryKeys = {
   },
   invoices: {
     all: ['invoices'] as const,
+    mine: (query: Partial<MyInvoicesQuery>) => ['invoices', 'mine', query] as const,
     staff: (query: Partial<StaffInvoicesQuery>) => ['invoices', 'staff', query] as const,
     detail: (id: number) => ['invoices', 'detail', id] as const,
   },

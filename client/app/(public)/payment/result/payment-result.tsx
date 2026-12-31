@@ -31,6 +31,7 @@ export function PaymentResult() {
   // Dữ liệu booking cũ trong cache không còn đúng sau khi thanh toán
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
     void queryClient.invalidateQueries({ queryKey: ['rooms'] });
   }, [queryClient]);
 
