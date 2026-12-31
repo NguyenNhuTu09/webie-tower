@@ -6,11 +6,11 @@ import { useEffect, useState } from 'react';
 import { StaffInvoiceTable } from '@/components/admin/staff-invoice-table';
 import { useAuth } from '@/components/auth/auth-provider';
 import { DateInput, EmptyState, ErrorState, Field, Input, PageHeader, Pagination, Select, Skeleton, StatCard, Tabs } from '@/components/ui';
-import { adminApi, catalogApi, errorMessage, type InvoiceStatus } from '@/lib/api';
+import { adminApi, catalogApi, errorMessage, type StaffInvoice } from '@/lib/api';
 import { formatVnd } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 
-type StatusFilter = 'all' | InvoiceStatus;
+type StatusFilter = 'all' | StaffInvoice['status'];
 const STATUS_TABS: Array<{ value: StatusFilter; label: string }> = [
   { value: 'all', label: 'Tất cả' },
   { value: 'PAID', label: 'Đã thu' },
@@ -134,7 +134,7 @@ export function InvoiceAdminList() {
       ) : data.items.length === 0 ? (
         <EmptyState
           title={filtered ? 'Không có hóa đơn nào khớp bộ lọc' : 'Chưa có hóa đơn nào'}
-          description={filtered ? 'Thử bỏ bớt bộ lọc hoặc đổi khoảng ngày.' : 'Hóa đơn được tạo tự động khi khách thanh toán thành công.'}
+          description={filtered ? 'Thử bỏ bớt bộ lọc hoặc đổi khoảng ngày.' : 'Hóa đơn hiện ở đây khi khách thanh toán thành công.'}
         />
       ) : (
         <>

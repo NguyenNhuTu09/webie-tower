@@ -1,5 +1,6 @@
 import {
   confirmationMail,
+  invoiceMail,
   lastDayText,
   periodText,
   renewalReminderMail,
@@ -18,6 +19,10 @@ const data = {
   totalAmount: 1_800_000,
   depositAmount: 0,
   invoiceNo: 'INV-2026-000007',
+  invoiceUrl: 'http://localhost:3000/invoices/3',
+  billingName: 'An <script>',
+  billingEmail: 'a@example.com',
+  dueAt: new Date('2026-11-30T03:10:00Z'),
 };
 
 describe('booking mails', () => {
@@ -44,6 +49,21 @@ describe('booking mails', () => {
     expect(String(confirmationMail(data).html)).not.toContain('Tiền cọc');
     const html = String(confirmationMail({ ...data, depositAmount: 1_800_000 }).html);
     expect(html).toMatch(/Tiền cọc: 1\.800\.000 ₫/);
+  });
+
+  it('sends the unpaid invoice to the billing email with amount and due time', () => {
+    const mail = invoiceMail({ ...data, billingEmail: 'ketoan@example.com', depositAmount: 200_000 });
+    const html = String(mail.html);
+    expect(mail.to.address).toBe('ketoan@example.com');
+    expect(html).toContain('2.000.000 ₫');
+    expect(html).toContain('10:10 ngày 30/11/2026');
+    expect(html).toContain('href="http://localhost:3000/invoices/3"');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('copies the confirmation to a different billing email only', () => {
+    expect(confirmationMail(data)).not.toHaveProperty('cc');
+    expect(confirmationMail({ ...data, billingEmail: 'ketoan@example.com' })).toHaveProperty('cc', 'ketoan@example.com');
   });
 
   it('names the end date in the reminder subject', () => {

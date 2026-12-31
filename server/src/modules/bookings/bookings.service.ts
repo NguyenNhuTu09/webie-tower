@@ -13,6 +13,8 @@ import { BuildingsService } from '../buildings/buildings.service.js';
 import { RoomStatus } from '../rooms/room.entity.js';
 import { canManageBuilding, RoomsService } from '../rooms/rooms.service.js';
 import { SeatStatus } from '../rooms/seat.entity.js';
+import { draftInvoice } from '../payments/invoice-draft.js';
+import { Invoice } from '../payments/invoice.entity.js';
 import { UserRole, type User } from '../users/user.entity.js';
 import {
   Booking,
@@ -162,6 +164,8 @@ export interface BookingResponse {
   renewedFromId: number | null;
   cancelledAt: Date | null;
   cancelReason: string | null;
+  /** Hóa đơn của booking (bản nháp có ngay khi đặt); null với booking cũ chưa từng thanh toán. */
+  invoiceId: number | null;
   createdAt: Date;
 }
 
@@ -428,6 +432,7 @@ export class BookingsService {
             cancelReason: null,
           }),
         );
+        await manager.getRepository(Invoice).insert(draftInvoice(saved, viewer, now));
         return saved.id;
       },
     );
@@ -985,12 +990,13 @@ export class BookingsService {
               b.start_at AS startAt, b.end_at AS endAt, b.unit_price AS unitPrice, b.total_amount AS totalAmount,
               b.deposit_amount AS depositAmount, b.deposit_refunded_at AS depositRefundedAt, b.deposit_refund_note AS depositRefundNote,
               b.status, b.hold_expires_at AS holdExpiresAt, b.renewed_from_id AS renewedFromId,
-              b.cancelled_at AS cancelledAt, b.cancel_reason AS cancelReason, b.created_at AS createdAt
+              b.cancelled_at AS cancelledAt, b.cancel_reason AS cancelReason, b.created_at AS createdAt, inv.id AS invoiceId
          FROM bookings b
          JOIN rooms r ON r.id = b.room_id
          JOIN floors f ON f.id = r.floor_id
          JOIN buildings bd ON bd.id = f.building_id
          LEFT JOIN seats s ON s.id = b.seat_id
+         LEFT JOIN invoices inv ON inv.booking_id = b.id
          JOIN users u ON u.id = b.user_id
         WHERE ${whereAndTail}`,
       params,
@@ -1104,6 +1110,7 @@ function toBookingResponse(
       row.renewedFromId === null ? null : Number(row.renewedFromId),
     cancelledAt: (row.cancelledAt as Date | null) ?? null,
     cancelReason: (row.cancelReason as string | null) ?? null,
+    invoiceId: row.invoiceId === null ? null : Number(row.invoiceId),
     createdAt: row.createdAt as Date,
   };
 }

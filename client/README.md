@@ -84,6 +84,11 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 - `/payment/result?orderCode=&result=&bookingId=`: kết quả trên URL chỉ để hiển thị; trang hỏi lại `GET /bookings/:id` mỗi 2 giây (tối đa 30 giây) tới khi booking ACTIVE, rồi hiện link hóa đơn. Thất bại mà chỗ còn giữ thì có nút **Thanh toán lại**.
 - Lịch sử thanh toán (`GET /bookings/:id/payments`) ở trang chi tiết booking, có link hóa đơn.
 - `/invoices/[id]`: hóa đơn in được (`window.print()`, sidebar và header ẩn khi in). Dùng chung cho khách và nhân viên.
+- `/my/invoices`: tab **Hóa đơn** của khách (`GET /invoices/me`). Hóa đơn có ngay khi giữ chỗ:
+  - `DRAFT` (bản nháp): sửa người mua, công ty, mã số thuế, địa chỉ, email, ghi chú (`PUT /invoices/:id/billing`); chốt bằng `POST /invoices/:id/finalize`, hệ thống gửi email.
+  - `UNPAID` (chưa thanh toán): khóa thông tin; `POST /invoices/:id/reopen` đưa về bản nháp. Bấm thanh toán từ bản nháp cũng tự chốt.
+  - `PAID` (đã thanh toán): chỉ xem và in. `VOID`: hủy hoặc hết giữ chỗ khi chưa trả.
+  - Số tiền luôn lấy từ booking, khách không sửa được.
 - Hộp **Gia hạn** cho booking đang thuê: chọn kỳ, báo giá đoạn nối tiếp bằng `POST /bookings/quote`, tạo booking giữ chỗ mới bằng `POST /bookings/:id/renew`.
 
 ## Quản lý tòa nhà và tầng (bước 7)
@@ -105,7 +110,7 @@ Sơ đồ ghế: `components/booking/seat-map.tsx`; màu ô lấy từ `seatSlot
 
 - `/admin/bookings`: `GET /bookings` (Admin mọi tòa, Manager tòa của mình). Lọc theo trạng thái, tòa, khoảng ngày, tìm khách; `?roomId=` và `?userId=` đến từ link ở trang khác và hiện thành nhãn bỏ lọc được. Bộ lọc nằm trên URL.
 - `/admin/bookings/[id]`: chi tiết kèm khách thuê, **Hủy booking** (nhân viên hủy được cả booking đã thanh toán), lịch sử thanh toán có nút **Đánh dấu đã hoàn tiền** cho lần cần hoàn (`POST /payments/:id/mark-refunded`, ghi chú tuỳ chọn), link hóa đơn.
-- `/admin/invoices`: tab **Hóa đơn**, `GET /invoices` (Admin mọi tòa, Manager tòa của mình). Lọc theo tình trạng tiền (đã thu / cần hoàn / đã hoàn), tòa, ngày lập, tìm theo số hóa đơn hoặc khách; ba ô tổng tiền tính trên mọi hóa đơn khớp bộ lọc. Bấm một dòng mở `/invoices/[id]`.
+- `/admin/invoices`: tab **Hóa đơn**, `GET /invoices` (Admin mọi tòa, Manager tòa của mình), chỉ gồm hóa đơn đã thu tiền. Lọc theo tình trạng tiền (đã thu / cần hoàn / đã hoàn), tòa, ngày lập, tìm theo số hóa đơn hoặc khách; ba ô tổng tiền tính trên mọi hóa đơn khớp bộ lọc. Bấm một dòng mở `/invoices/[id]`.
 - `/admin/buildings/[id]`: thẻ **Khách đang thuê** (`GET /buildings/:id/tenants`), tìm theo tên / email / số điện thoại.
 - `/admin/users` (chỉ Admin): lọc vai trò / trạng thái, tìm, **Tạo tài khoản** (`POST /users`, mặc định Manager).
 - `/admin/users/[id]`: sửa họ tên / số điện thoại, đổi vai trò, khóa / mở khóa (`PATCH /users/:id`), 20 booking gần nhất, tòa đang quản lý (với Manager). Không tự đổi vai trò hay tự khóa chính mình.

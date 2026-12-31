@@ -58,6 +58,16 @@ export const INVOICE_STATUS: Record<string, StatusView> = {
   REFUNDED: { tone: 'ended', label: 'Đã hoàn tiền' },
 };
 
+/** Trạng thái hóa đơn trên trang của khách và trên tờ hóa đơn. */
+export const MY_INVOICE_STATUS: Record<string, StatusView> = {
+  DRAFT: { tone: 'inactive', label: 'Bản nháp' },
+  UNPAID: { tone: 'held', label: 'Chưa thanh toán' },
+  PAID: { tone: 'available', label: 'Đã thanh toán' },
+  VOID: { tone: 'ended', label: 'Đã hủy' },
+  REFUND_DUE: { tone: 'held', label: 'Chờ hoàn tiền' },
+  REFUNDED: { tone: 'ended', label: 'Đã hoàn tiền' },
+};
+
 export const USER_STATUS: Record<string, StatusView> = {
   ACTIVE: { tone: 'available', label: 'Hoạt động' },
   LOCKED: { tone: 'danger', label: 'Đã khóa' },

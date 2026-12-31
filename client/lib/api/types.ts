@@ -316,6 +316,8 @@ export interface Booking {
   renewedFromId: number | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  /** Hóa đơn của booking (bản nháp có ngay khi đặt); null với booking cũ chưa từng thanh toán */
+  invoiceId: number | null;
   createdAt: string;
 }
 
@@ -363,26 +365,45 @@ export interface Payment {
 
 export type PaymentStatus = 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
 
-/** GET /invoices/:id */
+/** Thông tin xuất hóa đơn, khách sửa được khi hóa đơn còn DRAFT */
+export interface InvoiceBilling {
+  name: string;
+  company: string | null;
+  taxCode: string | null;
+  address: string | null;
+  email: string;
+  phone: string | null;
+  note: string | null;
+}
+
+/** GET /invoices/:id, GET /invoices/me */
 export interface Invoice {
   id: number;
   invoiceNo: string;
   bookingId: number;
-  /** Tổng đã thu: tiền thuê + cọc */
+  status: InvoiceStatus;
+  /** Tổng phải trả: tiền thuê + cọc */
   amount: number;
   rentAmount: number;
   depositAmount: number;
-  issuedAt: string;
+  createdAt: string;
+  /** null khi còn là bản nháp */
+  issuedAt: string | null;
+  paidAt: string | null;
+  /** Hạn thanh toán (hạn giữ chỗ), chỉ có khi DRAFT / UNPAID */
+  dueAt: string | null;
+  billing: InvoiceBilling;
+  booking: Pick<Booking, 'id' | 'building' | 'floor' | 'room' | 'seat'>;
 }
 
-/** PAID: đã thu; REFUND_DUE: booking đã hủy, chưa hoàn tiền; REFUNDED: đã hoàn tiền */
-export type InvoiceStatus = 'PAID' | 'REFUND_DUE' | 'REFUNDED';
+/** DRAFT: bản nháp; UNPAID: đã chốt, chưa trả; VOID: đã hủy khi chưa trả; PAID: đã thu; REFUND_DUE: booking đã hủy, chưa hoàn tiền; REFUNDED: đã hoàn tiền */
+export type InvoiceStatus = 'DRAFT' | 'UNPAID' | 'VOID' | 'PAID' | 'REFUND_DUE' | 'REFUNDED';
 
-/** Một dòng trong GET /invoices (Admin, Manager) */
-export interface StaffInvoice extends Omit<Invoice, 'bookingId'> {
-  status: InvoiceStatus;
+/** Một dòng trong GET /invoices (Admin, Manager): chỉ hóa đơn đã thu tiền */
+export interface StaffInvoice extends Pick<Invoice, 'id' | 'invoiceNo' | 'amount' | 'rentAmount' | 'depositAmount' | 'booking'> {
+  issuedAt: string;
+  status: 'PAID' | 'REFUND_DUE' | 'REFUNDED';
   user: Booking['user'];
-  booking: Pick<Booking, 'id' | 'building' | 'floor' | 'room' | 'seat'>;
 }
 
 /** GET /invoices; totals tính trên mọi hóa đơn khớp bộ lọc, không chỉ trang đang xem */

@@ -78,6 +78,11 @@ export function MyBookingDetail() {
                 <Button size="lg" className="w-full" loading={payment.isPending} onClick={() => payment.mutate()}>
                   Thanh toán {formatVnd(booking.payableAmount)}
                 </Button>
+                {booking.invoiceId && (
+                  <Link href={`/invoices/${booking.invoiceId}`} className={buttonClass({ variant: 'secondary', className: 'w-full' })}>
+                    Xem và sửa hóa đơn
+                  </Link>
+                )}
                 {canSelfCancel(booking) && (
                   <button type="button" onClick={() => setCancelOpen(true)} className="w-full text-center text-sm font-medium text-muted underline-offset-2 hover:text-danger hover:underline">
                     Hủy giữ chỗ

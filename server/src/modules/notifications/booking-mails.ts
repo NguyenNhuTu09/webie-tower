@@ -14,6 +14,13 @@ export interface BookingMailData {
   /** Tiền cọc trả cùng booking; 0 khi không cọc. */
   depositAmount: number;
   invoiceNo: string | null;
+  /** Link xem hóa đơn trong ứng dụng. */
+  invoiceUrl: string | null;
+  /** Người nhận hóa đơn khách đã điền; mặc định là chính tài khoản. */
+  billingName: string;
+  billingEmail: string;
+  /** Hạn thanh toán (hạn giữ chỗ). */
+  dueAt: Date | null;
 }
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', {
@@ -55,6 +62,8 @@ export function placeText(data: BookingMailData): string {
 export function confirmationMail(data: BookingMailData) {
   return {
     to: { name: data.fullName, address: data.email },
+    // Khách nhờ gửi hóa đơn tới email khác (vd. kế toán) thì gửi kèm.
+    ...(data.billingEmail !== data.email && { cc: data.billingEmail }),
     subject: `Xác nhận đặt chỗ #${data.bookingId} – Webie Tower`,
     html: html`<p>Chào ${data.fullName},</p>
       <p>Booking <b>#${data.bookingId}</b> đã được thanh toán và xác nhận.</p>
@@ -65,9 +74,30 @@ export function confirmationMail(data: BookingMailData) {
         ${data.depositAmount > 0
           ? html`<li>Tiền cọc: ${moneyFormat.format(data.depositAmount)} ₫ (hoàn lại khi kết thúc hợp đồng)</li>`
           : ''}
-        ${data.invoiceNo ? html`<li>Hóa đơn: ${data.invoiceNo}</li>` : ''}
+        ${data.invoiceNo ? html`<li>Hóa đơn: ${invoiceRef(data)}</li>` : ''}
       </ul>
       <p>Cảm ơn bạn đã sử dụng Webie Tower.</p>`,
+  };
+}
+
+function invoiceRef(data: BookingMailData) {
+  return data.invoiceUrl ? html`<a href="${data.invoiceUrl}">${data.invoiceNo}</a>` : data.invoiceNo;
+}
+
+/** Gửi khi khách chốt bản nháp: hóa đơn chưa thanh toán. */
+export function invoiceMail(data: BookingMailData) {
+  return {
+    to: { name: data.billingName, address: data.billingEmail },
+    subject: `Hóa đơn ${data.invoiceNo} chờ thanh toán – Webie Tower`,
+    html: html`<p>Chào ${data.billingName},</p>
+      <p>Hóa đơn <b>${invoiceRef(data)}</b> cho booking #${data.bookingId} đã được chốt và đang chờ thanh toán.</p>
+      <ul>
+        <li>Chỗ: ${placeText(data)}</li>
+        <li>Thời gian: ${periodText(data.startAt, data.endAt)}</li>
+        <li>Số tiền: ${moneyFormat.format(data.totalAmount + data.depositAmount)} ₫</li>
+        ${data.dueAt ? html`<li>Thanh toán trước: ${timeFormat.format(data.dueAt)} ngày ${dateFormat.format(data.dueAt)}</li>` : ''}
+      </ul>
+      <p>Đăng nhập bằng tài khoản đã đặt chỗ để xem, sửa hoặc thanh toán hóa đơn.</p>`,
   };
 }
 

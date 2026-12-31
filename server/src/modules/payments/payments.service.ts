@@ -17,9 +17,10 @@ import {
 } from '../bookings/bookings.service.js';
 import { canManageBuilding } from '../rooms/rooms.service.js';
 import { BuildingStatus } from '../buildings/building.entity.js';
-import type { User } from '../users/user.entity.js';
+import { User } from '../users/user.entity.js';
 import { paginate, type Paginated } from '../../common/pagination.js';
 import { Invoice } from './invoice.entity.js';
+import { draftInvoice } from './invoice-draft.js';
 import {
   INVOICE_FROM_SQL,
   INVOICE_STATUS_SQL,
@@ -50,19 +51,6 @@ export interface PaymentResponse {
   /** Đã nhận tiền nhưng booking không được kích hoạt (đã hủy / chỗ bị lấy): cần hoàn tiền thủ công. */
   refundRequired: boolean;
   createdAt: Date;
-}
-
-export interface InvoiceResponse {
-  id: number;
-  invoiceNo: string;
-  bookingId: number;
-  /** Tổng đã thu: tiền thuê + cọc. */
-  amount: number;
-  /** Tiền thuê (amount - depositAmount). */
-  rentAmount: number;
-  /** Tiền cọc, hoàn lại khi kết thúc hợp đồng; 0 khi không cọc. */
-  depositAmount: number;
-  issuedAt: Date;
 }
 
 export type WebhookOutcome =
@@ -131,6 +119,12 @@ export class PaymentsService {
             'Đã hết thời gian giữ chỗ, vui lòng đặt lại',
           );
         }
+
+        // Bấm thanh toán là chốt luôn bản nháp, để thông tin không đổi khi đang trả tiền.
+        await manager.query(
+          'UPDATE invoices SET issued_at = ? WHERE booking_id = ? AND issued_at IS NULL',
+          [now, bookingId],
+        );
 
         const payments = manager.getRepository(Payment);
         const pending = await payments.findOne({
@@ -350,27 +344,6 @@ export class PaymentsService {
     };
   }
 
-  async getInvoice(viewer: User, id: number): Promise<InvoiceResponse> {
-    const invoice = await this.dataSource
-      .getRepository(Invoice)
-      .findOneBy({ id });
-    if (!invoice) throw new NotFoundException('Không tìm thấy hóa đơn');
-    try {
-      await this.bookings.requireVisible(viewer, invoice.bookingId);
-    } catch {
-      throw new NotFoundException('Không tìm thấy hóa đơn');
-    }
-    return {
-      id: invoice.id,
-      invoiceNo: invoice.invoiceNo,
-      bookingId: invoice.bookingId,
-      amount: Number(invoice.amount),
-      rentAmount: Number(invoice.amount) - Number(invoice.depositAmount),
-      depositAmount: Number(invoice.depositAmount),
-      issuedAt: invoice.issuedAt,
-    };
-  }
-
   private async applyWebhook(
     manager: EntityManager,
     event: VerifiedWebhook,
@@ -474,16 +447,27 @@ export class PaymentsService {
       cancelReason: null,
       updatedAt: now,
     });
-    await manager.getRepository(Invoice).save(
-      manager.getRepository(Invoice).create({
-        bookingId: booking.id,
-        invoiceNo: invoiceNumber(booking.id, now),
-        amount: Number(booking.totalAmount) + Number(booking.depositAmount),
-        depositAmount: Number(booking.depositAmount),
-        issuedAt: now,
-      }),
-    );
+    await this.markInvoicePaid(manager, booking, now);
     return 'ACTIVATED';
+  }
+
+  private async markInvoicePaid(manager: EntityManager, booking: Booking, now: Date) {
+    const invoices = manager.getRepository(Invoice);
+    const invoice = await invoices.findOne({
+      where: { bookingId: booking.id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (invoice) {
+      await invoices.update(invoice.id, { paidAt: now, issuedAt: invoice.issuedAt ?? now });
+      return;
+    }
+    // Booking tạo trước khi có hóa đơn nháp.
+    const user = await manager.getRepository(User).findOneByOrFail({ id: booking.userId });
+    await invoices.insert({
+      ...draftInvoice(booking, user, now),
+      issuedAt: now,
+      paidAt: now,
+    });
   }
 
   private async flagRefund(
@@ -503,12 +487,6 @@ export class PaymentsService {
 /** Mã đơn gửi cổng: khó đoán, vì trang thanh toán giả lập chỉ cần biết mã này. */
 export function newOrderCode(): string {
   return `WT${Date.now().toString(36).toUpperCase()}${randomBytes(6).toString('hex').toUpperCase()}`;
-}
-
-/** INV-2026-000123, theo năm phát hành (giờ Việt Nam) và id booking. */
-export function invoiceNumber(bookingId: number, issuedAt: Date): string {
-  const vnYear = new Date(issuedAt.getTime() + 7 * 3_600_000).getUTCFullYear();
-  return `INV-${vnYear}-${String(bookingId).padStart(6, '0')}`;
 }
 
 function isStaffOf(viewer: User, access: BookingAccess): boolean {

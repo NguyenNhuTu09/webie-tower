@@ -95,6 +95,7 @@ export function BookingPanel({
     onSuccess: (booking) => {
       void queryClient.invalidateQueries({ queryKey: ['rooms'] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
       toast.success('Đã giữ chỗ. Vui lòng thanh toán trước khi hết hạn giữ chỗ.');
       router.push(`/my/bookings/${booking.id}`);
     },

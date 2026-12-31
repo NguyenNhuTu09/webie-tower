@@ -13,6 +13,7 @@ function navFor(user: User): NavItem[] {
   if (user.role === 'USER') {
     return [
       { href: '/my/bookings', label: 'Booking của tôi', icon: <IconCalendar /> },
+      { href: '/my/invoices', label: 'Hóa đơn', icon: <IconInvoice />, alsoActive: '/invoices' },
       { href: '/buildings', label: 'Tìm chỗ', icon: <IconBuilding /> },
       { href: '/account', label: 'Tài khoản', icon: <IconUser /> },
     ];
